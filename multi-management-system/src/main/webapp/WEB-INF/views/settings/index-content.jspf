@@ -1,11 +1,197 @@
 <%@ page pageEncoding="UTF-8" %>
 <%--
-    【実装場所：設定】
+    【実装場所：設定（学校・年度）】
     本文をここへ実装します。URL /app/settings/index とActionは維持できます。
     表示データはAction→Service→DAOで取得し、DTOとしてrequestへ渡します。
     JavaScriptのscriptタグや共通ヘッダは本文へ追加しません。
     POST機能を追加する場合は別のPostActionとCSRF検証が必要です。
 --%>
-<h2 class="text-xl font-bold">設定の表示領域</h2>
-<p class="mt-3 leading-7 text-base-content/70">要件で確定した設定項目を管理します。</p>
-<p class="mt-4 text-sm text-base-content/60">この本文はダミーです。データの取得・保存はまだ行いません。</p>
+<div class="space-y-6">
+<%-- サブナビゲーション（タブ切り替え） --%>
+    <style>
+        #settings-subnav {
+            display: flex !important;
+            flex-wrap: wrap !important;
+            gap: 32px !important;
+            border-bottom: 1px solid #d1d5db !important;
+            padding-bottom: 16px !important;
+            margin-bottom: 24px !important;
+        }
+    </style>
+    <div id="settings-subnav">
+        <a href="${pageContext.request.contextPath}/app/settings/index" class="btn btn-sm btn-primary font-bold">学校・年度</a>
+        <a href="${pageContext.request.contextPath}/app/settings/curriculum" class="btn btn-sm btn-soft btn-primary">課程・評価</a>
+        <a href="${pageContext.request.contextPath}/app/settings/timetable" class="btn btn-sm btn-soft btn-primary">時間割・出欠</a>
+        <a href="${pageContext.request.contextPath}/app/settings/room/seat" class="btn btn-sm btn-soft btn-primary">教室・座席</a>
+        <a href="${pageContext.request.contextPath}/app/settings/user" class="btn btn-sm btn-soft btn-primary">アカウント・人</a>
+        <a href="${pageContext.request.contextPath}/app/settings/certificate" class="btn btn-sm btn-soft btn-primary">証明書・資格</a>
+    </div>
+    <%-- 1. 学校名の変更 --%>
+    <section class="rounded-lg bg-base-200 p-5">
+        <h2 class="text-base font-bold mb-3">学校名の変更</h2>
+        <div class="space-y-3">
+            <input type="text"
+                   class="input input-bordered w-full bg-base-100"
+                   placeholder="学校名を入力してください"
+                   value="Campus One 専門学校" />
+            <div class="flex justify-end">
+                <button type="button" class="btn btn-sm btn-primary px-6">保存する</button>
+            </div>
+        </div>
+    </section>
+
+    <%-- 2. 学期期間の閲覧 --%>
+    <section class="rounded-lg bg-base-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold">学期期間の閲覧</h2>
+            <select class="select select-bordered select-sm w-40 bg-base-100" aria-label="年度選択">
+                <option selected>年度別</option>
+                <option>2026年度</option>
+                <option>2025年度</option>
+            </select>
+        </div>
+
+        <div class="rounded-lg border-2 border-dashed border-base-content/30 p-4 space-y-4">
+            <%-- 年度開始日・終了日 --%>
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="form-control w-48">
+                    <label class="label py-1">
+                        <span class="label-text text-xs">年度開始日（原則 4/1）</span>
+                    </label>
+                    <input type="text" class="input input-bordered input-sm bg-base-100" value="4/1" readonly />
+                </div>
+                <span class="pb-1.5 font-bold">～</span>
+                <div class="form-control w-48">
+                    <label class="label py-1">
+                        <span class="label-text text-xs">年度終了日（原則 翌3/31）</span>
+                    </label>
+                    <input type="text" class="input input-bordered input-sm bg-base-100" value="翌3/31" readonly />
+                </div>
+            </div>
+
+            <%-- 前期・後期 --%>
+            <div class="flex flex-wrap items-end gap-x-6 gap-y-4">
+                <div class="flex flex-wrap items-end gap-3">
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">前期（第1学期）開始日</span>
+                        </label>
+                        <input type="text" class="input input-bordered input-sm bg-base-100" value="4/1" readonly />
+                    </div>
+                    <span class="pb-1.5 font-bold">～</span>
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">前期（第1学期）終了日</span>
+                        </label>
+                        <input type="text" class="input input-bordered input-sm bg-base-100" value="9/30" readonly />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-end gap-3">
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">後期（第2学期）開始日</span>
+                        </label>
+                        <input type="text" class="input input-bordered input-sm bg-base-100" value="10/1" readonly />
+                    </div>
+                    <span class="pb-1.5 font-bold">～</span>
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">後期（第2学期）終了日</span>
+                        </label>
+                        <input type="text" class="input input-bordered input-sm bg-base-100" value="翌3/31" readonly />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <%-- 3. 学期期間の変更 --%>
+    <section class="rounded-lg bg-base-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold">学期期間の変更</h2>
+            <div class="flex items-center gap-2">
+                <label class="text-xs font-medium">適用開始日：</label>
+                <input type="date" class="input input-bordered input-sm w-44 bg-base-100" />
+            </div>
+        </div>
+
+        <div class="space-y-4">
+            <%-- 年度開始日・終了日 --%>
+            <div class="flex flex-wrap items-end gap-6">
+                <div class="form-control w-48">
+                    <label class="label py-1">
+                        <span class="label-text text-xs">年度開始日（原則 4/1）</span>
+                    </label>
+                    <input type="date" class="input input-bordered input-sm bg-base-100" />
+                </div>
+                <div class="form-control w-48">
+                    <label class="label py-1">
+                        <span class="label-text text-xs">年度終了日（原則 翌3/31）</span>
+                    </label>
+                    <input type="date" class="input input-bordered input-sm bg-base-100" />
+                </div>
+            </div>
+
+            <%-- 前期・後期 --%>
+            <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
+                <div class="flex flex-wrap items-end gap-6">
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">前期（第1学期）開始日</span>
+                        </label>
+                        <input type="date" class="input input-bordered input-sm bg-base-100" />
+                    </div>
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">前期（第1学期）終了日</span>
+                        </label>
+                        <input type="date" class="input input-bordered input-sm bg-base-100" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-end gap-6">
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">後期（第2学期）開始日</span>
+                        </label>
+                        <input type="date" class="input input-bordered input-sm bg-base-100" />
+                    </div>
+                    <div class="form-control w-48">
+                        <label class="label py-1">
+                            <span class="label-text text-xs">後期（第2学期）終了日</span>
+                        </label>
+                        <input type="date" class="input input-bordered input-sm bg-base-100" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="button" class="btn btn-sm btn-primary px-8">保存</button>
+            </div>
+        </div>
+    </section>
+
+    <%-- 4. 校内会場予約 平日開校時間 --%>
+    <section class="rounded-lg bg-base-200 p-5">
+        <h2 class="text-base font-bold mb-3">校内会場予約 平日開校時間</h2>
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div class="flex flex-wrap items-end gap-6">
+                <p class="text-sm pb-1.5 mr-2">就活選考用部屋の予約可能時間帯</p>
+                <div class="form-control w-40">
+                    <label class="label py-1">
+                        <span class="label-text text-xs">開始時刻</span>
+                    </label>
+                    <input type="time" class="input input-bordered input-sm bg-base-100" />
+                </div>
+                <div class="form-control w-40">
+                    <label class="label py-1">
+                        <span class="label-text text-xs">終了時刻</span>
+                    </label>
+                    <input type="time" class="input input-bordered input-sm bg-base-100" />
+                </div>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary px-8">保存</button>
+        </div>
+    </section>
+</div>
