@@ -1,11 +1,96 @@
 <%@ page pageEncoding="UTF-8" %>
-<%--
-    【実装場所：時間割】
-    本文をここへ実装します。URL /app/timetable/index とActionは維持できます。
-    表示データはAction→Service→DAOで取得し、DTOとしてrequestへ渡します。
-    JavaScriptのscriptタグや共通ヘッダは本文へ追加しません。
-    POST機能を追加する場合は別のPostActionとCSRF検証が必要です。
---%>
-<h2 class="text-xl font-bold">時間割の表示領域</h2>
-<p class="mt-3 leading-7 text-base-content/70">年度・学期・クラスなどで時間割を確認します。</p>
-<p class="mt-4 text-sm text-base-content/60">この本文はダミーです。データの取得・保存はまだ行いません。</p>
+
+<div class="space-y-3">
+    <%-- タブ切替ボタン --%>
+    <div role="tablist" class="tabs tabs-box tabs-sm w-fit">
+        <button type="button" role="tab" class="tab tab-active" aria-selected="true">
+            週間別時間割
+        </button>
+        <button type="button" role="tab" class="tab" aria-selected="false">
+            年間日程カレンダー管理
+        </button>
+    </div>
+
+    <%-- 週間別時間割エリア --%>
+    <div class="rounded-box border border-base-300 bg-base-100 p-3 space-y-3">
+        <%-- 上部：対象絞り込み・週移動・操作ボタン --%>
+        < class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <select class="select select-xs select-bordered" aria-label="学年">
+                    <option selected>1年</option>
+                    <option selected>2年</option>
+                </select>
+                <select class="select select-xs select-bordered" aria-label="学科">
+                    <option selected>CG科</option>
+                    <option selected>IT科</option>
+                    <option selected>Web科</option>
+                </select>
+                <select class="select select-xs select-bordered" aria-label="コース">
+                    <option selected>プログラマコース</option>
+                    <option selected>ゲームコース</option>
+                    <option selected>デザインコース</option>
+                    <option selected>AIコース</option>
+                    <option selected>3Dプリンタコース</option>
+                    <option selected>アプリ作成コース</option>
+                </select>
+                <div class="join">
+                    <button type="button" class="btn btn-xs join-item" aria-label="前週">&lt;前週</button>
+                    <span class="btn btn-xs btn-ghost join-item pointer-events-none">2026/12/07～2026/12/11</span>
+                    <button type="button" class="btn btn-xs join-item" aria-label="翌週">&gt;翌週</button>
+                </div>
+            </div>
+                <button type="button" class="btn btn-xs btn-outline">テンプレート確認</button>
+                <button type="button" class="btn btn-xs btn-primary">授業コマの設定</button>
+        </div>
+
+        <%-- 中央：曜日×時限の時間割表 --%>
+        <div class="overflow-x-auto rounded-box border border-base-300">
+            <table class="table table-xs text-center">
+                <thead>
+                    <tr class="bg-base-200/70">
+                        <th class="w-16">時限</th>
+                        <th>月</th>
+                        <th>火</th>
+                        <th>水</th>
+                        <th>木</th>
+                        <th>金</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th class="bg-base-200/40">1限</th>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                    </tr>
+                    <tr>
+                        <th class="bg-base-200/40">2限</th>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                    </tr>
+                    <tr>
+                        <th class="bg-base-200/40">3限</th>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                    </tr>
+                    <tr>
+                        <th class="bg-base-200/40">4限</th>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
