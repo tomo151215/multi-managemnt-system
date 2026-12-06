@@ -1,0 +1,30 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<div class="space-y-3">
+  <h4 class="text-sm font-bold">資格取得・受験記録</h4>
+
+  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>資格名</th>
+          <th>主催団体名</th>
+          <th>受験日／資格取得日</th>
+          <th>有効期限日</th>
+          <th>合否区分</th>
+        </tr>
+      </thead>
+      <tbody>
+        <%-- 1件目（結果待ちの例） --%>
+        <tr class="hover:bg-base-300">
+          <th>[資格名]</th>
+          <td>[主催団体名]</td>
+          <td>受験日：[受験日]</td>
+          <td>[有効期限日]</td>
+          <td>合否区分（結果待ち）</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+</div>

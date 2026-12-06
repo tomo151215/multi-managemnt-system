@@ -1,0 +1,38 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<div class="modal" role="dialog" id="subject-attendance-modal">
+  <div class="modal-box max-w-2xl space-y-4">
+    <%-- モーダル見出し --%>
+    <div class="border-b border-base-300 pb-3">
+      <h3 class="text-lg font-bold">[科目名]</h3>
+    </div>
+
+    <%-- 科目別コマ数サマリー（2x2 グリッド） --%>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="bg-base-200 rounded-box p-4 space-y-1">
+        <p class="text-xs font-bold opacity-80">実施済み総コマ</p>
+        <p class="text-lg font-bold">0 コマ</p>
+      </div>
+
+      <div class="bg-base-200 rounded-box p-4 space-y-1">
+        <p class="text-xs font-bold opacity-80">認定出席コマ</p>
+        <p class="text-lg font-bold">0 コマ（出席率 0%）</p>
+      </div>
+
+      <div class="bg-base-200 rounded-box p-4 space-y-1">
+        <p class="text-xs font-bold opacity-80">見込み必要認定コマ</p>
+        <p class="text-lg font-bold">0 コマ（残り必要 0 コマ）</p>
+      </div>
+
+      <div class="bg-base-200 rounded-box p-4 space-y-1">
+        <p class="text-xs font-bold opacity-80">残り欠席可能コマ目安</p>
+        <p class="text-lg font-bold">0 コマ</p>
+      </div>
+    </div>
+
+    <%-- モーダル下部アクション（href 形式で閉じる） --%>
+    <div class="modal-action">
+      <a href="#" class="btn">閉じる</a>
+    </div>
+  </div>
+</div>

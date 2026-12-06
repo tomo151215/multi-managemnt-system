@@ -1,0 +1,82 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<div class="modal" id="pdf-export-modal" popover>
+  <div class="modal-box w-11/12 max-w-5xl space-y-4">
+    <%-- モーダル見出し --%>
+    <div class="flex items-center justify-between gap-2">
+      <h3 class="text-lg font-bold">出席PDF・成績PDF帳票出力</h3>
+      <button
+        type="button"
+        class="btn btn-sm btn-ghost"
+        popovertarget="pdf-export-modal"
+        popovertargetaction="hide"
+        aria-label="閉じる"
+      >
+        ✕
+      </button>
+    </div>
+
+    <%-- メインコンテンツ（左：入力・出力操作 ／ 右：プレビュー枠） --%>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <%-- 左カラム：ワイヤーフレーム準拠の入力・出力エリア --%>
+      <div class="bg-base-200 p-5 rounded-box flex flex-col justify-between gap-4">
+        <div class="space-y-4">
+          <p class="text-lg font-semibold">[学籍番号] [姓] [名]</p>
+
+          <div class="form-control space-y-1">
+            <label for="school-notice" class="text-xs font-medium opacity-80">
+              任意の学校連絡事項
+            </label>
+            <textarea
+              id="school-notice"
+              class="textarea textarea-bordered bg-base-100 w-full h-48 resize-none"
+              placeholder="任意の学校連絡事項"
+            ></textarea>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn bg-primary/35 hover:bg-primary/50 text-base-content border-primary/40 w-full"
+        >
+          帳票PDFを出力
+        </button>
+      </div>
+
+      <%-- 右カラム：プレビューエリア（仕様確定後に中身を追加予定） --%>
+      <div class="bg-base-200 p-5 rounded-box flex flex-col gap-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold opacity-80">PDFプレビュー</span>
+          <span class="text-xs opacity-60">A4 帳票イメージ</span>
+        </div>
+
+        <div class="w-full min-h-80 flex-1 rounded-box border border-base-300 bg-base-100 p-6 flex items-center justify-center text-center">
+          <p class="text-xs opacity-70">プレビュー表示は準備中です。</p>
+        </div>
+      </div>
+    </div>
+
+    <%-- モーダル下部アクション --%>
+    <div class="modal-action">
+      <button
+        type="button"
+        class="btn"
+        popovertarget="pdf-export-modal"
+        popovertargetaction="hide"
+      >
+        閉じる
+      </button>
+    </div>
+  </div>
+
+  <%-- モーダル背景クリックで閉じる --%>
+  <div class="modal-backdrop">
+    <button
+      type="button"
+      popovertarget="pdf-export-modal"
+      popovertargetaction="hide"
+    >
+      close
+    </button>
+  </div>
+</div>

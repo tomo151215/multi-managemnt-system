@@ -1,0 +1,40 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<div class="space-y-3">
+<h4 class="text-sm font-bold">出欠・進級目安</h4>
+  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>科目名</th>
+          <th>認定／実施（A/T）</th>
+          <th>現在率</th>
+          <th>残り必要／残り予測（R/F）</th>
+          <th>見込み判定</th>
+        </tr>
+      </thead>
+      <tbody>
+        
+        <%-- 科目行（1件目） --%>
+        <tr class="hover:bg-base-300">
+          <th>[科目名]</th>
+          <td>認定／実施（A/T）</td>
+          <td>現在率</td>
+          <td>残り必要／残り予測（R/F）</td>
+          <td>見込み判定</td>
+        </tr>
+
+        <%-- 合計行（他行と色を変えて視認性を確保） --%>
+        <tr class="bg-primary/20 font-semibold">
+          <th>合計</th>
+          <td>-</td>
+          <td>-</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+  </p>
+</div>

@@ -1,0 +1,61 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<div class="space-y-3">
+<h4 class="text-sm font-bold">成績</h4>
+  <%-- 並べ替えエリア（右上配置） --%>
+  <div class="flex items-center justify-end gap-2">
+    <span class="text-xs font-medium whitespace-nowrap">並べ替え要素</span>
+    <div class="dropdown dropdown-end">
+      <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-44">
+        <span>並べ替え要素</span>
+        <span aria-hidden="true">⌄</span>
+      </div>
+      <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-52 p-2 shadow-sm border border-base-200">
+        <li><a href="#student-detail-modal">科目名</a></li>
+        <li><a href="#student-detail-modal">学期順(1)</a></li>
+        <li><a href="#student-detail-modal">学期順(2)</a></li>
+        <li><a href="#student-detail-modal">年間平均</a></li>
+        <li><a href="#student-detail-modal">評価区分</a></li>
+      </ul>
+    </div>
+
+    <span class="text-xs font-medium whitespace-nowrap">並べ替え順</span>
+    <div class="dropdown dropdown-end">
+      <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-44">
+        <span>並べ替え順</span>
+        <span aria-hidden="true">⌄</span>
+      </div>
+      <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-52 p-2 shadow-sm border border-base-200">
+        <li><a href="#student-detail-modal">昇順</a></li>
+        <li><a href="#student-detail-modal">降順</a></li>
+      </ul>
+    </div>
+
+  </div>
+
+  <%-- 成績一覧テーブル --%>
+  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>科目名</th>
+          <th>学期順(1)</th>
+          <th>学期順(2)</th>
+          <th>年間平均</th>
+          <th>評価区分</th>
+        </tr>
+      </thead>
+      <tbody>
+        <%-- 科目行（1件目） --%>
+        <tr class="hover:bg-base-300">
+          <th>[科目名]</th>
+          <td>[学期順(1)]</td>
+          <td>[学期順(2)]</td>
+          <td>[年間平均]</td>
+          <td>[評価区分]</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+</div>

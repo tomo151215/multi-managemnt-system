@@ -1,0 +1,28 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<div class="space-y-3">
+  <h4 class="text-sm font-bold">資格取得実績一覧</h4>
+
+  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>受験日</th>
+          <th>資格名称</th>
+          <th>結果</th>
+          <th>取得日</th>
+          <th>有効期限・状態</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="hover:bg-base-300">
+          <td>[受験日]</td>
+          <td>[資格名]</td>
+          <td>[合否区分]</td>
+          <td>[資格取得日]</td>
+          <td>[有効期限日]（[有効期限区分]）</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
