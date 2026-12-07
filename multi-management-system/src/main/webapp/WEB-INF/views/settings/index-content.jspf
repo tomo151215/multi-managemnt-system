@@ -1,197 +1,344 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%--
-    【実装場所：設定（学校・年度）】
+    【実装場所：設定】
     本文をここへ実装します。URL /app/settings/index とActionは維持できます。
     表示データはAction→Service→DAOで取得し、DTOとしてrequestへ渡します。
     JavaScriptのscriptタグや共通ヘッダは本文へ追加しません。
     POST機能を追加する場合は別のPostActionとCSRF検証が必要です。
 --%>
-<div class="space-y-6">
-<%-- サブナビゲーション（タブ切り替え） --%>
-    <style>
-        #settings-subnav {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            gap: 32px !important;
-            border-bottom: 1px solid #d1d5db !important;
-            padding-bottom: 16px !important;
-            margin-bottom: 24px !important;
-        }
-    </style>
-    <div id="settings-subnav">
-        <a href="${pageContext.request.contextPath}/app/settings/index" class="btn btn-sm btn-primary font-bold">学校・年度</a>
-        <a href="${pageContext.request.contextPath}/app/settings/curriculum" class="btn btn-sm btn-soft btn-primary">課程・評価</a>
-        <a href="${pageContext.request.contextPath}/app/settings/timetable" class="btn btn-sm btn-soft btn-primary">時間割・出欠</a>
-        <a href="${pageContext.request.contextPath}/app/settings/room/seat" class="btn btn-sm btn-soft btn-primary">教室・座席</a>
-        <a href="${pageContext.request.contextPath}/app/settings/user" class="btn btn-sm btn-soft btn-primary">アカウント・人</a>
-        <a href="${pageContext.request.contextPath}/app/settings/certificate" class="btn btn-sm btn-soft btn-primary">証明書・資格</a>
-    </div>
-    <%-- 1. 学校名の変更 --%>
-    <section class="rounded-lg bg-base-200 p-5">
-        <h2 class="text-base font-bold mb-3">学校名の変更</h2>
-        <div class="space-y-3">
-            <input type="text"
-                   class="input input-bordered w-full bg-base-100"
-                   placeholder="学校名を入力してください"
-                   value="Campus One 専門学校" />
-            <div class="flex justify-end">
-                <button type="button" class="btn btn-sm btn-primary px-6">保存する</button>
-            </div>
-        </div>
-    </section>
 
-    <%-- 2. 学期期間の閲覧 --%>
-    <section class="rounded-lg bg-base-200 p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-base font-bold">学期期間の閲覧</h2>
-            <select class="select select-bordered select-sm w-40 bg-base-100" aria-label="年度選択">
-                <option selected>年度別</option>
-                <option>2026年度</option>
-                <option>2025年度</option>
-            </select>
-        </div>
+<c:set var="currentTab" value="${empty param.tab ? 'index' : param.tab}" />
 
-        <div class="rounded-lg border-2 border-dashed border-base-content/30 p-4 space-y-4">
-            <%-- 年度開始日・終了日 --%>
-            <div class="flex flex-wrap items-end gap-3">
-                <div class="form-control w-48">
-                    <label class="label py-1">
-                        <span class="label-text text-xs">年度開始日（原則 4/1）</span>
-                    </label>
-                    <input type="text" class="input input-bordered input-sm bg-base-100" value="4/1" readonly />
-                </div>
-                <span class="pb-1.5 font-bold">～</span>
-                <div class="form-control w-48">
-                    <label class="label py-1">
-                        <span class="label-text text-xs">年度終了日（原則 翌3/31）</span>
-                    </label>
-                    <input type="text" class="input input-bordered input-sm bg-base-100" value="翌3/31" readonly />
-                </div>
-            </div>
+<%-- タブ --%>
+<%@ include file="settings-tabs.jspf" %>
 
-            <%-- 前期・後期 --%>
-            <div class="flex flex-wrap items-end gap-x-6 gap-y-4">
-                <div class="flex flex-wrap items-end gap-3">
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">前期（第1学期）開始日</span>
-                        </label>
-                        <input type="text" class="input input-bordered input-sm bg-base-100" value="4/1" readonly />
-                    </div>
-                    <span class="pb-1.5 font-bold">～</span>
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">前期（第1学期）終了日</span>
-                        </label>
-                        <input type="text" class="input input-bordered input-sm bg-base-100" value="9/30" readonly />
-                    </div>
-                </div>
+<c:choose>
 
-                <div class="flex flex-wrap items-end gap-3">
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">後期（第2学期）開始日</span>
-                        </label>
-                        <input type="text" class="input input-bordered input-sm bg-base-100" value="10/1" readonly />
-                    </div>
-                    <span class="pb-1.5 font-bold">～</span>
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">後期（第2学期）終了日</span>
-                        </label>
-                        <input type="text" class="input input-bordered input-sm bg-base-100" value="翌3/31" readonly />
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+    <%-- ===================================================================== --%>
+    <%-- 【1】「学校・年度」タブ（currentTab == 'index'）                      --%>
+    <%-- ===================================================================== --%>
+    <c:when test="${currentTab == 'index'}">
 
-    <%-- 3. 学期期間の変更 --%>
-    <section class="rounded-lg bg-base-200 p-5">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h2 class="text-base font-bold">学期期間の変更</h2>
-            <div class="flex items-center gap-2">
-                <label class="text-xs font-medium">適用開始日：</label>
-                <input type="date" class="input input-bordered input-sm w-44 bg-base-100" />
-            </div>
-        </div>
+        <%-- ①学校名の変更 --%>
+        <section class="bg-base-200 p-4 rounded-lg">
+            <h2 class="font-bold mb-2">学校名の変更</h2>
+            <form action="${pageContext.request.contextPath}/app/settings/school-name" method="post">
+                <table width="100%">
+                    <tr>
+                        <td>
+                            <input type="text" name="schoolName" value="${schoolName}" placeholder="学校名を入力してください" class="input input-bordered w-full bg-base-100"/>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td align="right" class="pt-3">
+                            <button type="submit" class="btn btn-sm btn-primary">保存する</button>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </section>
 
-        <div class="space-y-4">
-            <%-- 年度開始日・終了日 --%>
-            <div class="flex flex-wrap items-end gap-6">
-                <div class="form-control w-48">
-                    <label class="label py-1">
-                        <span class="label-text text-xs">年度開始日（原則 4/1）</span>
-                    </label>
-                    <input type="date" class="input input-bordered input-sm bg-base-100" />
-                </div>
-                <div class="form-control w-48">
-                    <label class="label py-1">
-                        <span class="label-text text-xs">年度終了日（原則 翌3/31）</span>
-                    </label>
-                    <input type="date" class="input input-bordered input-sm bg-base-100" />
-                </div>
-            </div>
+        <%-- ②学期期間の閲覧 --%>
+        <section class="bg-base-200 p-4 rounded-lg mt-6">
+            <table width="100%">
+                <tr>
+                    <td><h2 class="font-bold">学期期間の閲覧</h2></td>
+                    <td align="right">
+                        <select name="viewFiscalYear" class="select select-sm select-bordered bg-base-100">
+                            <option value="">年度別</option>
+                            <option value="2026">2026年度</option>
+                            <option value="2025">2025年度</option>
+                        </select>
+                    </td>
+                </tr>
+            </table>
 
-            <%-- 前期・後期 --%>
-            <div class="flex flex-wrap items-end gap-x-8 gap-y-4">
-                <div class="flex flex-wrap items-end gap-6">
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">前期（第1学期）開始日</span>
-                        </label>
-                        <input type="date" class="input input-bordered input-sm bg-base-100" />
-                    </div>
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">前期（第1学期）終了日</span>
-                        </label>
-                        <input type="date" class="input input-bordered input-sm bg-base-100" />
-                    </div>
-                </div>
+            <table class="mt-3">
+                <tr>
+                    <td>年度開始日（原則 4/1）</td>
+                    <td></td>
+                    <td>年度終了日（原則 翌3/31）</td>
+                </tr>
+                <tr>
+                    <td><input type="text" name="viewFiscalYearStart" value="4/1" class="input input-sm input-bordered bg-base-100"></td>
+                    <td>&nbsp;～&nbsp;</td>
+                    <td><input type="text" name="viewFiscalYearEnd" value="3/31" class="input input-sm input-bordered bg-base-100"></td>
+                </tr>
+            </table>
 
-                <div class="flex flex-wrap items-end gap-6">
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">後期（第2学期）開始日</span>
-                        </label>
-                        <input type="date" class="input input-bordered input-sm bg-base-100" />
-                    </div>
-                    <div class="form-control w-48">
-                        <label class="label py-1">
-                            <span class="label-text text-xs">後期（第2学期）終了日</span>
-                        </label>
-                        <input type="date" class="input input-bordered input-sm bg-base-100" />
-                    </div>
-                </div>
-            </div>
+            <table class="mt-3">
+                <tr>
+                    <td>前期（第1学期）開始日</td>
+                    <td></td>
+                    <td>前期（第1学期）終了日</td>
+                    <td></td>
+                    <td>後期（第2学期）開始日</td>
+                    <td></td>
+                    <td>後期（第2学期）終了日</td>
+                </tr>
+                <tr>
+                    <td><input type="text" name="viewFirstTermStart" value="4/1" class="input input-sm input-bordered bg-base-100"></td>
+                    <td>&nbsp;～&nbsp;</td>
+                    <td><input type="text" name="viewFirstTermEnd" value="9/30" class="input input-sm input-bordered bg-base-100"></td>
+                    <td>&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                    <td><input type="text" name="viewSecondTermStart" value="10/1" class="input input-sm input-bordered bg-base-100"></td>
+                    <td>&nbsp;～&nbsp;</td>
+                    <td><input type="text" name="viewSecondTermEnd" value="3/31" class="input input-sm input-bordered bg-base-100"></td>
+                </tr>
+            </table>
+        </section>
 
-            <div class="flex justify-end pt-2">
-                <button type="button" class="btn btn-sm btn-primary px-8">保存</button>
-            </div>
-        </div>
-    </section>
+        <%-- ③学期期間の変更 --%>
+        <section class="bg-base-200 p-4 rounded-lg mt-6">
+            <form action="${pageContext.request.contextPath}/app/settings/term-period" method="post">
+                <table width="100%">
+                    <tr>
+                        <td><h2 class="font-bold">学期期間の変更</h2></td>
+                        <td align="right">
+                            適用開始日：
+                            <input type="date" name="effectiveDate" class="input input-sm input-bordered bg-base-100">
+                        </td>
+                    </tr>
+                </table>
 
-    <%-- 4. 校内会場予約 平日開校時間 --%>
-    <section class="rounded-lg bg-base-200 p-5">
-        <h2 class="text-base font-bold mb-3">校内会場予約 平日開校時間</h2>
-        <div class="flex flex-wrap items-end justify-between gap-4">
-            <div class="flex flex-wrap items-end gap-6">
-                <p class="text-sm pb-1.5 mr-2">就活選考用部屋の予約可能時間帯</p>
-                <div class="form-control w-40">
-                    <label class="label py-1">
-                        <span class="label-text text-xs">開始時刻</span>
-                    </label>
-                    <input type="time" class="input input-bordered input-sm bg-base-100" />
-                </div>
-                <div class="form-control w-40">
-                    <label class="label py-1">
-                        <span class="label-text text-xs">終了時刻</span>
-                    </label>
-                    <input type="time" class="input input-bordered input-sm bg-base-100" />
-                </div>
-            </div>
-            <button type="button" class="btn btn-sm btn-primary px-8">保存</button>
-        </div>
-    </section>
-</div>
+                <table class="mt-3">
+                    <tr>
+                        <td>年度開始日（原則 4/1）</td>
+                        <td></td>
+                        <td>年度終了日（原則 翌3/31）</td>
+                    </tr>
+                    <tr>
+                        <td><input type="date" name="fiscalYearStart" class="input input-sm input-bordered bg-base-100"></td>
+                        <td>&nbsp;～&nbsp;</td>
+                        <td><input type="date" name="fiscalYearEnd" class="input input-sm input-bordered bg-base-100"></td>
+                    </tr>
+                </table>
+
+                <table class="mt-3">
+                    <tr>
+                        <td>前期（第1学期）開始日</td>
+                        <td></td>
+                        <td>前期（第1学期）終了日</td>
+                        <td></td>
+                        <td>後期（第2学期）開始日</td>
+                        <td></td>
+                        <td>後期（第2学期）終了日</td>
+                    </tr>
+                    <tr>
+                        <td><input type="date" name="firstTermStart" class="input input-sm input-bordered bg-base-100"></td>
+                        <td>&nbsp;～&nbsp;</td>
+                        <td><input type="date" name="firstTermEnd" class="input input-sm input-bordered bg-base-100"></td>
+                        <td>&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                        <td><input type="date" name="secondTermStart" class="input input-sm input-bordered bg-base-100"></td>
+                        <td>&nbsp;～&nbsp;</td>
+                        <td><input type="date" name="secondTermEnd" class="input input-sm input-bordered bg-base-100"></td>
+                    </tr>
+                </table>
+
+                <table width="100%" class="mt-4">
+                    <tr>
+                        <td align="right">
+                            <button type="submit" class="btn btn-sm btn-primary">保存</button>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </section>
+
+        <%-- ④校内会場予約 平日開校時間 --%>
+        <section class="bg-base-200 p-4 rounded-lg mt-6">
+            <h2 class="font-bold mb-2">校内会場予約 平日開校時間</h2>
+            <form action="${pageContext.request.contextPath}/app/settings/venue-hours" method="post">
+                <table width="100%">
+                    <tr>
+                        <td></td>
+                        <td>開始時刻</td>
+                        <td></td>
+                        <td>終了時刻</td>
+                        <td></td>
+                    </tr>
+                    <tr>
+                        <td>就活選考用部屋の予約可能時間帯</td>
+                        <td><input type="time" name="venueOpenStart" class="input input-sm input-bordered bg-base-100"></td>
+                        <td>&nbsp;&nbsp;</td>
+                        <td><input type="time" name="venueOpenEnd" class="input input-sm input-bordered bg-base-100"></td>
+                        <td align="right">
+                            <button type="submit" class="btn btn-sm btn-primary">保存</button>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </section>
+
+    </c:when>
+
+
+    <%-- ===================================================================== --%>
+    <%-- 【2】「課程・評価」タブ（currentTab == 'curriculum'）                 --%>
+    <%-- ===================================================================== --%>
+    <c:when test="${currentTab == 'curriculum'}">
+
+        <%-- ①学科・コースの登録変更 --%>
+        <section class="bg-base-200 p-4 rounded-lg">
+            <form action="${pageContext.request.contextPath}/app/settings/curriculum/courses/save" method="post">
+                <table width="100%" class="mb-3">
+                    <tr>
+                        <td><h2 class="font-bold">学科・コースの登録変更</h2></td>
+                        <td align="right">
+                            <a href="${pageContext.request.contextPath}/app/settings/curriculum/courses/new"
+                               class="btn btn-sm bg-base-100">
+                                +学科・コースを新規登録
+                            </a>
+                            &nbsp;
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                学科・コースを保存
+                            </button>
+                        </td>
+                    </tr>
+                </table>
+
+                <table width="100%">
+                    <tr>
+                        <th align="center">学科名</th>
+                        <th align="center">学科名（略称）</th>
+                        <th align="center">コース名</th>
+                        <th align="center">コース名（略称）</th>
+                        <th align="center">操作</th>
+                    </tr>
+
+                    <c:forEach var="course" items="${courseList}">
+                        <tr class="bg-base-100 border-b-4 border-base-200">
+                            <td align="center" class="py-2"><c:out value="${course.departmentName}" /></td>
+                            <td align="center" class="py-2"><c:out value="${course.departmentShortName}" /></td>
+                            <td align="center" class="py-2"><c:out value="${course.courseName}" /></td>
+                            <td align="center" class="py-2"><c:out value="${course.courseShortName}" /></td>
+                            <td align="center" class="py-2">
+                                <a href="${pageContext.request.contextPath}/app/settings/curriculum/courses/edit?id=${course.id}"
+                                   class="btn btn-xs btn-outline">
+                                    編集
+                                </a>
+                                &nbsp;
+                                <button type="submit"
+                                        formaction="${pageContext.request.contextPath}/app/settings/curriculum/courses/delete?id=${course.id}"
+                                        class="btn btn-xs btn-ghost text-error">
+                                    削除
+                                </button>
+                            </td>
+                        </tr>
+                    </c:forEach>
+
+                    <c:if test="${empty courseList}">
+                        <tr class="bg-base-100">
+                            <td colspan="5" align="center" class="py-4 text-base-content/60">
+                                登録されている学科・コースはありません
+                            </td>
+                        </tr>
+                    </c:if>
+                </table>
+            </form>
+        </section>
+
+        <%-- ②科目の登録変更 --%>
+        <section class="bg-base-200 p-4 rounded-lg mt-6">
+            <form action="${pageContext.request.contextPath}/app/settings/curriculum/subjects/save" method="post">
+                <table width="100%" class="mb-3">
+                    <tr>
+                        <td><h2 class="font-bold">科目の登録変更</h2></td>
+                        <td align="right">
+                            <a href="${pageContext.request.contextPath}/app/settings/curriculum/subjects/new"
+                               class="btn btn-sm bg-base-100">
+                                +科目を新規登録
+                            </a>
+                            &nbsp;
+                            <button type="submit" class="btn btn-sm btn-primary">
+                                科目を保存
+                            </button>
+                        </td>
+                    </tr>
+                </table>
+
+                <table width="100%">
+                    <tr>
+                        <th align="center">対象学科</th>
+                        <th align="center">科目名</th>
+                        <th align="center">科目略称</th>
+                        <th align="center">区分</th>
+                        <th align="center">操作</th>
+                    </tr>
+
+                    <c:forEach var="subject" items="${subjectList}">
+                        <tr class="bg-base-100 border-b-4 border-base-200">
+                            <td align="center" class="py-2"><c:out value="${subject.departmentName}" /></td>
+                            <td align="center" class="py-2"><c:out value="${subject.subjectName}" /></td>
+                            <td align="center" class="py-2"><c:out value="${subject.subjectShortName}" /></td>
+                            <td align="center" class="py-2"><c:out value="${subject.category}" /></td>
+                            <td align="center" class="py-2">
+                                <a href="${pageContext.request.contextPath}/app/settings/curriculum/subjects/edit?id=${subject.id}"
+                                   class="btn btn-xs btn-outline">
+                                    編集
+                                </a>
+                                &nbsp;
+                                <button type="submit"
+                                        formaction="${pageContext.request.contextPath}/app/settings/curriculum/subjects/delete?id=${subject.id}"
+                                        class="btn btn-xs btn-ghost text-error">
+                                    削除
+                                </button>
+                            </td>
+                        </tr>
+                    </c:forEach>
+
+                    <c:if test="${empty subjectList}">
+                        <tr class="bg-base-100">
+                            <td colspan="5" align="center" class="py-4 text-base-content/60">
+                                登録されている科目はありません
+                            </td>
+                        </tr>
+                    </c:if>
+                </table>
+            </form>
+        </section>
+
+    </c:when>
+
+
+    <%-- ===================================================================== --%>
+    <%-- 【3】「時間割・出欠」タブ（currentTab == 'timetable'）                --%>
+    <%-- ===================================================================== --%>
+    <c:when test="${currentTab == 'timetable'}">
+        <section class="bg-base-200 p-4 rounded-lg">
+            <h2 class="font-bold">時間割・出欠（準備中）</h2>
+        </section>
+    </c:when>
+
+
+    <%-- ===================================================================== --%>
+    <%-- 【4】「教室・座席」タブ（currentTab == 'classroom'）                  --%>
+    <%-- ===================================================================== --%>
+    <c:when test="${currentTab == 'classroom'}">
+        <section class="bg-base-200 p-4 rounded-lg">
+            <h2 class="font-bold">教室・座席（準備中）</h2>
+        </section>
+    </c:when>
+
+
+    <%-- ===================================================================== --%>
+    <%-- 【5】「アカウント・人」タブ（currentTab == 'account'）                --%>
+    <%-- ===================================================================== --%>
+    <c:when test="${currentTab == 'account'}">
+        <section class="bg-base-200 p-4 rounded-lg">
+            <h2 class="font-bold">アカウント・人（準備中）</h2>
+        </section>
+    </c:when>
+
+
+    <%-- ===================================================================== --%>
+    <%-- 【6】「証明書・資格」タブ（currentTab == 'certificate'）              --%>
+    <%-- ===================================================================== --%>
+    <c:when test="${currentTab == 'certificate'}">
+        <section class="bg-base-200 p-4 rounded-lg">
+            <h2 class="font-bold">証明書・資格（準備中）</h2>
+        </section>
+    </c:when>
+
+</c:choose>
