@@ -1,0 +1,83 @@
+// 年間日程・時限 ｜ 要件 4.1、5、12.1
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project calendar {
+  database_type: 'MySQL'
+  Note: '学校日の日付を主キーにし、授業・連絡・予約で共有する。表示予定と開校可否を独立して編集できる。'
+}
+
+Table school_day {
+  "学校日" date [pk, not null, note: 'day_date']
+  "年度" "smallint unsigned" [not null, note: 'year_no']
+  "開校状態" varchar(24) [not null, note: 'day_kind ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("年度", "開校状態", "学校日") [name: 'ix_school_day_1']
+  }
+
+  checks {
+    `(year((学校日 - interval 3 month)) = 年度)` [name: 'ck_school_day_1']
+    `(開校状態 in ('OPEN','HOLIDAY','CLOSED','VACATION'))` [name: 'ck_school_day_2']
+  }
+
+  Note: '年間日程の日。日付が学校日の識別子。1日に開校状態は1件だけ存在する。'
+}
+
+Table calendar_item {
+  "予定ID" "bigint unsigned" [pk, increment, not null, note: 'item_id']
+  "学校日" date [not null, note: 'day_date']
+  "予定名" varchar(180) [not null, note: 'item_name ｜ utf8mb4_0900_ai_ci']
+  "予定種別" varchar(80) [not null, note: 'item_kind ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "学校日" [name: 'ix_calendar_item_1']
+  }
+
+  Note: 'カレンダー予定。同日に複数の表示予定を保持する。表示予定だけで時間割や集計は変化しない。'
+}
+
+Table school_period {
+  "時限ID" "bigint unsigned" [pk, increment, not null, note: 'period_id']
+  "時限番号" "smallint unsigned" [not null, note: 'period_no']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "時限番号" [unique, name: 'uq_school_period_1']
+  }
+
+  Note: '学校共通時限。共通時限の同一性を表す。時刻の改定後も事前連絡の指定先を維持する。'
+}
+
+Table period_version {
+  "時限ID" "bigint unsigned" [not null, note: 'period_id']
+  "適用開始日" date [not null, note: 'valid_from']
+  "時限名" varchar(80) [not null, note: 'period_name ｜ utf8mb4_0900_ai_ci']
+  "開始時刻" time [not null, note: 'starts_at']
+  "終了時刻" time [not null, note: 'ends_at']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("時限ID", "適用開始日") [pk]
+  }
+
+  checks {
+    `((開始時刻 >= '00:00:00') and (開始時刻 < 終了時刻) and (終了時刻 <= '24:00:00'))` [name: 'ck_period_version_1']
+  }
+
+  Note: '時限の版。当日以前で直近の版を用いる。実施授業には時限名と開始・終了時刻を写す。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table school_year {
+  "年度" "smallint unsigned" [pk, not null, note: 'year_no']
+
+  Note: '学校年度。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Ref fk_school_day_1: school_day."年度" > school_year."年度" [delete: no action, update: no action]
+
+Ref fk_calendar_item_1: calendar_item."学校日" > school_day."学校日" [delete: no action, update: no action]
+
+Ref fk_period_version_1: period_version."時限ID" > school_period."時限ID" [delete: no action, update: no action]

@@ -1,0 +1,156 @@
+// 企業・応募・選考 ｜ 要件 10.1–10.3
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project career {
+  database_type: 'MySQL'
+  Note: '応募案件と選考を分け、同一企業への再応募を別件として残す。進捗は実際の業務操作を順に記録する。'
+}
+
+Table company {
+  "企業ID" "bigint unsigned" [pk, increment, not null, note: 'company_id']
+  "企業名" varchar(180) [not null, note: 'company_name ｜ utf8mb4_0900_ai_ci']
+  "企業名ふりがな" varchar(180) [not null, note: 'name_kana ｜ utf8mb4_0900_ai_ci']
+  "ウェブサイト" varchar(500) [note: 'website ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "企業名ふりがな" [name: 'ix_company_1']
+  }
+
+  Note: '企業。複数の応募と事業所から参照する共有マスター。'
+}
+
+Table company_office {
+  "事業所ID" "bigint unsigned" [pk, increment, not null, note: 'office_id']
+  "企業ID" "bigint unsigned" [not null, note: 'company_id']
+  "事業所名" varchar(180) [not null, note: 'office_name ｜ utf8mb4_0900_ai_ci']
+  "都道府県" varchar(20) [not null, note: 'prefecture ｜ utf8mb4_0900_ai_ci']
+  "所在地" varchar(500) [not null, note: 'address ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("企業ID", "都道府県") [name: 'ix_company_office_1']
+  }
+
+  Note: '企業事業所。企業の実在する事業所を記録する。'
+}
+
+Table job_application {
+  "応募ID" "bigint unsigned" [pk, increment, not null, note: 'application_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "企業ID" "bigint unsigned" [not null, note: 'company_id']
+  "作成リクエストID" binary(16) [not null, note: 'request_token']
+  "案件作成日" date [not null, note: 'opened_on']
+  "企業別メモ" text [note: 'memo ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("生徒ID", "企業ID") [name: 'ix_job_application_1']
+    ("企業ID", "案件作成日") [name: 'ix_job_application_2']
+    ("生徒ID", "作成リクエストID") [unique, name: 'uq_job_application_1']
+  }
+
+  Note: '応募案件。生徒とリクエストIDで二重送信を検出する。別リクエストの同一企業への再応募を許容する。'
+}
+
+Table selection_step {
+  "選考ID" "bigint unsigned" [pk, increment, not null, note: 'selection_id']
+  "応募ID" "bigint unsigned" [not null, note: 'application_id']
+  "表示順" "int unsigned" [not null, note: 'sort_no']
+  "選考種別" varchar(24) [not null, note: 'selection_kind ｜ ascii_bin']
+  "その他の具体名" varchar(150) [note: 'other_name ｜ utf8mb4_0900_ai_ci']
+  "選考開始日時" datetime(6) [note: 'starts_at']
+  "選考終了日時" datetime(6) [note: 'ends_at']
+  "日時補足" varchar(255) [note: 'schedule_note ｜ utf8mb4_0900_ai_ci']
+  "実施状態" varchar(24) [not null, note: 'state_code ｜ ascii_bin']
+  "合否判定対象" "tinyint unsigned" [note: 'judged']
+  "個別結果" varchar(24) [not null, note: 'result_code ｜ ascii_bin']
+  "会場区分" varchar(24) [not null, note: 'venue_code ｜ ascii_bin']
+  "会場詳細" varchar(255) [note: 'venue_detail ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("選考種別", "個別結果") [name: 'ix_selection_step_1']
+    "選考開始日時" [name: 'ix_selection_step_2']
+    ("応募ID", "表示順") [unique, name: 'uq_selection_step_1']
+    ("選考ID", "会場区分") [unique, name: 'uq_selection_step_2']
+    ("選考ID", "応募ID") [unique, name: 'uq_selection_step_3']
+  }
+
+  checks {
+    `(表示順 > 0)` [name: 'ck_selection_step_1']
+    `(会場区分 in ('HOME','COMPANY','SCHOOL','OTHER','TBD'))` [name: 'ck_selection_step_10']
+    `((選考種別 <> 'OTHER') or ((その他の具体名 is not null) and (char_length(trim(その他の具体名)) > 0)))` [name: 'ck_selection_step_2']
+    `((実施状態 = 'DONE') or (個別結果 = 'UNKNOWN'))` [name: 'ck_selection_step_3']
+    `(合否判定対象 in (0,1))` [name: 'ck_selection_step_4']
+    `((個別結果 = 'UNKNOWN') or ((合否判定対象 is not null) and (((合否判定対象 = 1) and (個別結果 in ('PASSED','FAILED'))) or ((合否判定対象 = 0) and (個別結果 = 'NA')))))` [name: 'ck_selection_step_5']
+    `((選考開始日時 is null) or (選考終了日時 is null) or (選考開始日時 < 選考終了日時))` [name: 'ck_selection_step_6']
+    `(選考種別 in ('CONSIDER','BRIEFING','DOCUMENT','WEB_TEST','WRITTEN','INTERVIEW_1','INTERVIEW_2','INTERVIEW_3','INTERVIEW_4','FINAL','OTHER'))` [name: 'ck_selection_step_7']
+    `(実施状態 in ('PLANNED','DONE'))` [name: 'ck_selection_step_8']
+    `(個別結果 in ('UNKNOWN','PASSED','FAILED','NA'))` [name: 'ck_selection_step_9']
+  }
+
+  Note: '選考予定・実績。日時・合否対象が未判明でも途中登録できる。合否対象の選考だけが通過・不通過を持ち、対象外はNAとする。'
+}
+
+Table application_progress {
+  "応募ID" "bigint unsigned" [not null, note: 'application_id']
+  "記録順" "int unsigned" [not null, note: 'sequence_no']
+  "応募全体状態" varchar(24) [not null, note: 'progress_code ｜ ascii_bin']
+  "記録日時" datetime(6) [not null, note: 'recorded_at']
+  "根拠選考ID" "bigint unsigned" [note: 'selection_id']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("根拠選考ID", "応募ID") [name: 'fk_application_progress_2']
+    ("応募全体状態", "応募ID") [name: 'ix_application_progress_1']
+    ("応募ID", "記録順") [pk]
+  }
+
+  checks {
+    `(記録順 > 0)` [name: 'ck_application_progress_1']
+    `(応募全体状態 in ('APPLIED','SELECTING','INFORMAL_OFFER','OFFER','REJECTED','WITHDRAWN','CANCELLED'))` [name: 'ck_application_progress_2']
+  }
+
+  Note: '応募進捗履歴。履歴なしは検討中。最新行が現在状態。内々定・内定は応募ID単位で累計する。'
+}
+
+Table selection_qa {
+  "質問回答ID" "bigint unsigned" [pk, increment, not null, note: 'qa_id']
+  "選考ID" "bigint unsigned" [not null, note: 'selection_id']
+  "表示順" "int unsigned" [not null, note: 'sort_no']
+  "質問" text [not null, note: 'question_text ｜ utf8mb4_0900_ai_ci']
+  "回答" text [note: 'answer_text ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("選考ID", "表示順") [unique, name: 'uq_selection_qa_1']
+  }
+
+  checks {
+    `(表示順 > 0)` [name: 'ck_selection_qa_1']
+  }
+
+  Note: '選考の質問回答。個別の選考に従属し、本人と教職員だけが閲覧する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table student {
+  "生徒ID" "bigint unsigned" [pk, increment, not null, note: 'student_id']
+
+  Note: '生徒。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Ref fk_company_office_1: company_office."企業ID" > company."企業ID" [delete: no action, update: no action]
+
+Ref fk_job_application_1: job_application."生徒ID" > student."生徒ID" [delete: no action, update: no action]
+
+Ref fk_job_application_2: job_application."企業ID" > company."企業ID" [delete: no action, update: no action]
+
+Ref fk_selection_step_1: selection_step."応募ID" > job_application."応募ID" [delete: no action, update: no action]
+
+Ref fk_application_progress_1: application_progress."応募ID" > job_application."応募ID" [delete: no action, update: no action]
+
+Ref fk_application_progress_2: application_progress.("根拠選考ID", "応募ID") > selection_step.("選考ID", "応募ID") [delete: no action, update: no action]
+
+Ref fk_selection_qa_1: selection_qa."選考ID" > selection_step."選考ID" [delete: cascade, update: no action]

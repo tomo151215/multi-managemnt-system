@@ -1,0 +1,36 @@
+-- 選考予定・実績（要件 10.1–10.3）
+-- 日時・合否対象が未判明でも途中登録できる。合否対象の選考だけが通過・不通過を持ち、対象外はNAとする。
+CREATE TABLE `selection_step` (
+    `selection_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '選考ID',
+    `application_id` BIGINT UNSIGNED NOT NULL COMMENT '応募ID',
+    `sort_no` INT UNSIGNED NOT NULL COMMENT '表示順',
+    `selection_kind` VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '選考種別',
+    `other_name` VARCHAR(150) NULL COMMENT 'その他の具体名',
+    `starts_at` DATETIME(6) NULL COMMENT '選考開始日時',
+    `ends_at` DATETIME(6) NULL COMMENT '選考終了日時',
+    `schedule_note` VARCHAR(255) NULL COMMENT '日時補足',
+    `state_code` VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '実施状態',
+    `judged` TINYINT UNSIGNED NULL COMMENT '合否判定対象',
+    `result_code` VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '個別結果',
+    `venue_code` VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL COMMENT '会場区分',
+    `venue_detail` VARCHAR(255) NULL COMMENT '会場詳細',
+    `row_version` BIGINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '更新版番号。比較更新時に1加算',
+    PRIMARY KEY (`selection_id`),
+    UNIQUE KEY uq_selection_step_1 (`application_id`, `sort_no`),
+    UNIQUE KEY uq_selection_step_2 (`selection_id`, `venue_code`),
+    UNIQUE KEY uq_selection_step_3 (`selection_id`, `application_id`),
+    KEY ix_selection_step_1 (`selection_kind`, `result_code`),
+    KEY ix_selection_step_2 (`starts_at`),
+    CONSTRAINT fk_selection_step_1 FOREIGN KEY (`application_id`)
+        REFERENCES `job_application` (`application_id`),
+    CONSTRAINT ck_selection_step_1 CHECK (sort_no > 0),
+    CONSTRAINT ck_selection_step_2 CHECK ((selection_kind <> 'OTHER' OR (other_name IS NOT NULL AND CHAR_LENGTH(TRIM(other_name)) > 0))),
+    CONSTRAINT ck_selection_step_3 CHECK (state_code = 'DONE' OR result_code = 'UNKNOWN'),
+    CONSTRAINT ck_selection_step_4 CHECK (judged IN (0,1)),
+    CONSTRAINT ck_selection_step_5 CHECK (result_code = 'UNKNOWN' OR (judged IS NOT NULL AND ((judged = 1 AND result_code IN ('PASSED','FAILED')) OR (judged = 0 AND result_code = 'NA')))),
+    CONSTRAINT ck_selection_step_6 CHECK (starts_at IS NULL OR ends_at IS NULL OR starts_at < ends_at),
+    CONSTRAINT ck_selection_step_7 CHECK (selection_kind IN ('CONSIDER', 'BRIEFING', 'DOCUMENT', 'WEB_TEST', 'WRITTEN', 'INTERVIEW_1', 'INTERVIEW_2', 'INTERVIEW_3', 'INTERVIEW_4', 'FINAL', 'OTHER')),
+    CONSTRAINT ck_selection_step_8 CHECK (state_code IN ('PLANNED', 'DONE')),
+    CONSTRAINT ck_selection_step_9 CHECK (result_code IN ('UNKNOWN', 'PASSED', 'FAILED', 'NA')),
+    CONSTRAINT ck_selection_step_10 CHECK (venue_code IN ('HOME', 'COMPANY', 'SCHOOL', 'OTHER', 'TBD'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='選考予定・実績';

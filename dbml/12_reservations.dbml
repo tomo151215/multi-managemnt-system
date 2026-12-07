@@ -1,0 +1,80 @@
+// 校内会場予約 ｜ 要件 4.1、10.4
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project reservations {
+  database_type: 'MySQL'
+  Note: '予約は学校会場の選考に従属し、操作者と利用生徒を区別する。予約変更は取消と再登録を一括して行う。'
+}
+
+Table school_booking {
+  "選考ID" "bigint unsigned" [pk, not null, note: 'selection_id']
+  "会場区分" varchar(24) [not null, default: 'SCHOOL', note: 'venue_code ｜ ascii_bin']
+  "選考用教室ID" "bigint unsigned" [not null, note: 'room_id']
+  "教室用途" varchar(24) [not null, default: 'SELECTION', note: 'room_use ｜ ascii_bin']
+  "学校日" date [not null, note: 'day_date']
+  "予約開始時刻" time [not null, note: 'starts_at']
+  "予約終了時刻" time [not null, note: 'ends_at']
+  "予約操作者アカウントID" "bigint unsigned" [not null, note: 'booked_by']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("選考ID", "会場区分") [name: 'fk_school_booking_1']
+    ("選考用教室ID", "教室用途") [name: 'fk_school_booking_2']
+    "予約操作者アカウントID" [name: 'fk_school_booking_4']
+    ("選考用教室ID", "学校日", "予約開始時刻") [name: 'ix_school_booking_1']
+    ("学校日", "予約開始時刻") [name: 'ix_school_booking_2']
+  }
+
+  checks {
+    `(weekday(学校日) < 5)` [name: 'ck_school_booking_1']
+    `((予約開始時刻 >= '00:00:00') and (予約開始時刻 < 予約終了時刻) and (予約終了時刻 < '24:00:00'))` [name: 'ck_school_booking_2']
+    `((second(予約開始時刻) = 0) and (second(予約終了時刻) = 0))` [name: 'ck_school_booking_3']
+    `(会場区分 = 'SCHOOL')` [name: 'ck_school_booking_4']
+    `(教室用途 = 'SELECTION')` [name: 'ck_school_booking_5']
+  }
+
+  Note: '校内会場予約。選考自体を主キーとして共有・重複予約を防ぐ。利用者は選考の応募案件から特定する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table selection_step {
+  "選考ID" "bigint unsigned" [pk, increment, not null, note: 'selection_id']
+  "会場区分" varchar(24) [not null, note: 'venue_code ｜ ascii_bin']
+
+  indexes {
+    ("選考ID", "会場区分") [unique, name: 'uq_selection_step_2']
+  }
+
+  Note: '選考予定・実績。外部参照のキーを抜粋。全列は 11_career.dbml に掲載。'
+}
+
+Table room {
+  "教室ID" "bigint unsigned" [pk, increment, not null, note: 'room_id']
+  "教室用途" varchar(24) [not null, note: 'room_use ｜ ascii_bin']
+
+  indexes {
+    ("教室ID", "教室用途") [unique, name: 'uq_room_1']
+  }
+
+  Note: '教室。外部参照のキーを抜粋。全列は 05_seating.dbml に掲載。'
+}
+
+Table school_day {
+  "学校日" date [pk, not null, note: 'day_date']
+
+  Note: '年間日程の日。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
+}
+
+Table account {
+  "アカウントID" "bigint unsigned" [pk, increment, not null, note: 'account_id']
+
+  Note: 'アカウント。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Ref fk_school_booking_1: selection_step.("選考ID", "会場区分") - school_booking.("選考ID", "会場区分") [delete: cascade, update: no action]
+
+Ref fk_school_booking_2: school_booking.("選考用教室ID", "教室用途") > room.("教室ID", "教室用途") [delete: no action, update: no action]
+
+Ref fk_school_booking_3: school_booking."学校日" > school_day."学校日" [delete: no action, update: no action]
+
+Ref fk_school_booking_4: school_booking."予約操作者アカウントID" > account."アカウントID" [delete: no action, update: no action]

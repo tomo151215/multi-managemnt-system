@@ -1,0 +1,57 @@
+// 成績・公開 ｜ 要件 8.1–8.2、11.2
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project grades {
+  database_type: 'MySQL'
+  Note: '履修をキーに点数と公開日時を保存する。年間評価・順位・偏差値は対象者と公開範囲を選んで計算する。'
+}
+
+Table term_grade {
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "評価対象区分" varchar(24) [not null, default: 'SUBJECT', note: 'subject_kind ｜ ascii_bin']
+  "評価点" decimal(33,30) [not null, note: 'score']
+  "公開日時" datetime(6) [note: 'published_at']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("開講科目ID", "評価対象区分") [name: 'fk_term_grade_2']
+    ("生徒ID", "開講科目ID") [name: 'ix_term_grade_1']
+    ("開講科目ID", "評価点") [name: 'ix_term_grade_2']
+    ("開講科目ID", "生徒ID") [pk]
+  }
+
+  checks {
+    `(評価点 between 0 and 100)` [name: 'ck_term_grade_1']
+    `(評価対象区分 = 'SUBJECT')` [name: 'ck_term_grade_2']
+  }
+
+  Note: '学期評価点。行なしは未入力。保存した0点も保持する。公開日時NULLは非公開。朝HRへの成績登録は外部キーで拒否する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table enrollment {
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+
+  indexes {
+    ("開講科目ID", "生徒ID") [pk]
+  }
+
+  Note: '学期履修。外部参照のキーを抜粋。全列は 03_enrollment.dbml に掲載。'
+}
+
+Table subject_offering {
+  "開講科目ID" "bigint unsigned" [pk, increment, not null, note: 'offering_id']
+  "科目区分" varchar(24) [not null, note: 'subject_kind ｜ ascii_bin']
+
+  indexes {
+    ("開講科目ID", "科目区分") [unique, name: 'uq_subject_offering_3']
+  }
+
+  Note: '学期開講科目。外部参照のキーを抜粋。全列は 03_enrollment.dbml に掲載。'
+}
+
+Ref fk_term_grade_1: enrollment.("開講科目ID", "生徒ID") - term_grade.("開講科目ID", "生徒ID") [delete: no action, update: no action]
+
+Ref fk_term_grade_2: term_grade.("開講科目ID", "評価対象区分") > subject_offering.("開講科目ID", "科目区分") [delete: no action, update: no action]

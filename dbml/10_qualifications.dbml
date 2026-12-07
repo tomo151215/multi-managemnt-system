@@ -1,0 +1,62 @@
+// 資格・受験 ｜ 要件 9
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project qualifications {
+  database_type: 'MySQL'
+  Note: '資格と受験回を分け、再受験・更新のたびに記録を追加する。合格の確定条件と期限日を検証する。'
+}
+
+Table qualification {
+  "資格ID" "bigint unsigned" [pk, increment, not null, note: 'qualification_id']
+  "資格名" varchar(200) [not null, note: 'qualification_name ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "資格名" [name: 'ix_qualification_1']
+  }
+
+  Note: '資格名称。教職員が管理する資格の名称一覧。'
+}
+
+Table qualification_attempt {
+  "受験ID" "bigint unsigned" [pk, increment, not null, note: 'attempt_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "資格ID" "bigint unsigned" [not null, note: 'qualification_id']
+  "受験回" "int unsigned" [not null, note: 'attempt_no']
+  "受験日" date [not null, note: 'exam_date']
+  "受験結果" varchar(24) [not null, note: 'result_code ｜ ascii_bin']
+  "現物確認済み" "tinyint unsigned" [not null, default: 0, note: 'original_checked']
+  "取得日" date [note: 'acquired_on']
+  "期限区分" varchar(24) [note: 'expiry_kind ｜ ascii_bin']
+  "有効期限日" date [note: 'expires_on']
+  "備考" text [note: 'remarks ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("資格ID", "受験結果", "有効期限日") [name: 'ix_qualification_attempt_1']
+    ("生徒ID", "資格ID", "受験回") [unique, name: 'uq_qualification_attempt_1']
+  }
+
+  checks {
+    `((受験回 > 0) and (現物確認済み in (0,1)))` [name: 'ck_qualification_attempt_1']
+    `(((受験結果 <> 'PASSED') and (取得日 is null)) or ((受験結果 = 'PASSED') and (現物確認済み = 1) and (取得日 is not null) and (期限区分 is not null) and ((期限区分 <> 'LIMITED') or (有効期限日 is not null))))` [name: 'ck_qualification_attempt_2']
+    `((有効期限日 is null) or ((期限区分 is not null) and (期限区分 = 'LIMITED')))` [name: 'ck_qualification_attempt_3']
+    `((取得日 is null) or (取得日 >= 受験日))` [name: 'ck_qualification_attempt_4']
+    `((有効期限日 is null) or (取得日 is null) or (有効期限日 >= 取得日))` [name: 'ck_qualification_attempt_5']
+    `(受験結果 in ('PENDING','FAILED','PASSED'))` [name: 'ck_qualification_attempt_6']
+    `(期限区分 in ('LIMITED','UNLIMITED'))` [name: 'ck_qualification_attempt_7']
+  }
+
+  Note: '資格受験・取得。期限当日まで有効。合格確定時に現物確認・取得日・期限区分、有期限なら期限日を要求する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table student {
+  "生徒ID" "bigint unsigned" [pk, increment, not null, note: 'student_id']
+
+  Note: '生徒。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Ref fk_qualification_attempt_1: qualification_attempt."生徒ID" > student."生徒ID" [delete: no action, update: no action]
+
+Ref fk_qualification_attempt_2: qualification_attempt."資格ID" > qualification."資格ID" [delete: no action, update: no action]

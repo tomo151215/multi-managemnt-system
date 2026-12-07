@@ -1,0 +1,141 @@
+// 教育課程・科目・履修 ｜ 要件 3.2、7.2、8.1
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project enrollment {
+  database_type: 'MySQL'
+  Note: '年度の開講計画、学期の開講、本人の履修を順に結ぶ。意図した片学期開講と未設定を区別する。'
+}
+
+Table subject {
+  "科目ID" "bigint unsigned" [pk, increment, not null, note: 'subject_id']
+  "科目名" varchar(150) [not null, note: 'subject_name ｜ utf8mb4_0900_ai_ci']
+  "科目区分" varchar(24) [not null, note: 'subject_kind ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("科目ID", "科目区分") [unique, name: 'uq_subject_1']
+  }
+
+  checks {
+    `(科目区分 in ('SUBJECT','HR'))` [name: 'ck_subject_1']
+  }
+
+  Note: '科目。同一科目の集計キー。朝HRも履修・出欠の対象を持つ。'
+}
+
+Table annual_subject {
+  "年度課程ID" "bigint unsigned" [not null, note: 'curriculum_id']
+  "科目ID" "bigint unsigned" [not null, note: 'subject_id']
+  "当年度の科目名" varchar(150) [not null, default: '', note: 'subject_name ｜ utf8mb4_0900_ai_ci']
+  "前期開講予定" "tinyint unsigned" [note: 'first_planned']
+  "後期開講予定" "tinyint unsigned" [note: 'second_planned']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "科目ID" [name: 'fk_annual_subject_2']
+    ("年度課程ID", "科目ID") [pk]
+  }
+
+  checks {
+    `((前期開講予定 in (0,1)) and (後期開講予定 in (0,1)))` [name: 'ck_annual_subject_1']
+    `((前期開講予定 = 1) or (後期開講予定 = 1) or (前期開講予定 is null) or (後期開講予定 is null))` [name: 'ck_annual_subject_2']
+  }
+
+  Note: '年度課程別科目。各学期のNULLは設定未完了、0は非開講、1は開講予定。開講予定の欠落を検出できる。'
+}
+
+Table subject_offering {
+  "開講科目ID" "bigint unsigned" [pk, increment, not null, note: 'offering_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "年度課程ID" "bigint unsigned" [not null, note: 'curriculum_id']
+  "科目ID" "bigint unsigned" [not null, note: 'subject_id']
+  "科目区分" varchar(24) [not null, note: 'subject_kind ｜ ascii_bin']
+  "必選区分" varchar(24) [not null, note: 'requirement ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("学期課程ID", "年度課程ID") [name: 'fk_subject_offering_1']
+    ("年度課程ID", "科目ID") [name: 'fk_subject_offering_2']
+    ("科目ID", "科目区分") [name: 'fk_subject_offering_3']
+    ("学期課程ID", "科目ID") [unique, name: 'uq_subject_offering_1']
+    ("開講科目ID", "学期課程ID") [unique, name: 'uq_subject_offering_2']
+    ("開講科目ID", "科目区分") [unique, name: 'uq_subject_offering_3']
+    ("開講科目ID", "年度課程ID") [unique, name: 'uq_subject_offering_4']
+  }
+
+  checks {
+    `((科目区分 <> 'HR') or (必選区分 = 'REQUIRED'))` [name: 'ck_subject_offering_1']
+    `(科目区分 in ('SUBJECT','HR'))` [name: 'ck_subject_offering_2']
+    `(必選区分 in ('REQUIRED','ELECTIVE'))` [name: 'ck_subject_offering_3']
+  }
+
+  Note: '学期開講科目。開講は同一学期課程・年度科目で1件。全コースの朝HRは必修とする。'
+}
+
+Table enrollment {
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "学期ID" "bigint unsigned" [not null, note: 'term_id']
+  "履修時在籍区分" varchar(24) [not null, default: 'ENROLLED', note: 'status_code ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("開講科目ID", "学期課程ID") [name: 'fk_enrollment_1']
+    ("生徒ID", "学期ID", "学期課程ID", "履修時在籍区分") [name: 'fk_enrollment_2']
+    ("生徒ID", "学期ID", "開講科目ID") [name: 'ix_enrollment_1']
+    ("開講科目ID", "生徒ID") [pk]
+  }
+
+  checks {
+    `(履修時在籍区分 = 'ENROLLED')` [name: 'ck_enrollment_1']
+  }
+
+  Note: '学期履修。所属・科目の学期課程を一致させ、休学行への登録を拒否する。出欠・成績はこの本人キーを参照する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table annual_curriculum {
+  "年度課程ID" "bigint unsigned" [pk, increment, not null, note: 'curriculum_id']
+
+  Note: '年度教育課程。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Table term_curriculum {
+  "学期課程ID" "bigint unsigned" [pk, increment, not null, note: 'term_curriculum_id']
+  "年度課程ID" "bigint unsigned" [not null, note: 'curriculum_id']
+
+  indexes {
+    ("学期課程ID", "年度課程ID") [unique, name: 'uq_term_curriculum_2']
+  }
+
+  Note: '学期教育課程。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Table student_membership {
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "学期ID" "bigint unsigned" [not null, note: 'term_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "在籍区分" varchar(24) [not null, note: 'status_code ｜ ascii_bin']
+
+  indexes {
+    ("生徒ID", "学期ID") [pk]
+    ("生徒ID", "学期ID", "学期課程ID", "在籍区分") [unique, name: 'uq_student_membership_1']
+  }
+
+  Note: '生徒学期所属。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Ref fk_annual_subject_1: annual_subject."年度課程ID" > annual_curriculum."年度課程ID" [delete: no action, update: no action]
+
+Ref fk_annual_subject_2: annual_subject."科目ID" > subject."科目ID" [delete: no action, update: no action]
+
+Ref fk_subject_offering_1: subject_offering.("学期課程ID", "年度課程ID") > term_curriculum.("学期課程ID", "年度課程ID") [delete: no action, update: no action]
+
+Ref fk_subject_offering_2: subject_offering.("年度課程ID", "科目ID") > annual_subject.("年度課程ID", "科目ID") [delete: no action, update: no action]
+
+Ref fk_subject_offering_3: subject_offering.("科目ID", "科目区分") > subject.("科目ID", "科目区分") [delete: no action, update: no action]
+
+Ref fk_enrollment_1: enrollment.("開講科目ID", "学期課程ID") > subject_offering.("開講科目ID", "学期課程ID") [delete: no action, update: no action]
+
+Ref fk_enrollment_2: enrollment.("生徒ID", "学期ID", "学期課程ID", "履修時在籍区分") > student_membership.("生徒ID", "学期ID", "学期課程ID", "在籍区分") [delete: no action, update: no action]

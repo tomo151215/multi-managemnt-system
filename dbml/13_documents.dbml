@@ -1,0 +1,94 @@
+// 履歴書・帳票・連絡 ｜ 要件 11.1–11.4
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project documents {
+  database_type: 'MySQL'
+  Note: '本人の学籍情報を履歴書へ初期転記し、その後の編集を独立して保持する。出席・成績PDFやGmail文面は出力時に組み立てる。'
+}
+
+Table resume_photo {
+  "履歴書写真ID" "bigint unsigned" [pk, increment, not null, note: 'photo_id']
+  "所有生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "保存キー" varchar(500) [not null, note: 'storage_key ｜ utf8mb4_0900_ai_ci']
+  "画像形式" varchar(100) [not null, note: 'media_type ｜ utf8mb4_0900_ai_ci']
+  "ファイルサイズ" "bigint unsigned" [not null, note: 'byte_size']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "所有生徒ID" [name: 'fk_resume_photo_1']
+    ("履歴書写真ID", "所有生徒ID") [unique, name: 'uq_resume_photo_1']
+    "保存キー" [unique, name: 'uq_resume_photo_2']
+  }
+
+  checks {
+    `(ファイルサイズ > 0)` [name: 'ck_resume_photo_1']
+  }
+
+  Note: '履歴書写真。保存時に実ファイルの形式・容量と所有者を検証する。履歴書から所有生徒を含むキーで参照する。'
+}
+
+Table resume {
+  "履歴書ID" "bigint unsigned" [pk, increment, not null, note: 'resume_id']
+  "所有生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "タイトル" varchar(180) [not null, note: 'title ｜ utf8mb4_0900_ai_ci']
+  "記載日" date [note: 'written_on']
+  "氏名" varchar(201) [note: 'full_name ｜ utf8mb4_0900_ai_ci']
+  "ふりがな" varchar(201) [note: 'name_kana ｜ utf8mb4_0900_ai_ci']
+  "生年月日" date [note: 'birth_date']
+  "性別" varchar(20) [note: 'gender ｜ utf8mb4_0900_ai_ci']
+  "郵便番号" varchar(12) [note: 'postal_code ｜ utf8mb4_0900_ai_ci']
+  "住所" varchar(500) [note: 'address ｜ utf8mb4_0900_ai_ci']
+  "住所ふりがな" varchar(500) [note: 'address_kana ｜ utf8mb4_0900_ai_ci']
+  "電話番号" varchar(30) [note: 'phone ｜ utf8mb4_0900_ai_ci']
+  "連絡先メール" varchar(254) [note: 'email ｜ utf8mb4_0900_ai_ci']
+  "履歴書写真ID" "bigint unsigned" [note: 'photo_id']
+  "志望動機" text [note: 'motivation ｜ utf8mb4_0900_ai_ci']
+  "自己PR" text [note: 'self_pr ｜ utf8mb4_0900_ai_ci']
+  "本人希望" text [note: 'preferences ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("履歴書写真ID", "所有生徒ID") [name: 'fk_resume_2']
+    ("所有生徒ID", "タイトル") [name: 'ix_resume_1']
+  }
+
+  Note: '履歴書。途中保存を許容する。本人写真・記載日・連絡先などの必須判定とA4一枚への収まりはPDF出力時に行う。'
+}
+
+Table resume_entry {
+  "経歴明細ID" "bigint unsigned" [pk, increment, not null, note: 'entry_id']
+  "履歴書ID" "bigint unsigned" [not null, note: 'resume_id']
+  "表示順" "int unsigned" [not null, note: 'sort_no']
+  "経歴区分" varchar(24) [not null, note: 'entry_kind ｜ ascii_bin']
+  "記載年" "smallint unsigned" [note: 'entry_year']
+  "記載月" "tinyint unsigned" [note: 'entry_month']
+  "経歴内容" text [note: 'entry_text ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("履歴書ID", "表示順") [unique, name: 'uq_resume_entry_1']
+  }
+
+  checks {
+    `(表示順 > 0)` [name: 'ck_resume_entry_1']
+    `(記載月 between 1 and 12)` [name: 'ck_resume_entry_2']
+    `(経歴区分 in ('EDUCATION','WORK','QUALIFICATION','OTHER'))` [name: 'ck_resume_entry_3']
+  }
+
+  Note: '履歴書経歴明細。任意の経歴行を表示順で保持する。資格欄を編集しても学校の取得記録は変えない。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table student {
+  "生徒ID" "bigint unsigned" [pk, increment, not null, note: 'student_id']
+
+  Note: '生徒。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Ref fk_resume_photo_1: resume_photo."所有生徒ID" > student."生徒ID" [delete: no action, update: no action]
+
+Ref fk_resume_1: resume."所有生徒ID" > student."生徒ID" [delete: no action, update: no action]
+
+Ref fk_resume_2: resume.("履歴書写真ID", "所有生徒ID") > resume_photo.("履歴書写真ID", "所有生徒ID") [delete: no action, update: no action]
+
+Ref fk_resume_entry_1: resume_entry."履歴書ID" > resume."履歴書ID" [delete: cascade, update: no action]

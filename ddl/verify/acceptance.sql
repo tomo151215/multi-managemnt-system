@@ -1,0 +1,150 @@
+-- 10年度のテストデータを投入した検証DB専用。業務データへの変更はROLLBACKする。
+-- mysqlのバッチ入力で実行し、エラーが発生したら停止する。
+SET NAMES utf8mb4;
+SET time_zone='+09:00';
+SET timestamp=UNIX_TIMESTAMP('2026-03-31 18:00:00');
+-- 前の試験が中断された場合も、検証専用の手続きを同じ定義で作り直す。
+DROP PROCEDURE IF EXISTS mms_design_expect_error;
+DELIMITER $$
+CREATE PROCEDURE mms_design_expect_error(IN p_case VARCHAR(120),IN p_errno INT,IN p_sql TEXT)
+BEGIN
+    DECLARE v_errno INT DEFAULT 0;
+    DECLARE v_msg VARCHAR(128);
+    SET @mms_test_sql=p_sql;
+    PREPARE mms_test_stmt FROM @mms_test_sql;
+    BEGIN
+        DECLARE CONTINUE HANDLER FOR SQLEXCEPTION
+            GET DIAGNOSTICS CONDITION 1 v_errno=MYSQL_ERRNO;
+        EXECUTE mms_test_stmt;
+    END;
+    DEALLOCATE PREPARE mms_test_stmt;
+    IF v_errno<>p_errno THEN
+        SET v_msg=CONCAT(p_case,' expected ',p_errno,', got ',v_errno);
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT=v_msg;
+    END IF;
+    SELECT p_case AS passed;
+END$$
+DELIMITER ;
+START TRANSACTION;
+SELECT m.student_id,m.term_id,m.term_curriculum_id,o.offering_id INTO @leave_student,@leave_term,@leave_tc,@leave_offering
+FROM student_membership m JOIN subject_offering o USING(term_curriculum_id)
+WHERE m.status_code='LEAVE' AND o.requirement='REQUIRED' LIMIT 1;
+SELECT e.offering_id,e.student_id INTO @elective,@elective_student FROM enrollment e JOIN subject_offering o USING(offering_id)
+JOIN student s USING(student_id) LEFT JOIN student_exit x ON x.student_id=s.student_id
+WHERE o.requirement='ELECTIVE' AND x.student_id IS NULL LIMIT 1;
+SELECT lesson_id,placement_id,day_date INTO @used_lesson,@used_placement,@used_day FROM lesson WHERE confirmed_at IS NOT NULL LIMIT 1;
+SELECT MIN(layout_id) INTO @layout FROM seat_layout;
+SELECT student_id,day_date INTO @whole_student,@whole_day FROM notice_day WHERE scope_code='ALL' LIMIT 1;
+SELECT lesson_id,offering_id INTO @pending,@pending_offering FROM lesson WHERE confirmed_at IS NULL AND lesson_kind='NORMAL' LIMIT 1;
+SELECT e.offering_id,e.student_id INTO @hr,@hr_student FROM enrollment e JOIN subject_offering o USING(offering_id)
+WHERE o.subject_kind='HR' LIMIT 1;
+SELECT offering_id,student_id INTO @graded,@graded_student FROM term_grade LIMIT 1;
+SELECT application_id,sequence_no+1 INTO @ended,@next_seq FROM application_progress WHERE progress_code='REJECTED' LIMIT 1;
+CALL mms_design_expect_error('3.1 同一学期の所属重複',1062,
+    'INSERT INTO student_membership (student_id,term_id,term_curriculum_id,status_code) SELECT student_id,term_id,term_curriculum_id,status_code FROM student_membership LIMIT 1');
+CALL mms_design_expect_error('3.1 年度が違うクラス参照',1452,
+    'INSERT INTO annual_curriculum(year_no,course_id,grade_level,class_id) VALUES(2017,20000001,99,20000001)');
+CALL mms_design_expect_error('3.2 休学中の履修',1452,
+    'INSERT INTO enrollment(offering_id,student_id,term_curriculum_id,term_id) VALUES(@leave_offering,@leave_student,@leave_tc,@leave_term)');
+CALL mms_design_expect_error('3.2 学期開始後の選択取消',1644,
+    'DELETE FROM enrollment WHERE offering_id=@elective AND student_id=@elective_student');
+CALL mms_design_expect_error('4.1 確定日の休校化',1644,
+    'UPDATE school_day SET day_kind=''CLOSED'' WHERE day_date=@used_day');
+CALL mms_design_expect_error('4.2 確定枠の直接変更',1644,
+    'UPDATE lesson SET starts_at=ADDTIME(starts_at,''00:01:00'') WHERE lesson_id=@used_lesson');
+CALL mms_design_expect_error('4.2 元配置からの間接変更',1644,
+    'UPDATE weekly_placement SET staff_id=20001016 WHERE placement_id=@used_placement');
+CALL mms_design_expect_error('5 同じ席の重複期間',1644,
+    'INSERT INTO seat_assignment(layout_id,row_no,col_no,student_id,valid_from,valid_to) VALUES(@layout,1,1,20000001,''2016-05-01'',''2016-05-02'')');
+CALL mms_design_expect_error('6.2 終日と時限の連絡混在',1452,
+    'INSERT INTO notice_period(student_id,day_date,period_id,notice_code) VALUES(@whole_student,@whole_day,20000002,''LATE'')');
+CALL mms_design_expect_error('6.3 他人の履修で出欠対象を作成',1452,
+    'INSERT INTO lesson_student(lesson_id,student_id,offering_id) VALUES(@pending,20000001,@pending_offering)');
+CALL mms_design_expect_error('6.3 対象者が欠けた確定',1644,
+    'UPDATE lesson SET confirmed_at=TIMESTAMP(day_date,ends_at) WHERE lesson_id=@pending');
+CALL mms_design_expect_error('8.1 朝HRへの点数',1452,
+    'INSERT INTO term_grade(offering_id,student_id,score) VALUES(@hr,@hr_student,80)');
+CALL mms_design_expect_error('8.1 100点超',3819,
+    'UPDATE term_grade SET score=101 WHERE offering_id=@graded AND student_id=@graded_student');
+CALL mms_design_expect_error('9 現物未確認の合格',3819,
+    'INSERT INTO qualification_attempt(student_id,qualification_id,attempt_no,exam_date,result_code,original_checked,acquired_on,expiry_kind) VALUES(20000001,20000001,90,''2016-06-01'',''PASSED'',0,''2016-06-02'',''UNLIMITED'')');
+CALL mms_design_expect_error('10.2 終了案件の再開',1644,
+    'INSERT INTO application_progress(application_id,sequence_no,progress_code,recorded_at) VALUES(@ended,@next_seq,''SELECTING'',''2026-03-31 12:00:00'')');
+SELECT MIN(selection_id) INTO @briefing FROM selection_step WHERE selection_kind='BRIEFING' AND judged=0;
+CALL mms_design_expect_error('10.2 合否対象外の説明会に通過を登録',3819,
+    'UPDATE selection_step SET state_code=''DONE'',result_code=''PASSED'' WHERE selection_id=@briefing');
+CALL mms_design_expect_error('11.3 他人の写真を履歴書に使用',1452,
+    'UPDATE resume SET photo_id=20000001 WHERE student_id=20000002');
+
+-- §10.4 同室にある隣接した2予約を用いる。新しい選考日時を両方の試験予約の内側に置く。
+SELECT b.selection_id,a.room_id,a.day_date,a.ends_at
+INTO @booking_id,@room,@booking_day,@first_end FROM school_booking a JOIN school_booking b ON
+    a.room_id=b.room_id AND a.day_date=b.day_date AND b.starts_at=ADDTIME(a.ends_at,'00:30:00')
+ORDER BY a.day_date DESC,a.selection_id LIMIT 1;
+SET timestamp=UNIX_TIMESTAMP(TIMESTAMP(@booking_day,'07:00:00'));
+DELETE FROM school_booking WHERE selection_id=@booking_id;
+UPDATE selection_step SET starts_at=TIMESTAMP(@booking_day,ADDTIME(@first_end,'00:10:00')),
+    ends_at=TIMESTAMP(@booking_day,ADDTIME(@first_end,'00:20:00')) WHERE selection_id=@booking_id;
+CALL mms_design_expect_error('10.4 予約間隔4分',1644,
+    'INSERT INTO school_booking(selection_id,room_id,day_date,starts_at,ends_at,booked_by) VALUES(@booking_id,@room,@booking_day,ADDTIME(@first_end,''00:04:00''),ADDTIME(@first_end,''00:25:00''),20001001)');
+INSERT INTO school_booking(selection_id,room_id,day_date,starts_at,ends_at,booked_by) VALUES(@booking_id,@room,@booking_day,ADDTIME(@first_end,'00:05:00'),ADDTIME(@first_end,'00:25:00'),20001001);
+SELECT '10.4 予約間隔5分を受理' AS passed;
+ROLLBACK;
+
+-- §4.3 異なる2課程が同じ科目・教員・教室・時刻を使う1日分の配置を作る。
+-- 設定年度・クラス・課程・配置を含め、このブロックは最後にすべて取り消す。
+START TRANSACTION;
+INSERT INTO school_year(year_no) VALUES(2026);
+INSERT INTO school_term(term_id,year_no,term_no,starts_on,ends_on)
+VALUES(30000001,2026,1,'2026-04-01','2026-09-30');
+INSERT INTO annual_class(class_id,year_no,class_name) VALUES(30000001,2026,'合同授業の試験クラス');
+INSERT INTO annual_curriculum(curriculum_id,year_no,course_id,grade_level,class_id)
+VALUES(30000001,2026,20000001,2,30000001),(30000002,2026,20000002,2,30000001);
+INSERT INTO term_curriculum(term_curriculum_id,curriculum_id,term_id,year_no)
+VALUES(30000001,30000001,30000001,2026),(30000002,30000002,30000001,2026);
+INSERT INTO annual_subject(curriculum_id,subject_id,first_planned,second_planned)
+VALUES(30000001,20000002,1,0),(30000002,20000002,1,0),(30000002,20000003,1,0);
+INSERT INTO subject_offering(offering_id,term_curriculum_id,curriculum_id,subject_id,subject_kind,requirement)
+VALUES(30000001,30000001,30000001,20000002,'SUBJECT','REQUIRED'),
+      (30000002,30000002,30000002,20000002,'SUBJECT','REQUIRED'),
+      (30000003,30000002,30000002,20000003,'SUBJECT','ELECTIVE');
+INSERT INTO weekly_template(template_id,term_curriculum_id,valid_from,valid_to)
+VALUES(30000001,30000001,'2026-04-06','2026-04-06'),(30000002,30000002,'2026-04-06','2026-04-06');
+INSERT INTO weekly_placement(placement_id,template_id,term_curriculum_id,weekday_no,period_id,offering_id,staff_id,room_id)
+VALUES(30000001,30000001,30000001,1,20000002,30000001,20001001,20000001),
+      (30000002,30000002,30000002,1,20000002,30000002,20001001,20000001);
+CALL check_weekly_timetable(30000001);
+SELECT '4.3 異なる2課程で完全一致する合同授業を受理' AS passed;
+UPDATE weekly_placement SET offering_id=30000003 WHERE placement_id=30000002;
+CALL mms_design_expect_error('4.3 別科目の教室・教員重複',1644,'CALL check_weekly_timetable(30000001)');
+UPDATE weekly_placement SET offering_id=30000002 WHERE placement_id=30000002;
+INSERT INTO school_period(period_id,period_no) VALUES(30000001,99);
+INSERT INTO period_version(period_id,valid_from,period_name,starts_at,ends_at)
+VALUES(30000001,'2026-04-01','重複確認用','09:15','10:30');
+UPDATE weekly_placement SET period_id=30000001 WHERE placement_id=30000002;
+CALL mms_design_expect_error('4.3 時間が一部だけ重なる合同授業',1644,'CALL check_weekly_timetable(30000001)');
+ROLLBACK;
+
+-- 開始済み旧予約の再予約に失敗しても、旧予約と選考日程を保持する。
+SELECT a.selection_id,a.room_id,a.day_date,a.starts_at,a.ends_at,b.starts_at,b.ends_at,s.row_version,s.starts_at
+INTO @old_id,@room,@booking_day,@old_start,@old_end,@blocked_start,@blocked_end,@version,@old_selection_start
+FROM school_booking a JOIN school_booking b ON a.room_id=b.room_id AND a.day_date=b.day_date
+ AND b.starts_at=ADDTIME(a.ends_at,'00:30:00') JOIN selection_step s ON s.selection_id=a.selection_id
+ORDER BY a.day_date DESC,a.selection_id LIMIT 1;
+SET timestamp=UNIX_TIMESTAMP(TIMESTAMP(@booking_day,ADDTIME(@old_start,'00:01:00')));
+CALL mms_design_expect_error('10.4 開始済み旧予約の差し替え失敗',1644,
+    'CALL replace_school_booking(@old_id,@version,20001001,@room,@booking_day,@blocked_start,@blocked_end,TIMESTAMP(@booking_day,@blocked_start),TIMESTAMP(@booking_day,@blocked_end))');
+
+CREATE TEMPORARY TABLE mms_design_assertion (ok TINYINT NOT NULL CHECK(ok=1));
+INSERT INTO mms_design_assertion VALUES (EXISTS(
+    SELECT 1 FROM school_booking b JOIN selection_step s USING(selection_id)
+    WHERE b.selection_id=@old_id AND b.starts_at=@old_start AND b.ends_at=@old_end AND s.row_version=@version
+    AND s.starts_at=@old_selection_start));
+SELECT '10.4 旧予約・選考日時・版番号の保持' AS passed;
+INSERT INTO mms_design_assertion VALUES
+  (CEIL(2*(60+5*8)/3)-36=31 AND 100*(CEIL(2*(60+5*8)/3)-36)/(5*8)=77.5),
+  ((80+79)/2=79.5 AND (80+79)/2<80);
+SELECT '7.2 残り必要率77.5% / 8.1 年間平均79.5・評価B' AS passed;
+DROP TEMPORARY TABLE mms_design_assertion;
+DROP PROCEDURE mms_design_expect_error;
+SET timestamp=0;

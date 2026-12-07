@@ -1,0 +1,171 @@
+// 事前連絡・授業出欠 ｜ 要件 5、6、7.1、11.2
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project attendance {
+  database_type: 'MySQL'
+  Note: '出欠対象者を履修から固定し、保存済み区分を個人・時限ごとに記録する。候補や認定コマ数は保存しない。'
+}
+
+Table notice_day {
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "学校日" date [not null, note: 'day_date']
+  "連絡範囲" varchar(24) [not null, note: 'scope_code ｜ ascii_bin']
+  "終日連絡区分" varchar(24) [note: 'whole_day_code ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "学校日" [name: 'fk_notice_day_2']
+    ("生徒ID", "学校日") [pk]
+    ("生徒ID", "学校日", "連絡範囲") [unique, name: 'uq_notice_day_1']
+  }
+
+  checks {
+    `((連絡範囲 = 'ALL') = (終日連絡区分 is not null))` [name: 'ck_notice_day_1']
+    `(連絡範囲 in ('ALL','PERIOD'))` [name: 'ck_notice_day_2']
+    `(終日連絡区分 in ('ABSENT','LATE','EARLY','EXCUSED'))` [name: 'ck_notice_day_3']
+  }
+
+  Note: '生徒日別の事前連絡。生徒・日に一つの範囲を選ぶ。終日なら親に区分を保存する。'
+}
+
+Table notice_period {
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "学校日" date [not null, note: 'day_date']
+  "時限ID" "bigint unsigned" [not null, note: 'period_id']
+  "連絡範囲" varchar(24) [not null, default: 'PERIOD', note: 'scope_code ｜ ascii_bin']
+  "事前連絡区分" varchar(24) [not null, note: 'notice_code ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("生徒ID", "学校日", "連絡範囲") [name: 'fk_notice_period_1']
+    "時限ID" [name: 'fk_notice_period_2']
+    ("生徒ID", "学校日", "時限ID") [pk]
+  }
+
+  checks {
+    `(連絡範囲 = 'PERIOD')` [name: 'ck_notice_period_1']
+    `(事前連絡区分 in ('ABSENT','LATE','EARLY','EXCUSED'))` [name: 'ck_notice_period_2']
+  }
+
+  Note: '時限別の事前連絡。時限指定の親にだけ追加できる。範囲の差し替えは親子を同じトランザクションで更新する。'
+}
+
+Table lesson_student {
+  "授業ID" "bigint unsigned" [not null, note: 'lesson_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "当時の座席表版ID" "bigint unsigned" [note: 'layout_id']
+  "当時の座席行" "smallint unsigned" [note: 'row_no']
+  "当時の座席列" "smallint unsigned" [note: 'col_no']
+  "利用可能" "tinyint unsigned" [not null, default: 1, note: 'seat_usable']
+
+  indexes {
+    ("授業ID", "開講科目ID") [name: 'fk_lesson_student_1']
+    ("開講科目ID", "生徒ID") [name: 'fk_lesson_student_2']
+    ("授業ID", "当時の座席表版ID") [name: 'fk_lesson_student_3']
+    ("当時の座席表版ID", "当時の座席行", "当時の座席列", "利用可能") [name: 'fk_lesson_student_4']
+    ("生徒ID", "授業ID") [name: 'ix_lesson_student_1']
+    ("授業ID", "生徒ID") [pk]
+    ("授業ID", "当時の座席行", "当時の座席列") [unique, name: 'uq_lesson_student_1']
+  }
+
+  checks {
+    `(利用可能 = 1)` [name: 'ck_lesson_student_1']
+    `(((当時の座席表版ID is null) = (当時の座席行 is null)) and ((当時の座席行 is null) = (当時の座席列 is null)))` [name: 'ck_lesson_student_2']
+  }
+
+  Note: '授業出欠対象者。履修者の名簿を保存する。席の未割当は3列をNULLとし、出欠対象には含める。'
+}
+
+Table attendance {
+  "授業ID" "bigint unsigned" [not null, note: 'lesson_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "出欠区分" varchar(24) [not null, note: 'attendance_code ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("生徒ID", "授業ID") [name: 'ix_attendance_1']
+    ("授業ID", "生徒ID") [pk]
+  }
+
+  checks {
+    `(出欠区分 in ('PRESENT','ABSENT','LATE','EARLY','EXCUSED'))` [name: 'ck_attendance_1']
+  }
+
+  Note: '確定出欠。対象者ごとに1件。訂正は現行値を更新する。全員そろった授業のみ実施済みとして集計する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table student {
+  "生徒ID" "bigint unsigned" [pk, increment, not null, note: 'student_id']
+
+  Note: '生徒。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Table school_day {
+  "学校日" date [pk, not null, note: 'day_date']
+
+  Note: '年間日程の日。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
+}
+
+Table school_period {
+  "時限ID" "bigint unsigned" [pk, increment, not null, note: 'period_id']
+
+  Note: '学校共通時限。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
+}
+
+Table lesson {
+  "授業ID" "bigint unsigned" [pk, increment, not null, note: 'lesson_id']
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "座席表版ID" "bigint unsigned" [note: 'layout_id']
+
+  indexes {
+    ("授業ID", "開講科目ID") [unique, name: 'uq_lesson_2']
+    ("授業ID", "座席表版ID") [unique, name: 'uq_lesson_3']
+  }
+
+  Note: '授業実施枠。外部参照のキーを抜粋。全列は 07_lessons.dbml に掲載。'
+}
+
+Table enrollment {
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+
+  indexes {
+    ("開講科目ID", "生徒ID") [pk]
+  }
+
+  Note: '学期履修。外部参照のキーを抜粋。全列は 03_enrollment.dbml に掲載。'
+}
+
+Table seat_position {
+  "座席表版ID" "bigint unsigned" [not null, note: 'layout_id']
+  "行番号" "smallint unsigned" [not null, note: 'row_no']
+  "列番号" "smallint unsigned" [not null, note: 'col_no']
+  "利用可能" "tinyint unsigned" [not null, note: 'is_usable']
+
+  indexes {
+    ("座席表版ID", "行番号", "列番号") [pk]
+    ("座席表版ID", "行番号", "列番号", "利用可能") [unique, name: 'uq_seat_position_1']
+  }
+
+  Note: '座席位置。外部参照のキーを抜粋。全列は 05_seating.dbml に掲載。'
+}
+
+Ref fk_notice_day_1: notice_day."生徒ID" > student."生徒ID" [delete: no action, update: no action]
+
+Ref fk_notice_day_2: notice_day."学校日" > school_day."学校日" [delete: no action, update: no action]
+
+Ref fk_notice_period_1: notice_period.("生徒ID", "学校日", "連絡範囲") > notice_day.("生徒ID", "学校日", "連絡範囲") [delete: no action, update: no action]
+
+Ref fk_notice_period_2: notice_period."時限ID" > school_period."時限ID" [delete: no action, update: no action]
+
+Ref fk_lesson_student_1: lesson_student.("授業ID", "開講科目ID") > lesson.("授業ID", "開講科目ID") [delete: no action, update: no action]
+
+Ref fk_lesson_student_2: lesson_student.("開講科目ID", "生徒ID") > enrollment.("開講科目ID", "生徒ID") [delete: no action, update: no action]
+
+Ref fk_lesson_student_3: lesson_student.("授業ID", "当時の座席表版ID") > lesson.("授業ID", "座席表版ID") [delete: no action, update: no action]
+
+Ref fk_lesson_student_4: lesson_student.("当時の座席表版ID", "当時の座席行", "当時の座席列", "利用可能") > seat_position.("座席表版ID", "行番号", "列番号", "利用可能") [delete: no action, update: no action]
+
+Ref fk_attendance_1: lesson_student.("授業ID", "生徒ID") - attendance.("授業ID", "生徒ID") [delete: no action, update: no action]

@@ -1,0 +1,217 @@
+// 年度・所属・担任 ｜ 要件 2.2、3.1、12.1
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project academic {
+  database_type: 'MySQL'
+  Note: '年度・コース・学年から年度課程とクラスを確定する。所属は学期単位、担任は交代日単位で履歴を残す。'
+}
+
+Table school_year {
+  "年度" "smallint unsigned" [pk, not null, note: 'year_no']
+
+  checks {
+    `(年度 between 1000 and 9998)` [name: 'ck_school_year_1']
+  }
+
+  Note: '学校年度。4月1日の西暦をキーとする。末日は翌年3月31日。'
+}
+
+Table school_term {
+  "学期ID" "bigint unsigned" [pk, increment, not null, note: 'term_id']
+  "年度" "smallint unsigned" [not null, note: 'year_no']
+  "学期番号" "tinyint unsigned" [not null, note: 'term_no']
+  "開始日" date [not null, note: 'starts_on']
+  "終了日" date [not null, note: 'ends_on']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("年度", "学期番号") [unique, name: 'uq_school_term_1']
+    ("学期ID", "年度") [unique, name: 'uq_school_term_2']
+  }
+
+  checks {
+    `(学期番号 in (1,2))` [name: 'ck_school_term_1']
+    `(開始日 <= 終了日)` [name: 'ck_school_term_2']
+    `((year((開始日 - interval 3 month)) = 年度) and (year((終了日 - interval 3 month)) = 年度))` [name: 'ck_school_term_3']
+  }
+
+  Note: '学期。1は前期、2は後期。年度をロックして順序と重なりを検査する。'
+}
+
+Table department {
+  "学科ID" "bigint unsigned" [pk, increment, not null, note: 'department_id']
+  "学科名" varchar(120) [not null, note: 'department_name ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  Note: '学科。複数コースを学科単位にまとめる。'
+}
+
+Table course {
+  "コースID" "bigint unsigned" [pk, increment, not null, note: 'course_id']
+  "学科ID" "bigint unsigned" [not null, note: 'department_id']
+  "コース名" varchar(120) [not null, note: 'course_name ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "学科ID" [name: 'fk_course_1']
+  }
+
+  Note: 'コース。所属学科を一つに定める。過年度の所属体系を変更する移管は別のコースとして登録する。'
+}
+
+Table annual_class {
+  "年度クラスID" "bigint unsigned" [pk, increment, not null, note: 'class_id']
+  "年度" "smallint unsigned" [not null, note: 'year_no']
+  "クラス名" varchar(100) [not null, note: 'class_name ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("年度", "クラス名") [name: 'ix_annual_class_1']
+    ("年度クラスID", "年度") [unique, name: 'uq_annual_class_1']
+  }
+
+  Note: '年度クラス。複数の年度課程が同じクラスを参照できる。'
+}
+
+Table homeroom_assignment {
+  "年度クラスID" "bigint unsigned" [not null, note: 'class_id']
+  "交代日" date [not null, note: 'starts_on']
+  "担任教職員ID" "bigint unsigned" [not null, note: 'staff_id']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("担任教職員ID", "交代日") [name: 'ix_homeroom_assignment_1']
+    ("年度クラスID", "交代日") [pk]
+  }
+
+  Note: '担任割当履歴。交代日から次の交代日の前日まで有効。先頭の割当から年度末まで空白・重複を作らない。'
+}
+
+Table annual_curriculum {
+  "年度課程ID" "bigint unsigned" [pk, increment, not null, note: 'curriculum_id']
+  "年度" "smallint unsigned" [not null, note: 'year_no']
+  "コースID" "bigint unsigned" [not null, note: 'course_id']
+  "学年" "smallint unsigned" [not null, note: 'grade_level']
+  "年度クラスID" "bigint unsigned" [not null, note: 'class_id']
+  "当年度の学科ID" "bigint unsigned" [not null, default: 0, note: 'department_id']
+  "当年度の学科名" varchar(120) [not null, default: '', note: 'department_name ｜ utf8mb4_0900_ai_ci']
+  "当年度のコース名" varchar(120) [not null, default: '', note: 'course_name ｜ utf8mb4_0900_ai_ci']
+  "当年度のクラス名" varchar(100) [not null, default: '', note: 'class_name ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "コースID" [name: 'fk_annual_curriculum_1']
+    ("年度クラスID", "年度") [name: 'fk_annual_curriculum_2']
+    "当年度の学科ID" [name: 'fk_annual_curriculum_3']
+    ("年度", "コースID", "学年") [unique, name: 'uq_annual_curriculum_1']
+    ("年度課程ID", "年度") [unique, name: 'uq_annual_curriculum_2']
+    ("年度課程ID", "年度クラスID") [unique, name: 'uq_annual_curriculum_3']
+  }
+
+  checks {
+    `(学年 > 0)` [name: 'ck_annual_curriculum_1']
+  }
+
+  Note: '年度教育課程。年度・コース・学年を一意とし分割を防ぐ。作成時の学科・コース・クラス名を年度帳票に用いる。'
+}
+
+Table term_curriculum {
+  "学期課程ID" "bigint unsigned" [pk, increment, not null, note: 'term_curriculum_id']
+  "年度課程ID" "bigint unsigned" [not null, note: 'curriculum_id']
+  "学期ID" "bigint unsigned" [not null, note: 'term_id']
+  "年度" "smallint unsigned" [not null, note: 'year_no']
+  "履修設定済み" "tinyint unsigned" [not null, default: 0, note: 'enrollment_ready']
+  "時間割設定済み" "tinyint unsigned" [not null, default: 0, note: 'timetable_ready']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("年度課程ID", "年度") [name: 'fk_term_curriculum_1']
+    ("学期ID", "年度") [name: 'fk_term_curriculum_2']
+    ("年度課程ID", "学期ID") [unique, name: 'uq_term_curriculum_1']
+    ("学期課程ID", "年度課程ID") [unique, name: 'uq_term_curriculum_2']
+    ("学期課程ID", "学期ID") [unique, name: 'uq_term_curriculum_3']
+  }
+
+  checks {
+    `((履修設定済み in (0,1)) and (時間割設定済み in (0,1)))` [name: 'ck_term_curriculum_1']
+  }
+
+  Note: '学期教育課程。共通の年度を通して学期と課程を照合する。設定済みは対象と設定内容を検証した時点で記録する。'
+}
+
+Table student_membership {
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "学期ID" "bigint unsigned" [not null, note: 'term_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "在籍区分" varchar(24) [not null, note: 'status_code ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("学期課程ID", "学期ID") [name: 'fk_student_membership_2']
+    ("学期課程ID", "在籍区分", "生徒ID") [name: 'ix_student_membership_1']
+    ("生徒ID", "学期ID") [pk]
+    ("生徒ID", "学期ID", "学期課程ID", "在籍区分") [unique, name: 'uq_student_membership_1']
+  }
+
+  checks {
+    `(在籍区分 in ('ENROLLED','LEAVE'))` [name: 'ck_student_membership_1']
+  }
+
+  Note: '生徒学期所属。同一生徒の同一学期の所属は1件。休学中の所属は残し、履修の親は在籍行に限定する。'
+}
+
+Table student_exit {
+  "生徒ID" "bigint unsigned" [pk, not null, note: 'student_id']
+  "卒業退学日" date [not null, note: 'exit_on']
+  "異動区分" varchar(24) [not null, note: 'exit_kind ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "卒業退学日" [name: 'ix_student_exit_1']
+  }
+
+  checks {
+    `(異動区分 in ('GRADUATED','WITHDRAWN'))` [name: 'ck_student_exit_1']
+  }
+
+  Note: '卒業・退学。卒業・退学当日の手動停止と、その日を基準にした在籍者抽出に使う。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table staff {
+  "教職員ID" "bigint unsigned" [pk, increment, not null, note: 'staff_id']
+
+  Note: '教職員。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Table student {
+  "生徒ID" "bigint unsigned" [pk, increment, not null, note: 'student_id']
+
+  Note: '生徒。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Ref fk_school_term_1: school_term."年度" > school_year."年度" [delete: no action, update: no action]
+
+Ref fk_course_1: course."学科ID" > department."学科ID" [delete: no action, update: no action]
+
+Ref fk_annual_class_1: annual_class."年度" > school_year."年度" [delete: no action, update: no action]
+
+Ref fk_homeroom_assignment_1: homeroom_assignment."年度クラスID" > annual_class."年度クラスID" [delete: no action, update: no action]
+
+Ref fk_homeroom_assignment_2: homeroom_assignment."担任教職員ID" > staff."教職員ID" [delete: no action, update: no action]
+
+Ref fk_annual_curriculum_1: annual_curriculum."コースID" > course."コースID" [delete: no action, update: no action]
+
+Ref fk_annual_curriculum_2: annual_curriculum.("年度クラスID", "年度") > annual_class.("年度クラスID", "年度") [delete: no action, update: no action]
+
+Ref fk_annual_curriculum_3: annual_curriculum."当年度の学科ID" > department."学科ID" [delete: no action, update: no action]
+
+Ref fk_term_curriculum_1: term_curriculum.("年度課程ID", "年度") > annual_curriculum.("年度課程ID", "年度") [delete: no action, update: no action]
+
+Ref fk_term_curriculum_2: term_curriculum.("学期ID", "年度") > school_term.("学期ID", "年度") [delete: no action, update: no action]
+
+Ref fk_student_membership_1: student_membership."生徒ID" > student."生徒ID" [delete: no action, update: no action]
+
+Ref fk_student_membership_2: student_membership.("学期課程ID", "学期ID") > term_curriculum.("学期課程ID", "学期ID") [delete: no action, update: no action]
+
+Ref fk_student_exit_1: student."生徒ID" - student_exit."生徒ID" [delete: no action, update: no action]

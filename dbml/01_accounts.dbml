@@ -1,0 +1,151 @@
+// 認証・学校設定 ｜ 要件 2.1–2.3、10.4、11.4
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project accounts {
+  database_type: 'MySQL'
+  Note: '学校メールから利用者区分と本人を一意に特定する。証明書の宛先と平日の予約受付時間は学校で共有する。'
+}
+
+Table profile_image {
+  "プロフィール画像ID" "bigint unsigned" [pk, increment, not null, note: 'profile_image_id']
+  "画像識別コード" varchar(64) [not null, note: 'image_code ｜ ascii_bin']
+  "画像ファイルパスまたは保存キー" varchar(500) [not null, note: 'image_path ｜ utf8mb4_0900_ai_ci']
+  "有効フラグ" "tinyint unsigned" [not null, default: 1, note: 'is_active']
+  "作成日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'created_at ｜ 作成日時。Asia/Tokyo']
+  "更新日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'updated_at ｜ 更新日時。Asia/Tokyo。updated_at は ON UPDATE CURRENT_TIMESTAMP(6)']
+
+  indexes {
+    "画像識別コード" [unique, name: 'uq_profile_image_1']
+  }
+
+  checks {
+    `(有効フラグ in (0,1))` [name: 'ck_profile_image_1']
+  }
+
+  Note: 'プロフィール画像。既存のログイン用アイコン。学籍・履歴書の本人写真は別に扱う。'
+}
+
+Table account {
+  "アカウントID" "bigint unsigned" [pk, increment, not null, note: 'account_id']
+  "学校配布メールアドレス" varchar(254) [not null, note: 'school_email ｜ ascii_general_ci']
+  "パスワードハッシュ" varchar(255) [not null, note: 'password_hash ｜ ascii_bin']
+  "利用者区分" varchar(32) [not null, note: 'account_type ｜ 利用者区分。STUDENT / STAFF ｜ ascii_bin']
+  "アカウント有効フラグ" "tinyint unsigned" [not null, default: 1, note: 'is_active']
+  "作成日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'created_at ｜ 作成日時。Asia/Tokyo']
+  "更新日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'updated_at ｜ 更新日時。Asia/Tokyo。updated_at は ON UPDATE CURRENT_TIMESTAMP(6)']
+  "プロフィール画像ID" "bigint unsigned" [not null, note: 'profile_image_id']
+
+  indexes {
+    "プロフィール画像ID" [name: 'fk_account_1']
+    "学校配布メールアドレス" [unique, name: 'uq_account_1']
+    ("アカウントID", "利用者区分") [unique, name: 'uq_account_2']
+  }
+
+  checks {
+    `(利用者区分 in ('STUDENT','STAFF'))` [name: 'ck_account_1']
+    `(アカウント有効フラグ in (0,1))` [name: 'ck_account_2']
+  }
+
+  Note: 'アカウント。メールを一意にし、利用者区分を含む外部キーで生徒・教職員の兼用を防ぐ。'
+}
+
+Table student {
+  "生徒ID" "bigint unsigned" [pk, increment, not null, note: 'student_id']
+  "アカウントID" "bigint unsigned" [not null, note: 'account_id']
+  "アカウント区分整合値" varchar(32) [not null, default: 'STUDENT', note: 'account_type ｜ アカウント区分整合値。STUDENT ｜ ascii_bin']
+  "学籍番号" varchar(30) [not null, note: 'student_number ｜ ascii_bin']
+  "姓" varchar(100) [not null, note: 'family_name ｜ utf8mb4_0900_ai_ci']
+  "名" varchar(100) [not null, note: 'given_name ｜ utf8mb4_0900_ai_ci']
+  "姓ふりがな" varchar(100) [not null, note: 'family_name_kana ｜ utf8mb4_0900_ai_ci']
+  "名ふりがな" varchar(100) [not null, note: 'given_name_kana ｜ utf8mb4_0900_ai_ci']
+  "生年月日" date [note: 'birth_date']
+  "性別" varchar(20) [note: 'gender ｜ utf8mb4_0900_ai_ci']
+  "電話番号" varchar(30) [note: 'phone ｜ utf8mb4_0900_ai_ci']
+  "連絡用メールアドレス" varchar(254) [note: 'contact_email ｜ utf8mb4_0900_ai_ci']
+  "郵便番号" varchar(12) [note: 'postal_code ｜ utf8mb4_0900_ai_ci']
+  "住所" varchar(500) [note: 'address ｜ utf8mb4_0900_ai_ci']
+  "住所ふりがな" varchar(500) [note: 'address_kana ｜ utf8mb4_0900_ai_ci']
+  "顔写真保存キー" varchar(500) [note: 'photo_key ｜ utf8mb4_0900_ai_ci']
+  "生徒有効フラグ" "tinyint unsigned" [not null, default: 1, note: 'is_active']
+  "作成日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'created_at ｜ 作成日時。Asia/Tokyo']
+  "更新日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'updated_at ｜ 更新日時。Asia/Tokyo。updated_at は ON UPDATE CURRENT_TIMESTAMP(6)']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。更新時にアプリケーションが比較して1加算']
+
+  indexes {
+    ("アカウントID", "アカウント区分整合値") [name: 'ix_student_3']
+    "アカウントID" [unique, name: 'uq_student_1']
+    "学籍番号" [unique, name: 'uq_student_2']
+  }
+
+  checks {
+    `(アカウント区分整合値 = 'STUDENT')` [name: 'ck_student_1']
+    `(生徒有効フラグ in (0,1))` [name: 'ck_student_2']
+  }
+
+  Note: '生徒。学籍番号とアカウントはそれぞれ一意。未登録の写真・住所・連絡先を許容する。'
+}
+
+Table staff {
+  "教職員ID" "bigint unsigned" [pk, increment, not null, note: 'staff_id']
+  "アカウントID" "bigint unsigned" [not null, note: 'account_id']
+  "アカウント区分整合値" varchar(32) [not null, default: 'STAFF', note: 'account_type ｜ アカウント区分整合値。STAFF ｜ ascii_bin']
+  "姓" varchar(100) [not null, note: 'family_name ｜ utf8mb4_0900_ai_ci']
+  "名" varchar(100) [not null, note: 'given_name ｜ utf8mb4_0900_ai_ci']
+  "姓ふりがな" varchar(100) [not null, note: 'family_name_kana ｜ utf8mb4_0900_ai_ci']
+  "名ふりがな" varchar(100) [not null, note: 'given_name_kana ｜ utf8mb4_0900_ai_ci']
+  "生年月日" date [note: 'birth_date']
+  "性別" varchar(20) [note: 'gender ｜ utf8mb4_0900_ai_ci']
+  "電話番号" varchar(30) [note: 'phone ｜ utf8mb4_0900_ai_ci']
+  "連絡用メールアドレス" varchar(254) [note: 'contact_email ｜ utf8mb4_0900_ai_ci']
+  "雇用所属区分" varchar(32) [not null, note: 'employment_type ｜ 雇用所属区分。FULL_TIME / PART_TIME ｜ ascii_bin']
+  "在籍ステータス" varchar(32) [not null, note: 'employment_status ｜ 在籍ステータス。EMPLOYED / ON_LEAVE / RETIRED ｜ ascii_bin']
+  "ステータス開始日" date [not null, note: 'status_since']
+  "在籍開始日" date [not null, note: 'employment_start_date']
+  "在籍終了日" date [note: 'employment_end_date']
+  "教職員有効フラグ" "tinyint unsigned" [not null, default: 1, note: 'is_active']
+  "作成日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'created_at ｜ 作成日時。Asia/Tokyo']
+  "更新日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'updated_at ｜ 更新日時。Asia/Tokyo。updated_at は ON UPDATE CURRENT_TIMESTAMP(6)']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。更新時にアプリケーションが比較して1加算']
+
+  indexes {
+    ("アカウントID", "アカウント区分整合値") [name: 'ix_staff_2']
+    "アカウントID" [unique, name: 'uq_staff_1']
+  }
+
+  checks {
+    `(アカウント区分整合値 = 'STAFF')` [name: 'ck_staff_1']
+    `(雇用所属区分 in ('FULL_TIME','PART_TIME'))` [name: 'ck_staff_2']
+    `(在籍ステータス in ('EMPLOYED','ON_LEAVE','RETIRED'))` [name: 'ck_staff_3']
+    `((在籍終了日 is null) or (在籍開始日 <= 在籍終了日))` [name: 'ck_staff_4']
+    `(教職員有効フラグ in (0,1))` [name: 'ck_staff_5']
+  }
+
+  Note: '教職員。アカウントは1人1件。担任・担当の割当は操作権限の区分に使わない。'
+}
+
+Table school_setting {
+  "学校設定ID" "tinyint unsigned" [pk, not null, note: 'setting_id']
+  "学校名" varchar(150) [not null, note: 'school_name ｜ utf8mb4_0900_ai_ci']
+  "平日開校時刻" time [not null, note: 'opens_at']
+  "平日閉校時刻" time [not null, note: 'closes_at']
+  "証明書担当教職員ID" "bigint unsigned" [note: 'certificate_staff_id']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "証明書担当教職員ID" [name: 'fk_school_setting_1']
+  }
+
+  checks {
+    `(学校設定ID = 1)` [name: 'ck_school_setting_1']
+    `((平日開校時刻 >= '00:00:00') and (平日開校時刻 < 平日閉校時刻) and (平日閉校時刻 <= '24:00:00'))` [name: 'ck_school_setting_2']
+  }
+
+  Note: '学校設定。学校共通の1行。担当未設定を許容する。開校時間の短縮時は未来の予約を再検査する。'
+}
+
+Ref fk_account_1: account."プロフィール画像ID" > profile_image."プロフィール画像ID" [delete: restrict, update: restrict]
+
+Ref fk_student_1: account.("アカウントID", "利用者区分") - student.("アカウントID", "アカウント区分整合値") [delete: restrict, update: restrict]
+
+Ref fk_staff_1: account.("アカウントID", "利用者区分") - staff.("アカウントID", "アカウント区分整合値") [delete: restrict, update: restrict]
+
+Ref fk_school_setting_1: school_setting."証明書担当教職員ID" > staff."教職員ID" [delete: no action, update: no action]

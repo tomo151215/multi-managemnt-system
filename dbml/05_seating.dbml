@@ -1,0 +1,167 @@
+// 教室・座席 ｜ 要件 4.3、5
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project seating {
+  database_type: 'MySQL'
+  Note: '使用教室と座席表版を合わせる。席替えは割当期間として残し、授業ごとに当時の席を参照する。'
+}
+
+Table room {
+  "教室ID" "bigint unsigned" [pk, increment, not null, note: 'room_id']
+  "教室名" varchar(120) [not null, note: 'room_name ｜ utf8mb4_0900_ai_ci']
+  "教室用途" varchar(24) [not null, note: 'room_use ｜ ascii_bin']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("教室ID", "教室用途") [unique, name: 'uq_room_1']
+  }
+
+  checks {
+    `(教室用途 in ('CLASS','SELECTION'))` [name: 'ck_room_1']
+  }
+
+  Note: '教室。授業と選考予約は用途を含む外部キーで参照する。'
+}
+
+Table seat_plan {
+  "座席表ID" "bigint unsigned" [pk, increment, not null, note: 'plan_id']
+  "教室ID" "bigint unsigned" [not null, note: 'room_id']
+  "教室用途" varchar(24) [not null, default: 'CLASS', note: 'room_use ｜ ascii_bin']
+  "年度クラスID" "bigint unsigned" [not null, note: 'class_id']
+  "年度課程ID" "bigint unsigned" [note: 'curriculum_id']
+  "開講科目ID" "bigint unsigned" [note: 'offering_id']
+  "座席表名" varchar(150) [not null, note: 'plan_name ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("教室ID", "教室用途") [name: 'fk_seat_plan_1']
+    "年度クラスID" [name: 'fk_seat_plan_2']
+    ("年度課程ID", "年度クラスID") [name: 'fk_seat_plan_3']
+    ("開講科目ID", "年度課程ID") [name: 'fk_seat_plan_4']
+    ("座席表ID", "教室ID") [unique, name: 'uq_seat_plan_1']
+  }
+
+  checks {
+    `((開講科目ID is null) or (年度課程ID is not null))` [name: 'ck_seat_plan_1']
+    `(教室用途 = 'CLASS')` [name: 'ck_seat_plan_2']
+  }
+
+  Note: '座席表。クラス共通は課程・科目がNULL。コース別は年度課程、選択授業用はさらに開講科目を指定する。'
+}
+
+Table seat_layout {
+  "座席表版ID" "bigint unsigned" [pk, increment, not null, note: 'layout_id']
+  "座席表ID" "bigint unsigned" [not null, note: 'plan_id']
+  "教室ID" "bigint unsigned" [not null, note: 'room_id']
+  "適用開始日" date [not null, note: 'valid_from']
+  "行数" "smallint unsigned" [not null, note: 'row_count']
+  "列数" "smallint unsigned" [not null, note: 'col_count']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("座席表ID", "教室ID") [name: 'fk_seat_layout_1']
+    ("座席表ID", "適用開始日") [unique, name: 'uq_seat_layout_1']
+    ("座席表版ID", "教室ID") [unique, name: 'uq_seat_layout_2']
+  }
+
+  checks {
+    `((行数 > 0) and (列数 > 0))` [name: 'ck_seat_layout_1']
+  }
+
+  Note: '座席表版。レイアウト変更時は新版を作る。新しい版が有効になるまで直近の版を使う。'
+}
+
+Table seat_position {
+  "座席表版ID" "bigint unsigned" [not null, note: 'layout_id']
+  "行番号" "smallint unsigned" [not null, note: 'row_no']
+  "列番号" "smallint unsigned" [not null, note: 'col_no']
+  "利用可能" "tinyint unsigned" [not null, note: 'is_usable']
+
+  indexes {
+    ("座席表版ID", "行番号", "列番号") [pk]
+    ("座席表版ID", "行番号", "列番号", "利用可能") [unique, name: 'uq_seat_position_1']
+  }
+
+  checks {
+    `((行番号 > 0) and (列番号 > 0) and (利用可能 in (0,1)))` [name: 'ck_seat_position_1']
+  }
+
+  Note: '座席位置。利用不可の位置と、利用可能で割当のない空席を区別する。'
+}
+
+Table seat_assignment {
+  "座席割当ID" "bigint unsigned" [pk, increment, not null, note: 'assignment_id']
+  "座席表版ID" "bigint unsigned" [not null, note: 'layout_id']
+  "行番号" "smallint unsigned" [not null, note: 'row_no']
+  "列番号" "smallint unsigned" [not null, note: 'col_no']
+  "利用可能" "tinyint unsigned" [not null, default: 1, note: 'is_usable']
+  "生徒ID" "bigint unsigned" [not null, note: 'student_id']
+  "割当開始日" date [not null, note: 'valid_from']
+  "割当終了日" date [note: 'valid_to']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("座席表版ID", "行番号", "列番号", "利用可能") [name: 'fk_seat_assignment_1']
+    "生徒ID" [name: 'fk_seat_assignment_2']
+    ("座席表版ID", "行番号", "列番号", "割当開始日") [unique, name: 'uq_seat_assignment_1']
+    ("座席表版ID", "生徒ID", "割当開始日") [unique, name: 'uq_seat_assignment_2']
+  }
+
+  checks {
+    `(利用可能 = 1)` [name: 'ck_seat_assignment_1']
+    `((割当終了日 is null) or (割当開始日 <= 割当終了日))` [name: 'ck_seat_assignment_2']
+  }
+
+  Note: '座席割当履歴。両端を含む期間。座席表版をロックし、同一席または同一生徒の期間重複を検査する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table annual_class {
+  "年度クラスID" "bigint unsigned" [pk, increment, not null, note: 'class_id']
+
+  Note: '年度クラス。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Table annual_curriculum {
+  "年度課程ID" "bigint unsigned" [pk, increment, not null, note: 'curriculum_id']
+  "年度クラスID" "bigint unsigned" [not null, note: 'class_id']
+
+  indexes {
+    ("年度課程ID", "年度クラスID") [unique, name: 'uq_annual_curriculum_3']
+  }
+
+  Note: '年度教育課程。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Table subject_offering {
+  "開講科目ID" "bigint unsigned" [pk, increment, not null, note: 'offering_id']
+  "年度課程ID" "bigint unsigned" [not null, note: 'curriculum_id']
+
+  indexes {
+    ("開講科目ID", "年度課程ID") [unique, name: 'uq_subject_offering_4']
+  }
+
+  Note: '学期開講科目。外部参照のキーを抜粋。全列は 03_enrollment.dbml に掲載。'
+}
+
+Table student {
+  "生徒ID" "bigint unsigned" [pk, increment, not null, note: 'student_id']
+
+  Note: '生徒。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Ref fk_seat_plan_1: seat_plan.("教室ID", "教室用途") > room.("教室ID", "教室用途") [delete: no action, update: no action]
+
+Ref fk_seat_plan_2: seat_plan."年度クラスID" > annual_class."年度クラスID" [delete: no action, update: no action]
+
+Ref fk_seat_plan_3: seat_plan.("年度課程ID", "年度クラスID") > annual_curriculum.("年度課程ID", "年度クラスID") [delete: no action, update: no action]
+
+Ref fk_seat_plan_4: seat_plan.("開講科目ID", "年度課程ID") > subject_offering.("開講科目ID", "年度課程ID") [delete: no action, update: no action]
+
+Ref fk_seat_layout_1: seat_layout.("座席表ID", "教室ID") > seat_plan.("座席表ID", "教室ID") [delete: no action, update: no action]
+
+Ref fk_seat_position_1: seat_position."座席表版ID" > seat_layout."座席表版ID" [delete: no action, update: no action]
+
+Ref fk_seat_assignment_1: seat_assignment.("座席表版ID", "行番号", "列番号", "利用可能") > seat_position.("座席表版ID", "行番号", "列番号", "利用可能") [delete: no action, update: no action]
+
+Ref fk_seat_assignment_2: seat_assignment."生徒ID" > student."生徒ID" [delete: no action, update: no action]

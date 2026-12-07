@@ -1,0 +1,182 @@
+// 日別変更・行事・授業 ｜ 要件 4.1–4.4、5、6.3
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project lessons {
+  database_type: 'MySQL'
+  Note: '日別変更は元配置を識別し、実施枠は課程別に作る。採用した配置と授業当時の時刻・表示名を保存する。'
+}
+
+Table lesson_event {
+  "行事ID" "bigint unsigned" [pk, increment, not null, note: 'event_id']
+  "学校日" date [not null, note: 'day_date']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "行事表示名" varchar(180) [not null, note: 'event_name ｜ utf8mb4_0900_ai_ci']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "学期課程ID" [name: 'fk_lesson_event_2']
+    ("学校日", "学期課程ID") [name: 'ix_lesson_event_1']
+    ("行事ID", "学校日", "学期課程ID") [unique, name: 'uq_lesson_event_1']
+  }
+
+  Note: '課程別の時間割行事。1日・1課程の行事に複数の対象時限を結び、参加実績は授業の出欠に一本化する。'
+}
+
+Table day_change {
+  "変更ID" "bigint unsigned" [pk, increment, not null, note: 'change_id']
+  "学校日" date [not null, note: 'day_date']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "対象時限ID" "bigint unsigned" [not null, note: 'period_id']
+  "配置操作" varchar(24) [not null, note: 'action_code ｜ ascii_bin']
+  "変更元配置ID" "bigint unsigned" [note: 'original_placement_id']
+  "採用配置ID" "bigint unsigned" [note: 'content_placement_id']
+  "表示区分" varchar(24) [note: 'display_kind ｜ ascii_bin']
+  "行事ID" "bigint unsigned" [note: 'event_id']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "学期課程ID" [name: 'fk_day_change_2']
+    "対象時限ID" [name: 'fk_day_change_3']
+    ("変更元配置ID", "学期課程ID") [name: 'fk_day_change_4']
+    ("採用配置ID", "学期課程ID") [name: 'fk_day_change_5']
+    ("行事ID", "学校日", "学期課程ID") [name: 'fk_day_change_6']
+    ("学校日", "変更元配置ID") [unique, name: 'uq_day_change_1']
+    ("学校日", "学期課程ID", "対象時限ID", "採用配置ID") [unique, name: 'uq_day_change_2']
+    ("変更ID", "学校日", "学期課程ID", "対象時限ID", "採用配置ID") [unique, name: 'uq_day_change_3']
+  }
+
+  checks {
+    `((配置操作 = 'ADD') = (変更元配置ID is null))` [name: 'ck_day_change_1']
+    `((配置操作 = 'CANCEL') = (採用配置ID is null))` [name: 'ck_day_change_2']
+    `((配置操作 = 'CANCEL') = (表示区分 is null))` [name: 'ck_day_change_3']
+    `((行事ID is not null) = (coalesce(表示区分,'') = 'EVENT'))` [name: 'ck_day_change_4']
+    `(配置操作 in ('ADD','REPLACE','CANCEL'))` [name: 'ck_day_change_5']
+    `(表示区分 in ('NORMAL','EXAM','EVENT'))` [name: 'ck_day_change_6']
+  }
+
+  Note: '日別時間割変更。操作と表示を分け、元と同じ配置を選んだ試験化・行事化も表す。取消は採用配置を持たない。'
+}
+
+Table lesson {
+  "授業ID" "bigint unsigned" [pk, increment, not null, note: 'lesson_id']
+  "学校日" date [not null, note: 'day_date']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "時限ID" "bigint unsigned" [not null, note: 'period_id']
+  "採用配置ID" "bigint unsigned" [not null, note: 'placement_id']
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "担当教員ID" "bigint unsigned" [not null, note: 'staff_id']
+  "教室ID" "bigint unsigned" [not null, note: 'room_id']
+  "座席表版ID" "bigint unsigned" [note: 'layout_id']
+  "日別変更ID" "bigint unsigned" [note: 'change_id']
+  "行事ID" "bigint unsigned" [note: 'event_id']
+  "授業区分" varchar(24) [not null, note: 'lesson_kind ｜ ascii_bin']
+  "当時の開始時刻" time [not null, note: 'starts_at']
+  "当時の終了時刻" time [not null, note: 'ends_at']
+  "当時の科目名" varchar(150) [not null, note: 'subject_name ｜ utf8mb4_0900_ai_ci']
+  "当時の教員名" varchar(201) [not null, note: 'staff_name ｜ utf8mb4_0900_ai_ci']
+  "当時の教室名" varchar(120) [not null, note: 'room_name ｜ utf8mb4_0900_ai_ci']
+  "当時の時限名" varchar(80) [not null, note: 'period_name ｜ utf8mb4_0900_ai_ci']
+  "当時の行事名" varchar(180) [note: 'event_name ｜ utf8mb4_0900_ai_ci']
+  "全員確定日時" datetime(6) [note: 'confirmed_at']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    "時限ID" [name: 'fk_lesson_2']
+    ("採用配置ID", "学期課程ID") [name: 'fk_lesson_3']
+    ("採用配置ID", "開講科目ID", "担当教員ID", "教室ID") [name: 'fk_lesson_4']
+    ("座席表版ID", "教室ID") [name: 'fk_lesson_5']
+    ("日別変更ID", "学校日", "学期課程ID", "時限ID", "採用配置ID") [name: 'fk_lesson_6']
+    ("行事ID", "学校日", "学期課程ID") [name: 'fk_lesson_7']
+    ("担当教員ID", "学校日", "当時の開始時刻") [name: 'ix_lesson_1']
+    ("教室ID", "学校日", "当時の開始時刻") [name: 'ix_lesson_2']
+    ("開講科目ID", "学校日") [name: 'ix_lesson_3']
+    ("学校日", "学期課程ID", "時限ID", "採用配置ID") [unique, name: 'uq_lesson_1']
+    ("授業ID", "開講科目ID") [unique, name: 'uq_lesson_2']
+    ("授業ID", "座席表版ID") [unique, name: 'uq_lesson_3']
+  }
+
+  checks {
+    `(当時の開始時刻 < 当時の終了時刻)` [name: 'ck_lesson_1']
+    `((授業区分 = 'EVENT') = (行事ID is not null))` [name: 'ck_lesson_2']
+    `((行事ID is null) = (当時の行事名 is null))` [name: 'ck_lesson_3']
+    `((全員確定日時 is null) or (座席表版ID is not null))` [name: 'ck_lesson_4']
+    `(授業区分 in ('NORMAL','HR','EXAM','EVENT'))` [name: 'ck_lesson_5']
+  }
+
+  Note: '授業実施枠。科目・教員・教室は採用配置に固定。時間帯・名称・行事名は当時の値を保持する。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table school_day {
+  "学校日" date [pk, not null, note: 'day_date']
+
+  Note: '年間日程の日。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
+}
+
+Table term_curriculum {
+  "学期課程ID" "bigint unsigned" [pk, increment, not null, note: 'term_curriculum_id']
+
+  Note: '学期教育課程。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Table school_period {
+  "時限ID" "bigint unsigned" [pk, increment, not null, note: 'period_id']
+
+  Note: '学校共通時限。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
+}
+
+Table weekly_placement {
+  "配置ID" "bigint unsigned" [pk, increment, not null, note: 'placement_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "担当教員ID" "bigint unsigned" [not null, note: 'staff_id']
+  "教室ID" "bigint unsigned" [not null, note: 'room_id']
+
+  indexes {
+    ("配置ID", "学期課程ID") [unique, name: 'uq_weekly_placement_2']
+    ("配置ID", "開講科目ID", "担当教員ID", "教室ID") [unique, name: 'uq_weekly_placement_3']
+  }
+
+  Note: '週時間割配置。外部参照のキーを抜粋。全列は 06_weekly.dbml に掲載。'
+}
+
+Table seat_layout {
+  "座席表版ID" "bigint unsigned" [pk, increment, not null, note: 'layout_id']
+  "教室ID" "bigint unsigned" [not null, note: 'room_id']
+
+  indexes {
+    ("座席表版ID", "教室ID") [unique, name: 'uq_seat_layout_2']
+  }
+
+  Note: '座席表版。外部参照のキーを抜粋。全列は 05_seating.dbml に掲載。'
+}
+
+Ref fk_lesson_event_1: lesson_event."学校日" > school_day."学校日" [delete: no action, update: no action]
+
+Ref fk_lesson_event_2: lesson_event."学期課程ID" > term_curriculum."学期課程ID" [delete: no action, update: no action]
+
+Ref fk_day_change_1: day_change."学校日" > school_day."学校日" [delete: no action, update: no action]
+
+Ref fk_day_change_2: day_change."学期課程ID" > term_curriculum."学期課程ID" [delete: no action, update: no action]
+
+Ref fk_day_change_3: day_change."対象時限ID" > school_period."時限ID" [delete: no action, update: no action]
+
+Ref fk_day_change_4: day_change.("変更元配置ID", "学期課程ID") > weekly_placement.("配置ID", "学期課程ID") [delete: no action, update: no action]
+
+Ref fk_day_change_5: day_change.("採用配置ID", "学期課程ID") > weekly_placement.("配置ID", "学期課程ID") [delete: no action, update: no action]
+
+Ref fk_day_change_6: day_change.("行事ID", "学校日", "学期課程ID") > lesson_event.("行事ID", "学校日", "学期課程ID") [delete: no action, update: no action]
+
+Ref fk_lesson_1: lesson."学校日" > school_day."学校日" [delete: no action, update: no action]
+
+Ref fk_lesson_2: lesson."時限ID" > school_period."時限ID" [delete: no action, update: no action]
+
+Ref fk_lesson_3: lesson.("採用配置ID", "学期課程ID") > weekly_placement.("配置ID", "学期課程ID") [delete: no action, update: no action]
+
+Ref fk_lesson_4: lesson.("採用配置ID", "開講科目ID", "担当教員ID", "教室ID") > weekly_placement.("配置ID", "開講科目ID", "担当教員ID", "教室ID") [delete: no action, update: no action]
+
+Ref fk_lesson_5: lesson.("座席表版ID", "教室ID") > seat_layout.("座席表版ID", "教室ID") [delete: no action, update: no action]
+
+Ref fk_lesson_6: day_change.("変更ID", "学校日", "学期課程ID", "対象時限ID", "採用配置ID") - lesson.("日別変更ID", "学校日", "学期課程ID", "時限ID", "採用配置ID") [delete: no action, update: no action]
+
+Ref fk_lesson_7: lesson.("行事ID", "学校日", "学期課程ID") > lesson_event.("行事ID", "学校日", "学期課程ID") [delete: no action, update: no action]

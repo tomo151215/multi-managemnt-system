@@ -1,0 +1,145 @@
+// 週時間割・予測用授業週 ｜ 要件 4.2–4.3、7.2
+// 日本語の列名で表示。各列のnoteの先頭がMySQLの物理列名。
+Project weekly {
+  database_type: 'MySQL'
+  Note: '課程ごとに週時間割を版管理する。予測の基準週を保持し、将来の日別変更を計算に混ぜない。'
+}
+
+Table weekly_template {
+  "週時間割版ID" "bigint unsigned" [pk, increment, not null, note: 'template_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "適用開始日" date [not null, note: 'valid_from']
+  "適用終了日" date [not null, note: 'valid_to']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("学期課程ID", "適用開始日") [unique, name: 'uq_weekly_template_1']
+    ("週時間割版ID", "学期課程ID") [unique, name: 'uq_weekly_template_2']
+  }
+
+  checks {
+    `(適用開始日 <= 適用終了日)` [name: 'ck_weekly_template_1']
+  }
+
+  Note: '週時間割版。同一学期課程の適用期間は重複不可。期間は学期内に収める。'
+}
+
+Table weekly_placement {
+  "配置ID" "bigint unsigned" [pk, increment, not null, note: 'placement_id']
+  "週時間割版ID" "bigint unsigned" [not null, note: 'template_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+  "曜日番号" "tinyint unsigned" [not null, note: 'weekday_no']
+  "時限ID" "bigint unsigned" [not null, note: 'period_id']
+  "開講科目ID" "bigint unsigned" [not null, note: 'offering_id']
+  "担当教員ID" "bigint unsigned" [not null, note: 'staff_id']
+  "教室ID" "bigint unsigned" [not null, note: 'room_id']
+  "教室用途" varchar(24) [not null, default: 'CLASS', note: 'room_use ｜ ascii_bin']
+  "座席表版ID" "bigint unsigned" [note: 'layout_id']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("週時間割版ID", "学期課程ID") [name: 'fk_weekly_placement_1']
+    ("開講科目ID", "学期課程ID") [name: 'fk_weekly_placement_2']
+    "時限ID" [name: 'fk_weekly_placement_4']
+    ("教室ID", "教室用途") [name: 'fk_weekly_placement_5']
+    ("座席表版ID", "教室ID") [name: 'fk_weekly_placement_6']
+    ("担当教員ID", "曜日番号", "時限ID") [name: 'ix_weekly_placement_1']
+    ("教室ID", "曜日番号", "時限ID") [name: 'ix_weekly_placement_2']
+    ("週時間割版ID", "曜日番号", "時限ID", "開講科目ID") [unique, name: 'uq_weekly_placement_1']
+    ("配置ID", "学期課程ID") [unique, name: 'uq_weekly_placement_2']
+    ("配置ID", "開講科目ID", "担当教員ID", "教室ID") [unique, name: 'uq_weekly_placement_3']
+  }
+
+  checks {
+    `(曜日番号 between 1 and 5)` [name: 'ck_weekly_placement_1']
+    `(教室用途 = 'CLASS')` [name: 'ck_weekly_placement_2']
+  }
+
+  Note: '週時間割配置。並行選択は別配置。教室との一致を複合外部キーで保証し、座席表の設定不足をNULLで表す。'
+}
+
+Table forecast_week {
+  "週時間割版ID" "bigint unsigned" [not null, note: 'template_id']
+  "週開始日" date [not null, note: 'week_start']
+  "授業週" "tinyint unsigned" [not null, note: 'is_teaching']
+  "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
+
+  indexes {
+    ("週時間割版ID", "週開始日") [pk]
+  }
+
+  checks {
+    `((weekday(週開始日) = 0) and (授業週 in (0,1)))` [name: 'ck_forecast_week_1']
+  }
+
+  Note: '予測用授業週。完全な週ごとに登録する。明示した休暇週は0、必要週の欠落は設定未完了。'
+}
+
+// 他機能の参照先。単独で開けるよう、参照キーのみを併記。
+
+Table term_curriculum {
+  "学期課程ID" "bigint unsigned" [pk, increment, not null, note: 'term_curriculum_id']
+
+  Note: '学期教育課程。外部参照のキーを抜粋。全列は 02_academic.dbml に掲載。'
+}
+
+Table subject_offering {
+  "開講科目ID" "bigint unsigned" [pk, increment, not null, note: 'offering_id']
+  "学期課程ID" "bigint unsigned" [not null, note: 'term_curriculum_id']
+
+  indexes {
+    ("開講科目ID", "学期課程ID") [unique, name: 'uq_subject_offering_2']
+  }
+
+  Note: '学期開講科目。外部参照のキーを抜粋。全列は 03_enrollment.dbml に掲載。'
+}
+
+Table staff {
+  "教職員ID" "bigint unsigned" [pk, increment, not null, note: 'staff_id']
+
+  Note: '教職員。外部参照のキーを抜粋。全列は 01_accounts.dbml に掲載。'
+}
+
+Table school_period {
+  "時限ID" "bigint unsigned" [pk, increment, not null, note: 'period_id']
+
+  Note: '学校共通時限。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
+}
+
+Table room {
+  "教室ID" "bigint unsigned" [pk, increment, not null, note: 'room_id']
+  "教室用途" varchar(24) [not null, note: 'room_use ｜ ascii_bin']
+
+  indexes {
+    ("教室ID", "教室用途") [unique, name: 'uq_room_1']
+  }
+
+  Note: '教室。外部参照のキーを抜粋。全列は 05_seating.dbml に掲載。'
+}
+
+Table seat_layout {
+  "座席表版ID" "bigint unsigned" [pk, increment, not null, note: 'layout_id']
+  "教室ID" "bigint unsigned" [not null, note: 'room_id']
+
+  indexes {
+    ("座席表版ID", "教室ID") [unique, name: 'uq_seat_layout_2']
+  }
+
+  Note: '座席表版。外部参照のキーを抜粋。全列は 05_seating.dbml に掲載。'
+}
+
+Ref fk_weekly_template_1: weekly_template."学期課程ID" > term_curriculum."学期課程ID" [delete: no action, update: no action]
+
+Ref fk_weekly_placement_1: weekly_placement.("週時間割版ID", "学期課程ID") > weekly_template.("週時間割版ID", "学期課程ID") [delete: no action, update: no action]
+
+Ref fk_weekly_placement_2: weekly_placement.("開講科目ID", "学期課程ID") > subject_offering.("開講科目ID", "学期課程ID") [delete: no action, update: no action]
+
+Ref fk_weekly_placement_3: weekly_placement."担当教員ID" > staff."教職員ID" [delete: no action, update: no action]
+
+Ref fk_weekly_placement_4: weekly_placement."時限ID" > school_period."時限ID" [delete: no action, update: no action]
+
+Ref fk_weekly_placement_5: weekly_placement.("教室ID", "教室用途") > room.("教室ID", "教室用途") [delete: no action, update: no action]
+
+Ref fk_weekly_placement_6: weekly_placement.("座席表版ID", "教室ID") > seat_layout.("座席表版ID", "教室ID") [delete: no action, update: no action]
+
+Ref fk_forecast_week_1: forecast_week."週時間割版ID" > weekly_template."週時間割版ID" [delete: no action, update: no action]
