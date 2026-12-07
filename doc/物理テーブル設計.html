@@ -5076,7 +5076,7 @@ SOURCE create_account_table.sql
 SOURCE create_student_table.sql
 SOURCE create_staff_table.sql
 SOURCE create_features.sql</pre>
-<p>既存デモを新規環境に入れる場合は、続けて <code>SOURCE seed_profile_images.sql</code>、<code>SOURCE demo.sql</code> を各1回実行する。新規47表と業務制約は次のSQLで依存順に導入する。<a href="../ddl/create_features.sql">機能DDLの実行順</a> · <a href="../ddl/business_rules.sql">トリガー・手続き・集計ビュー</a></p></details>
+<p>既存デモを新規環境に入れる場合は、続けて <code>SOURCE test_data/01_profile_image.sql</code>、<code>SOURCE test_data/demo/demo.sql</code> を各1回実行する。新規47表と業務制約は次のSQLで依存順に導入する。<a href="../ddl/create_features.sql">機能DDLの実行順</a> · <a href="../ddl/business_rules.sql">トリガー・手続き・集計ビュー</a></p></details>
 <details><summary>10年度分の負荷検証データ</summary>
 <p>2016年度から2025年度の学校日3,652日を使用する。生徒は11入学年度×4コース×16人、教職員は16人。前年度入学生を含め、各年度に1・2年生が在籍する。学年別の履修・時間割から対象者と出欠を展開する。</p>
 <p>学校設定と対象年度が未登録の専用検証DBで、次のコマンドをリポジトリ直下から実行する。既存のプロフィール画像とデモ利用者を維持する。投入前に既存デモ生徒がいる場合は、同じ学籍番号で2025年度の前後期の出欠・成績も確認できる。再投入は新しい検証DBを使う。IDは20,000,000を基点とし、衝突時はエラーで全体を取り消す。</p>
