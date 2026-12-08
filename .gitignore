@@ -42,10 +42,11 @@ replay_pid*
 # package.json・package-lock.jsonはGitで管理する
 
 # ==========================================
-# DB接続情報
+# DB関連
 # ==========================================
 
 /multi-management-system/config/DB_Connection.properties
+*.dbdiagram
 
 # DB_Connection.properties.exampleはGitで管理する
 
