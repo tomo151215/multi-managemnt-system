@@ -1,11 +1,188 @@
+
 <%@ page pageEncoding="UTF-8" %>
 <%--
     【実装場所：成績・評価】
-    本文をここへ実装します。URL /app/grades/index とActionは維持できます。
-    表示データはAction→Service→DAOで取得し、DTOとしてrequestへ渡します。
-    JavaScriptのscriptタグや共通ヘッダは本文へ追加しません。
-    POST機能を追加する場合は別のPostActionとCSRF検証が必要です。
 --%>
-<h2 class="text-xl font-bold">成績・評価の表示領域</h2>
-<p class="mt-3 leading-7 text-base-content/70">学期別評価点と年間成績を管理します。</p>
-<p class="mt-4 text-sm text-base-content/60">この本文はダミーです。データの取得・保存はまだ行いません。</p>
+
+<div class="tabs tabs-border" role="tablist">
+
+    <%-- 成績閲覧タブ --%>
+    <input
+        type="radio"
+        name="grades_tabs"
+        class="tab"
+        aria-label="成績閲覧"
+        checked="checked"
+    />
+
+    <div class="tab-content border-base-300 bg-base-100 p-6">
+
+        <h2 class="text-lg font-bold mb-6">検索・表示条件</h2>
+
+        <%-- 絞り込み条件：4列×2段 --%>
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-5">
+
+            <%-- 年度 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">年度</span>
+                <details class="dropdown dropdown-bottom w-full">
+                    <summary class="btn btn-outline w-full justify-between">
+                        <span data-selected-label>年度</span>
+                        <span>▼</span>
+                    </summary>
+                    <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
+                        <li><button type="button" class="dropdown-option" data-value="2026年">2026年</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="2025年">2025年</button></li>
+                    </ul>
+                </details>
+            </div>
+
+            <%-- 学年 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学年</span>
+                <details class="dropdown dropdown-bottom w-full">
+                    <summary class="btn btn-outline w-full justify-between">
+                        <span data-selected-label>学年</span>
+                        <span>▼</span>
+                    </summary>
+                    <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
+                        <li><button type="button" class="dropdown-option" data-value="1年">1年</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="2年">2年</button></li>
+                    </ul>
+                </details>
+            </div>
+
+            <%-- 学期 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学期</span>
+                <details class="dropdown dropdown-bottom w-full">
+                    <summary class="btn btn-outline w-full justify-between">
+                        <span data-selected-label>学期</span>
+                        <span>▼</span>
+                    </summary>
+                    <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
+                        <li><button type="button" class="dropdown-option" data-value="前期">前期</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="後期">後期</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="年間">年間</button></li>
+                    </ul>
+                </details>
+            </div>
+
+            <%-- 学科 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学科</span>
+                <details class="dropdown dropdown-bottom w-full">
+                    <summary class="btn btn-outline w-full justify-between">
+                        <span data-selected-label>学科</span>
+                        <span>▼</span>
+                    </summary>
+                    <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
+                        <li><button type="button" class="dropdown-option" data-value="ITビジネス科">ITビジネス科</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="CGデザイン科">CGデザイン科</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="Webクリエイター科">Webクリエイター科</button></li>
+                    </ul>
+                </details>
+            </div>
+
+            <%-- コース --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">コース</span>
+                <details class="dropdown dropdown-bottom w-full">
+                    <summary class="btn btn-outline w-full justify-between">
+                        <span data-selected-label>コース</span>
+                        <span>▼</span>
+                    </summary>
+                    <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
+                        <li><button type="button" class="dropdown-option" data-value="ITプログラマコース">ITプログラマコース</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="ゲームプログラマコース">ゲームプログラマコース</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="CGデザイナーコース">CGデザイナーコース</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="アニメ・イラストコース">アニメ・イラストコース</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="動画・グラフィックデザインコース">動画・グラフィックデザインコース</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="アプリエンジニアコース">アプリエンジニアコース</button></li>
+                    </ul>
+                </details>
+            </div>
+
+            <%-- クラス --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">クラス</span>
+                <details class="dropdown dropdown-bottom w-full">
+                    <summary class="btn btn-outline w-full justify-between">
+                        <span data-selected-label>クラス</span>
+                        <span>▼</span>
+                    </summary>
+                    <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
+                        <li><button type="button" class="dropdown-option" data-value="1組">1組</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="2組">2組</button></li>
+                    </ul>
+                </details>
+            </div>
+
+            <%-- 評価区分 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">評価区分</span>
+                <details class="dropdown dropdown-bottom w-full">
+                    <summary class="btn btn-outline w-full justify-between">
+                        <span data-selected-label>評価区分</span>
+                        <span>▼</span>
+                    </summary>
+                    <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
+                        <li><button type="button" class="dropdown-option" data-value="A">A</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="B">B</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="C">C</button></li>
+                        <li><button type="button" class="dropdown-option" data-value="D">D</button></li>
+                    </ul>
+                </details>
+            </div>
+
+            <%-- 学生名検索 --%>
+            <div class="flex flex-col gap-2">
+                <label for="student-name" class="font-semibold text-sm">
+                    学生名
+                </label>
+                <label class="input input-bordered w-full flex items-center gap-2">
+                    <svg
+                        class="h-[1em] opacity-50"
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                    >
+                        <g
+                            stroke-linejoin="round"
+                            stroke-linecap="round"
+                            stroke-width="2.5"
+                            fill="none"
+                            stroke="currentColor"
+                        >
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.3-4.3"></path>
+                        </g>
+                    </svg>
+                    <input
+                        id="student-name"
+                        name="studentName"
+                        type="search"
+                        placeholder="学生名を入力"
+                        class="grow"
+                    />
+                </label>
+            </div>
+
+        </div>
+
+    </div>
+
+    <%-- 成績訂正タブ --%>
+    <input
+        type="radio"
+        name="grades_tabs"
+        class="tab"
+        aria-label="成績訂正"
+    />
+
+    <div class="tab-content border-base-300 bg-base-100 p-6">
+        <h2 class="text-lg font-bold">成績訂正</h2>
+        <p>成績訂正の内容</p>
+    </div>
+
+</div>
