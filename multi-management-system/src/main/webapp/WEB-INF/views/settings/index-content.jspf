@@ -527,7 +527,10 @@
     <%-- ===================================================================== --%>
     <c:when test="${currentTab == 'timetable'}">
 
-        <%-- ①時間割テンプレートの設定（メイン画面：元のL字＋右下独立ボックス配置・大型版） --%>
+        <%-- URLパラメータ(rows)から現在の行数を取得（未指定なら7行） --%>
+        <c:set var="currentRows" value="${empty param.rows ? (empty periodCount ? 7 : periodCount) : param.rows}" />
+
+        <%-- ①時間割テンプレートの設定（メイン画面） --%>
         <div class="bg-base-200 p-6 rounded-t-lg w-full">
             <%-- 1段目：タイトル & 現在適用中テキスト --%>
             <table width="100%" class="mb-4">
@@ -566,7 +569,7 @@
                 </tr>
             </table>
 
-            <%-- 3段目：大型時間割テーブル（7行・土日狭め・元の表記通り） --%>
+            <%-- 3段目：大型時間割テーブル（currentRows行 × 月～日） --%>
             <div class="overflow-x-auto w-full">
                 <table class="w-full min-w-[1100px] border-collapse border-2 border-primary text-center text-sm">
                     <thead>
@@ -582,9 +585,9 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <c:forEach var="period" begin="1" end="${empty periodCount ? 7 : periodCount}">
+                        <c:forEach var="period" begin="1" end="${currentRows}">
                             <tr class="bg-primary/20">
-                                <%-- 左端：時限セル（クリックでモーダル②「時限の時刻設定」を開く） --%>
+                                <%-- 左端：時限セル --%>
                                 <td class="border border-base-content/40 p-3 bg-base-200/80 hover:bg-base-300">
                                     <label for="period_time_modal_${period}" class="flex flex-col justify-center items-center w-full min-h-[4.8rem] cursor-pointer">
                                         <div class="font-bold">[時限番号]：</div>
@@ -592,7 +595,7 @@
                                     </label>
                                 </td>
 
-                                <%-- 月～金（クリックでモーダル①「授業コマの設定」を開く） --%>
+                                <%-- 月～金 --%>
                                 <c:forEach var="day" items="${['月曜日','火曜日','水曜日','木曜日','金曜日']}" varStatus="st">
                                     <td class="border border-base-content/40 p-3 hover:bg-primary/30">
                                         <label for="slot_modal_${period}_${st.index}" class="flex flex-col justify-center items-center w-full min-h-[4.8rem] cursor-pointer">
@@ -602,7 +605,7 @@
                                     </td>
                                 </c:forEach>
 
-                                <%-- 土・日（狭めの空きコマ・クリックで設定可能） --%>
+                                <%-- 土・日 --%>
                                 <td class="border border-base-content/40 p-2 hover:bg-primary/30">
                                     <label for="slot_modal_${period}_5" class="block w-full min-h-[4.8rem] cursor-pointer"></label>
                                 </td>
@@ -616,29 +619,27 @@
             </div>
         </div>
 
-        <%-- 4段目（下部）：左は上のグレー枠と繋がり、右は白の余白を挟んで独立ボックス --%>
+        <%-- 4段目（下部）：JSPだけで行を追加・削除 ＋ 遅刻判定基準 --%>
         <table width="100%" cellspacing="0" cellpadding="0">
             <tr>
-                <%-- 左側：必ず横並びになるように flex-nowrap + whitespace-nowrap を指定 --%>
+                <%-- 左側：JSP単体で行を増減させるリンクボタン --%>
                 <td valign="middle" class="bg-base-200 px-6 pb-6 pt-3 rounded-b-lg whitespace-nowrap">
                     <div class="flex flex-nowrap items-center gap-3">
-                        <form action="${pageContext.request.contextPath}/app/settings/timetable/period/add" method="post" class="inline m-0">
-                            <button type="submit" class="btn btn-md bg-base-content/60 text-base-100 border-none px-5 whitespace-nowrap">
-                                ＋ 時限（行）を追加
-                            </button>
-                        </form>
-                        <form action="${pageContext.request.contextPath}/app/settings/timetable/period/delete-last" method="post" class="inline m-0">
-                            <button type="submit" class="btn btn-md btn-outline btn-error bg-base-100 px-5 whitespace-nowrap">
-                                － 最終時限を削除
-                            </button>
-                        </form>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable&rows=${currentRows < 12 ? currentRows + 1 : 12}"
+                           class="btn btn-md bg-base-content/60 text-base-100 border-none px-5 whitespace-nowrap">
+                            ＋ 時限（行）を追加
+                        </a>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable&rows=${currentRows > 1 ? currentRows - 1 : 1}"
+                           class="btn btn-md btn-outline btn-error bg-base-100 px-5 whitespace-nowrap">
+                            － 最終時限を削除
+                        </a>
                     </div>
                 </td>
 
                 <%-- 中央の白い隙間 --%>
                 <td class="w-4"></td>
 
-                <%-- 右側：独立したグレーボックス（style指定で横幅強制固定・改行防止） --%>
+                <%-- 右側：遅刻判定基準 --%>
                 <td valign="middle" class="pt-3">
                     <div class="bg-base-200 px-6 py-4 rounded-lg">
                         <div class="font-bold text-base mb-2" style="white-space: nowrap;">遅刻判定基準（授業開始からの経過分数）</div>
@@ -661,9 +662,9 @@
 
 
         <%-- ================================================================= --%>
-        <%-- モーダル①：【授業コマの設定】（各時限×各曜日ごとに生成）        --%>
+        <%-- モーダル①：【授業コマの設定】（増えた行の分も自動生成されます）    --%>
         <%-- ================================================================= --%>
-        <c:forEach var="period" begin="1" end="${empty periodCount ? 7 : periodCount}">
+        <c:forEach var="period" begin="1" end="${currentRows}">
             <c:forEach var="dayName" items="${['月曜日','火曜日','水曜日','木曜日','金曜日','土曜日','日曜日']}" varStatus="st">
                 <input type="checkbox" id="slot_modal_${period}_${st.index}" class="modal-toggle hidden" />
                 <div class="modal" role="dialog">
@@ -758,9 +759,9 @@
 
 
         <%-- ================================================================= --%>
-        <%-- モーダル②：【時限の時刻設定】（1～7限の各時限ごとに生成）          --%>
+        <%-- モーダル②：【時限の時刻設定】（増えた行の分も自動生成されます）    --%>
         <%-- ================================================================= --%>
-        <c:forEach var="period" begin="1" end="${empty periodCount ? 7 : periodCount}">
+        <c:forEach var="period" begin="1" end="${currentRows}">
             <input type="checkbox" id="period_time_modal_${period}" class="modal-toggle hidden" />
             <div class="modal" role="dialog">
                 <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-xl bg-base-100 p-6">
@@ -794,11 +795,10 @@
                         <table width="100%">
                             <tr>
                                 <td>
-                                    <button type="submit"
-                                            formaction="${pageContext.request.contextPath}/app/settings/timetable/period/delete?period=${period}"
-                                            class="btn btn-md btn-error text-white px-5">
+                                    <a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable&rows=${currentRows > 1 ? currentRows - 1 : 1}"
+                                       class="btn btn-md btn-error text-white px-5">
                                         この時限を削除
-                                    </button>
+                                    </a>
                                 </td>
                                 <td align="right">
                                     <label for="period_time_modal_${period}"
@@ -848,7 +848,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <c:forEach var="period" begin="1" end="${empty periodCount ? 7 : periodCount}">
+                            <c:forEach var="period" begin="1" end="${currentRows}">
                                 <tr class="bg-base-100">
                                     <td class="border border-base-content/40 p-3 bg-base-200/50">
                                         <div class="font-bold">[時限番号]：</div>
@@ -886,10 +886,245 @@
     <%-- ===================================================================== --%>
     <c:when test="${currentTab == 'classroom'}">
 
+<%-- サブタブ判定（未指定時は 'seat' = 座席表管理） --%>
+        <c:set var="roomSubTab" value="${empty param.sub ? 'seat' : param.sub}" />
+
+        <section class="bg-base-200 p-6 rounded-xl w-full">
+
+            <%-- サブタブ切り替えバー --%>
+            <div class="flex items-center gap-2 mb-5 pb-3 border-b border-base-content/20">
+                <a href="${pageContext.request.contextPath}/app/settings/index?tab=classroom&sub=seat"
+                   class="btn btn-sm px-5 ${roomSubTab == 'seat' ? 'btn-primary font-bold' : 'bg-base-100 border border-base-content/30'}">
+                    座席表管理
+                </a>
+                <a href="${pageContext.request.contextPath}/app/settings/index?tab=classroom&sub=venue"
+                   class="btn btn-sm px-5 ${roomSubTab == 'venue' ? 'btn-primary font-bold' : 'bg-base-100 border border-base-content/30'}">
+                    教室・会場管理
+                </a>
+            </div>
+
+            <%-- サブタブごとの表示エリア（中身はこれから順番に作成） --%>
+            <c:choose>
+                <%-- ①座席表管理 --%>
+                <c:when test="${roomSubTab == 'seat'}">
+
+                    <%-- 座席表管理の設定エリア（2行テーブルで設計図どおりの配置に固定） --%>
+                    <div class="bg-base-300/60 p-5 rounded-xl mb-5">
+                    <%-- ===================================================== --%>
+                    <%-- モーダル：【座席表を追加】（＋追加ボタンで開く）       --%>
+                    <%-- ===================================================== --%>
+                    <input type="checkbox" id="seatmap_create_modal" class="modal-toggle hidden" />
+                    <div class="modal" role="dialog">
+                        <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-2xl bg-base-100 p-6">
+                            <h3 class="font-bold text-xl">座席表を追加</h3>
+
+                            <div class="text-center font-bold text-base my-3 pb-3 border-b-2 border-base-content/80">
+                                対象教室：<c:out value="${empty selectedRoomName ? '[教室名]' : selectedRoomName}" />
+                            </div>
+
+                            <form action="${pageContext.request.contextPath}/app/settings/room/seat/create" method="post" class="mt-4">
+                                <input type="hidden" name="roomId" value="${selectedRoomId}" />
+
+                                <div class="bg-base-300/70 p-5 rounded-lg mb-6">
+                                    <table width="100%" cellspacing="0" cellpadding="0">
+                                        <%-- 1段目：学年（左）・座席表区分（右） --%>
+                                        <tr>
+                                            <td width="48%" valign="top" class="pb-4 pr-4">
+                                                <label class="block text-sm font-bold mb-1.5">学年</label>
+                                                <select name="grade" style="width: 100%;" class="select select-md select-bordered bg-base-100">
+                                                    <option value="">[学年]</option>
+                                                    <option value="1">1年</option>
+                                                    <option value="2">2年</option>
+                                                    <option value="3">3年</option>
+                                                </select>
+                                            </td>
+                                            <td width="52%" valign="top" class="pb-4 pl-4">
+                                                <label class="block text-sm font-bold mb-1.5">座席表区分</label>
+                                                <select name="seatMapCategory" style="width: 100%;" class="select select-md select-bordered bg-base-100">
+                                                    <option value="">座席表区分</option>
+                                                    <option value="CLASS">クラス共通</option>
+                                                    <option value="SUBJECT">科目別</option>
+                                                    <option value="EXAM">試験用</option>
+                                                </select>
+                                            </td>
+                                        </tr>
+
+                                        <%-- 2段目：学科（左のみ） --%>
+                                        <tr>
+                                            <td width="48%" valign="top" class="pb-4 pr-4">
+                                                <label class="block text-sm font-bold mb-1.5">学科</label>
+                                                <select name="departmentId" style="width: 100%;" class="select select-md select-bordered bg-base-100">
+                                                    <option value="">[学科]</option>
+                                                    <c:forEach var="course" items="${courseList}">
+                                                        <option value="${course.id}"><c:out value="${course.departmentName}" /></option>
+                                                    </c:forEach>
+                                                </select>
+                                            </td>
+                                            <td></td>
+                                        </tr>
+
+                                        <%-- 3段目：コース（左のみ） --%>
+                                        <tr>
+                                            <td width="48%" valign="top" class="pb-4 pr-4">
+                                                <label class="block text-sm font-bold mb-1.5">コース</label>
+                                                <select name="courseId" style="width: 100%;" class="select select-md select-bordered bg-base-100">
+                                                    <option value="">[コース名]</option>
+                                                    <c:forEach var="course" items="${courseList}">
+                                                        <option value="${course.id}"><c:out value="${course.courseName}" /></option>
+                                                    </c:forEach>
+                                                </select>
+                                            </td>
+                                            <td></td>
+                                        </tr>
+
+                                        <%-- 4段目：行数（縦）（左）・列数（横）（右） --%>
+                                        <tr>
+                                            <td width="48%" valign="top" class="pb-4 pr-4">
+                                                <label class="block text-sm font-bold mb-1.5">行数（縦）</label>
+                                                <input type="number" name="rows" placeholder="[行数]" min="1" max="15"
+                                                       style="width: 100%;"
+                                                       class="input input-md input-bordered bg-base-100" />
+                                            </td>
+                                            <td width="52%" valign="top" class="pb-4 pl-4">
+                                                <label class="block text-sm font-bold mb-1.5">列数（横）</label>
+                                                <input type="number" name="cols" placeholder="[列数]" min="1" max="15"
+                                                       style="width: 100%;"
+                                                       class="input input-md input-bordered bg-base-100" />
+                                            </td>
+                                        </tr>
+                                    </table>
+
+                                    <%-- 5段目：コピー作成チェックボックス --%>
+                                    <div class="pt-1">
+                                        <label class="flex items-center gap-2.5 cursor-pointer text-sm font-bold">
+                                            <input type="checkbox" name="copyLayout" value="true"
+                                                   class="checkbox checkbox-sm checkbox-primary bg-base-100" />
+                                            <span>現在表示中の座席レイアウト（席番号・行×列）をコピーして作成する</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <%-- フッターボタン（キャンセル ／ 追加する） --%>
+                                <div class="flex justify-end items-center gap-3">
+                                    <label for="seatmap_create_modal"
+                                           class="btn btn-md btn-outline bg-base-100 px-8 cursor-pointer">
+                                        キャンセル
+                                    </label>
+                                    <button type="submit"
+                                            class="btn btn-md bg-primary/30 text-base-content border border-primary/50 px-8 font-bold">
+                                        追加する
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                        <label class="modal-backdrop" for="seatmap_create_modal">Close</label>
+                    </div>
+                        <h3 class="font-bold text-lg mb-3">座席表管理の設定</h3>
+
+                        <table width="100%" cellspacing="0" cellpadding="0">
+                            <%-- 1行目：各ラベル ＋ 「座席表名」の右横に「＋追加」ボタン --%>
+                            <tr>
+                                <td valign="bottom" class="pr-3 pb-1.5 text-sm font-bold" style="width: 180px; white-space: nowrap;">
+                                    対象教室（授業用）
+                                </td>
+                                <td valign="bottom" class="pr-3 pb-1.5 text-sm font-bold" style="width: 160px; white-space: nowrap;">
+                                    座席表区分
+                                </td>
+                                <td valign="bottom" class="pr-3 pb-1.5" style="width: auto;">
+                                    <table width="100%" cellspacing="0" cellpadding="0">
+                                        <tr>
+                                            <td valign="bottom" class="text-sm font-bold" style="white-space: nowrap;">
+                                                座席表名
+                                            </td>
+                                            <td align="right" valign="bottom" style="white-space: nowrap;">
+                                                <label for="seatmap_create_modal"
+                                                       class="btn btn-sm bg-primary/30 text-base-content border-none cursor-pointer px-4 font-bold">
+                                                    ＋追加
+                                                </label>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </td>
+                                <td valign="bottom" class="pr-3 pb-1.5 text-sm font-bold" style="width: 105px; white-space: nowrap;">
+                                    行数（縦）
+                                </td>
+                                <td valign="bottom" class="pr-4 pb-1.5 text-sm font-bold" style="width: 105px; white-space: nowrap;">
+                                    列数（横）
+                                </td>
+                                <td style="width: 120px;"></td>
+                            </tr>
+
+                            <%-- 2行目：各セレクトボックス・入力欄 ＋ 「保存確認」ボタン --%>
+                            <tr>
+                                <%-- 1. 対象教室（授業用） --%>
+                                <td valign="middle" class="pr-3">
+                                    <select name="roomId" style="width: 100%;" class="select select-md select-bordered bg-base-100">
+                                        <option value="">[教室名]</option>
+                                        <c:forEach var="room" items="${roomList}">
+                                            <option value="${room.id}"><c:out value="${room.name}" /></option>
+                                        </c:forEach>
+                                    </select>
+                                </td>
+
+                                <%-- 2. 座席表区分 --%>
+                                <td valign="middle" class="pr-3">
+                                    <select name="seatMapCategory" style="width: 100%;" class="select select-md select-bordered bg-base-100">
+                                        <option value="">座席表区分</option>
+                                        <option value="CLASS">クラス共通</option>
+                                        <option value="SUBJECT">科目別</option>
+                                        <option value="EXAM">試験用</option>
+                                    </select>
+                                </td>
+
+                                <%-- 3. 座席表名 --%>
+                                <td valign="middle" class="pr-3">
+                                    <input type="text" name="seatMapName" value="${seatMapName}" placeholder="[座席表名]"
+                                           style="width: 100%;"
+                                           class="input input-md input-bordered bg-base-100" />
+                                </td>
+
+                                <%-- 4. 行数（縦） --%>
+                                <td valign="middle" class="pr-3">
+                                    <input type="text" name="seatRows" value="${seatRows}" placeholder="[行数]"
+                                           style="width: 100%;"
+                                           class="input input-md input-bordered bg-base-100 text-center" />
+                                </td>
+
+                                <%-- 5. 列数（横） --%>
+                                <td valign="middle" class="pr-4">
+                                    <input type="text" name="seatCols" value="${seatCols}" placeholder="[列数]"
+                                           style="width: 100%;"
+                                           class="input input-md input-bordered bg-base-100 text-center" />
+                                </td>
+
+                                <%-- 6. 保存確認ボタン --%>
+                                <td valign="middle" align="right">
+                                    <label for="seatmap_confirm_modal"
+                                           style="width: 100%; white-space: nowrap;"
+                                           class="btn btn-md rounded-full bg-primary/30 text-base-content border-none cursor-pointer font-bold">
+                                        保存確認
+                                    </label>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                </c:when>
 
 
-        <section class="bg-base-200 p-4 rounded-lg">
-            <h2 class="font-bold">教室・座席（準備中）</h2>
+
+
+
+
+                <%-- ②教室・会場管理 --%>
+                <c:when test="${roomSubTab == 'venue'}">
+                    <div class="p-4 bg-base-100 rounded-lg border border-base-content/20">
+                        <h3 class="font-bold text-lg">教室・会場管理</h3>
+                        <p class="text-sm text-base-content/70 mt-1">ここに「教室・会場管理」の画面を作成します。</p>
+                    </div>
+                </c:when>
+            </c:choose>
+
         </section>
     </c:when>
 
@@ -909,16 +1144,210 @@
 
 
 
-    <%-- ===================================================================== --%>
+   <%-- ===================================================================== --%>
     <%-- 【6】「証明書・資格」タブ（currentTab == 'certificate'）              --%>
     <%-- ===================================================================== --%>
     <c:when test="${currentTab == 'certificate'}">
 
+        <%-- ================================================================= --%>
+        <%-- JSPF単体動作：資格リストの追加・削除処理（初期状態は空）          --%>
+        <%-- ================================================================= --%>
+        <%
+            request.setCharacterEncoding("UTF-8");
+
+            java.util.List<java.util.Map<String, String>> qualList =
+                (java.util.List<java.util.Map<String, String>>) session.getAttribute("sessionQualificationList");
+
+            if (qualList == null) {
+                qualList = new java.util.ArrayList<>();
+                session.setAttribute("sessionQualificationList", qualList);
+            }
+
+            String qualAction = request.getParameter("qualAction");
+            if ("add".equals(qualAction)) {
+                String newName = request.getParameter("newQualName");
+                if (newName != null && !newName.trim().isEmpty()) {
+                    java.util.Map<String, String> newItem = new java.util.HashMap<>();
+                    newItem.put("id", java.util.UUID.randomUUID().toString());
+                    newItem.put("name", newName.trim());
+                    qualList.add(newItem);
+                }
+            } else if ("delete".equals(qualAction)) {
+                String targetId = request.getParameter("targetId");
+                if (targetId != null) {
+                    java.util.Iterator<java.util.Map<String, String>> it = qualList.iterator();
+                    while (it.hasNext()) {
+                        if (targetId.equals(it.next().get("id"))) {
+                            it.remove();
+                            break;
+                        }
+                    }
+                }
+            }
+            request.setAttribute("activeQualificationList", qualList);
+        %>
+
+        <%-- 左右2カラムレイアウト --%>
+        <table width="100%" cellspacing="0" cellpadding="0" style="table-layout: fixed; width: 100%;">
+            <tr>
+                <%-- ========================================================= --%>
+                <%-- 左カラム：証明書申請の担当者・メール文面設定               --%>
+                <%-- ========================================================= --%>
+                <td width="48%" valign="top" class="pr-4" style="width: 48%;">
+                    <form action="${pageContext.request.contextPath}/app/settings/certificate/save" method="post"
+                          style="display: block; width: 100%;" class="m-0">
+
+                        <%-- 上段ボックス：受付担当教員 --%>
+                        <div class="bg-base-200 p-5 rounded-xl mb-5 w-full">
+                            <h2 class="font-bold text-lg mb-4">証明書申請の担当者・メール文面設定</h2>
+
+                            <div class="text-sm font-bold mb-1.5">証明書申請 受付担当教員</div>
+                            <select name="receptionTeacherId"
+                                    style="display: block; width: 100%; max-width: none;"
+                                    class="select select-md select-bordered bg-base-100 w-full">
+                                <option value="">選択してください</option>
+                                <c:forEach var="teacher" items="${teacherList}">
+                                    <option value="${teacher.id}" <c:if test="${teacher.id == receptionTeacherId}">selected</c:if>>
+                                        <c:out value="${teacher.name}" />
+                                    </option>
+                                </c:forEach>
+                            </select>
+                        </div>
+
+                        <%-- 下段ボックス：件名・本文フォーマット ＋ 保存ボタン --%>
+                        <div class="bg-base-200 p-5 rounded-xl w-full">
+                            <div class="mb-4">
+                                <div class="text-sm font-bold mb-1.5">証明書申請 件名フォーマット</div>
+                                <input type="text" name="subjectFormat" value="${subjectFormat}"
+                                       style="display: block; width: 100%; max-width: none;"
+                                       class="input input-md input-bordered bg-base-100 w-full" />
+                            </div>
+
+                            <div class="mb-5">
+                                <div class="text-sm font-bold mb-1.5">証明書申請 本文フォーマット</div>
+                                <textarea name="bodyFormat" rows="10"
+                                          style="display: block; width: 100%; max-width: none; box-sizing: border-box;"
+                                          class="textarea textarea-bordered bg-base-100 text-sm w-full"><c:out value="${bodyFormat}" /></textarea>
+                            </div>
+
+                            <div class="flex justify-end">
+                                <button type="submit"
+                                        class="btn btn-md bg-primary/30 text-base-content border-none px-7 font-bold">
+                                    証明書設定を保存
+                                </button>
+                            </div>
+                        </div>
+
+                    </form>
+                </td>
+
+                <%-- ========================================================= --%>
+                <%-- 右カラム：資格情報の登録（設計図忠実再現）                  --%>
+                <%-- ========================================================= --%>
+                <td width="52%" valign="top" class="pl-4" style="width: 52%;">
+                    <div class="bg-base-200 p-5 rounded-xl h-full">
+                        <h2 class="font-bold text-lg mb-3">資格情報の登録</h2>
+
+                        <%-- 右上の「＋資格新規登録」ボタン --%>
+                        <div class="flex justify-end mb-3">
+                            <label for="qualification_create_modal"
+                                   class="btn btn-sm bg-primary/30 text-base-content border-none cursor-pointer px-4 font-bold">
+                                ＋資格新規登録
+                            </label>
+                        </div>
+
+                        <%-- 資格一覧テーブル（資格名称 ／ 基準有効期間区分 ／ 削除） --%>
+                        <table width="100%" cellspacing="0" cellpadding="0" class="text-sm">
+                            <thead>
+                                <tr>
+                                    <th align="center" class="pb-2 font-bold">資格名称</th>
+                                    <th align="center" class="pb-2 font-bold w-36">基準有効期間区分</th>
+                                    <th align="center" class="pb-2 font-bold w-24">削除</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <c:forEach var="qual" items="${activeQualificationList}">
+                                    <tr class="bg-base-100 border-b-4 border-base-200">
+                                        <td align="center" class="py-2.5 px-3 font-bold">
+                                            <c:out value="${qual.name}" />
+                                        </td>
+                                        <td align="center" class="py-2.5 px-3 text-base-content/80">
+                                            無期限
+                                        </td>
+                                        <td align="center" class="py-2.5 px-2">
+                                            <a href="?tab=certificate&qualAction=delete&targetId=${qual.id}"
+                                               class="btn btn-xs btn-outline btn-error px-3 font-bold">
+                                                削除
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </c:forEach>
+                            </tbody>
+                        </table>
+
+                        <div class="text-center font-bold text-base-content/60 mt-3">⋮</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
 
 
-        <section class="bg-base-200 p-4 rounded-lg">
-            <h2 class="font-bold">証明書・資格（準備中）</h2>
-        </section>
+        <%-- ================================================================= --%>
+        <%-- モーダル：【資格情報の新規登録】                                  --%>
+        <%-- ================================================================= --%>
+        <input type="checkbox" id="qualification_create_modal" class="modal-toggle hidden" />
+        <div class="modal" role="dialog">
+            <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-2xl bg-base-100 p-6">
+                <h3 class="font-bold text-xl mb-5">資格情報の新規登録</h3>
+
+                <form method="get" class="m-0">
+                    <input type="hidden" name="tab" value="certificate" />
+                    <input type="hidden" name="qualAction" value="add" />
+
+                    <table width="100%" cellspacing="0" cellpadding="0" class="mb-6">
+                        <%-- 1段目：資格名（左）・資格名ふりがな（右） --%>
+                        <tr>
+                            <td width="48%" valign="top" class="pb-4 pr-3">
+                                <div class="text-sm font-bold mb-1.5">資格名</div>
+                                <input type="text" name="newQualName" required
+                                       style="display: block; width: 100%; max-width: none;"
+                                       class="input input-md input-bordered bg-base-100" />
+                            </td>
+                            <td width="52%" valign="top" class="pb-4 pl-3">
+                                <div class="text-sm font-bold mb-1.5">資格名ふりがな</div>
+                                <input type="text" name="newQualKana"
+                                       style="display: block; width: 100%; max-width: none;"
+                                       class="input input-md input-bordered bg-base-100" />
+                            </td>
+                        </tr>
+
+                        <%-- 2段目：主催団体名（左のみ） --%>
+                        <tr>
+                            <td width="48%" valign="top" class="pr-3">
+                                <div class="text-sm font-bold mb-1.5">主催団体名</div>
+                                <input type="text" name="newQualOrganizer"
+                                       style="display: block; width: 100%; max-width: none;"
+                                       class="input input-md input-bordered bg-base-100" />
+                            </td>
+                            <td></td>
+                        </tr>
+                    </table>
+
+                    <%-- フッターボタン（キャンセル ／ 保存する） --%>
+                    <div class="flex justify-end items-center gap-3">
+                        <label for="qualification_create_modal"
+                               class="btn btn-md btn-outline bg-base-100 px-8 cursor-pointer">
+                            キャンセル
+                        </label>
+                        <button type="submit"
+                                class="btn btn-md bg-primary/30 text-base-content border border-primary/50 px-8 font-bold">
+                            保存する
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <label class="modal-backdrop" for="qualification_create_modal">Close</label>
+        </div>
+
     </c:when>
-
 </c:choose>
