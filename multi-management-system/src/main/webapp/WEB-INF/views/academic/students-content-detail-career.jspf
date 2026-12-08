@@ -1,0 +1,29 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<div class="space-y-3">
+<h4 class="text-sm font-bold">就活進捗</h4>
+  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>企業名</th>
+          <th>選考種別名</th>
+          <th>実施状況</th>
+          <th>選考結果区分</th>
+          <th>進捗区分</th>
+        </tr>
+      </thead>
+      <tbody>
+        <%-- 1件目 --%>
+        <tr class="hover:bg-base-300">
+          <th>[企業名]</th>
+          <td>[選考種別名]</td>
+          <td>[実施状況]</td>
+          <td>[選考結果区分]</td>
+          <td>[進捗区分]</td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+</div>

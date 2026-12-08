@@ -1,0 +1,86 @@
+<%@ page pageEncoding="UTF-8" %>
+
+<%-- 外部のトリガーリンク例（一覧画面側などに配置する場合）:
+<a href="#student-detail-modal" class="btn">詳細を開く</a>
+--%>
+
+<div class="modal" role="dialog" id="student-detail-modal">
+  <div class="modal-box w-11/12 max-w-5xl space-y-5">
+    <%-- ヘッダー：生徒基本情報 ＋ 年度ドロップダウン --%>
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-1">
+        <div class="flex flex-wrap items-baseline gap-3">
+          <h3 class="text-xl font-bold">[学籍番号][姓][名]</h3>
+          <span class="text-lg font-semibold">[在籍ステータス]</span>
+        </div>
+        <p class="text-sm font-medium">[学科名][コース名][学年]</p>
+        <p class="text-xs opacity-80">[電話番号][連絡用メールアドレス][郵便番号][住所]</p>
+      </div>
+
+      <%-- 年度選択ドロップダウン --%>
+      <div class="dropdown dropdown-end">
+        <div tabindex="0" role="button" class="btn bg-base-100 border-base-300 font-normal justify-between min-w-44">
+          <span>[年度名]</span>
+          <span aria-hidden="true">⌄</span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-48 p-2 shadow-sm border border-base-200">
+          <li><a href="#student-detail-modal">2026年度</a></li>
+          <li><a href="#student-detail-modal">2025年度</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <%-- タブ群 ＋ タブコンテンツ（各タブに対応する jspf をインクルード） --%>
+    <div class="tabs tabs-border">
+      <%-- タブ1：出欠・進級目安（初期選択） --%>
+      <input
+        type="radio"
+        name="student_detail_tabs"
+        class="tab font-medium"
+        aria-label="出欠・進級目安"
+        checked="checked"
+      />
+      <div class="tab-content border-base-300 bg-base-200 p-4 rounded-box">
+        <%@ include file="students-content-detail-attendance.jspf" %>
+      </div>
+
+      <%-- タブ2：成績 --%>
+      <input
+        type="radio"
+        name="student_detail_tabs"
+        class="tab font-medium"
+        aria-label="成績"
+      />
+      <div class="tab-content border-base-300 bg-base-200 p-4 rounded-box">
+        <%@ include file="students-content-detail-grades.jspf" %>
+      </div>
+
+      <%-- タブ3：資格 --%>
+      <input
+        type="radio"
+        name="student_detail_tabs"
+        class="tab font-medium"
+        aria-label="資格"
+      />
+      <div class="tab-content border-base-300 bg-base-200 p-4 rounded-box">
+        <%@ include file="students-content-detail-qualification.jspf" %>
+      </div>
+
+      <%-- タブ4：就活進捗 --%>
+      <input
+        type="radio"
+        name="student_detail_tabs"
+        class="tab font-medium"
+        aria-label="就活進捗"
+      />
+      <div class="tab-content border-base-300 bg-base-200 p-4 rounded-box">
+        <%@ include file="students-content-detail-career.jspf" %>
+      </div>
+    </div>
+
+    <%-- モーダル下部アクション --%>
+    <div class="modal-action">
+      <a href="#" class="btn">閉じる</a>
+    </div>
+  </div>
+</div>

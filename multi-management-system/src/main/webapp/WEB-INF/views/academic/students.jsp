@@ -11,7 +11,7 @@
         </div>
         <span class="badge badge-outline">準備中</span>
     </header>
-    <div class="foundation-panel">
+    <div>
         <%@ include file="students-content.jspf" %>
     </div>
 </section>
