@@ -13,5 +13,5 @@ ON n.n < CASE WHEN s.seat_no=0 THEN 0 WHEN s.seat_no=1 THEN 1 WHEN s.seat_no<4 T
 ORDER BY a.application_id,n.n
 ) SELECT * FROM source_rows;
 INSERT INTO application_progress (application_id, sequence_no, progress_code, recorded_at, selection_id)
-SELECT * FROM fixture_rows;
+SELECT * FROM fixture_rows ORDER BY application_id,sequence_no;
 DROP TEMPORARY TABLE fixture_rows;

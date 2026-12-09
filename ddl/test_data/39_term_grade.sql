@@ -5,4 +5,4 @@ SELECT e.offering_id,e.student_id,
             ELSE 50+MOD(e.student_id+o.subject_id,101)/2 END,
        IF(MOD(e.student_id,13)=0,NULL,TIMESTAMP(t.ends_on,'16:00'))
 FROM enrollment AS e JOIN subject_offering AS o USING(offering_id) JOIN school_term AS t ON t.term_id=e.term_id
-WHERE o.subject_kind='SUBJECT' AND MOD(e.student_id,53)<>0;
+WHERE o.subject_kind='SUBJECT' AND t.ends_on<@as_of AND MOD(e.student_id,53)<>0;

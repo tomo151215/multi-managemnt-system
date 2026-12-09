@@ -2,7 +2,7 @@
 -- EXPLAIN ANALYZE の actual time は、当該DB・キャッシュ・並列度での実測値。
 SET time_zone = '+09:00';
 SET @as_of = DATE('2025-11-10');
-SET @student = (SELECT student_id FROM student WHERE student_number='LOAD-20000641');
+SET @student = (SELECT student_id FROM student WHERE student_number='2025-001');
 
 -- §6–7 本人の科目別コマ数。未確定授業・HR・試験を分母と分子の両方から除く。
 EXPLAIN ANALYZE
@@ -38,7 +38,7 @@ WITH population AS (
     JOIN annual_curriculum c ON c.curriculum_id=tc.curriculum_id
     LEFT JOIN student_exit x ON x.student_id=m.student_id
     WHERE t.year_no=2025 AND @as_of BETWEEN t.starts_on AND t.ends_on
-      AND c.grade_level=1 AND m.status_code='ENROLLED' AND (x.exit_on IS NULL OR x.exit_on>@as_of)
+      AND c.grade_level=2 AND m.status_code='ENROLLED' AND (x.exit_on IS NULL OR x.exit_on>@as_of)
 ), history AS (
     SELECT p.*,ROW_NUMBER() OVER(PARTITION BY p.application_id ORDER BY p.sequence_no DESC) AS latest
     FROM application_progress p JOIN job_application j USING(application_id)
