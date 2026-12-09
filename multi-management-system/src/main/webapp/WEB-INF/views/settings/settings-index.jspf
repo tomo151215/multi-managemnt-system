@@ -1,0 +1,156 @@
+<%@ page pageEncoding="UTF-8" %>
+
+    <%-- ===================================================================== --%>
+    <%-- 【1】「学校・年度」タブ（currentTab == 'index'）                      --%>
+    <%-- ===================================================================== --%>
+
+<%-- ①学校名の変更 --%>
+<section class="bg-base-200 p-4 rounded-lg">
+    <h2 class="font-bold mb-2">学校名の変更</h2>
+    <form action="${pageContext.request.contextPath}/app/settings/school-name" method="post">
+        <table width="100%">
+            <tr>
+                <td>
+                    <input type="text" name="schoolName" value="${schoolName}" placeholder="学校名を入力してください" class="input input-bordered w-full bg-base-100"/>
+                </td>
+            </tr>
+            <tr>
+                <td align="right" class="pt-3">
+                    <button type="submit" class="btn btn-sm btn-primary">保存する</button>
+                </td>
+            </tr>
+        </table>
+    </form>
+</section>
+
+<%-- ②学期期間の閲覧 --%>
+<section class="bg-base-200 p-4 rounded-lg mt-6">
+    <table width="100%">
+        <tr>
+            <td><h2 class="font-bold">学期期間の閲覧</h2></td>
+            <td align="right">
+                <select name="viewFiscalYear" class="select select-sm select-bordered bg-base-100">
+                    <option value="">年度別</option>
+                    <option value="2026">2026年度</option>
+                    <option value="2025">2025年度</option>
+                </select>
+            </td>
+        </tr>
+    </table>
+
+    <table class="mt-3">
+        <tr>
+            <td>年度開始日（原則 4/1）</td>
+            <td></td>
+            <td>年度終了日（原則 翌3/31）</td>
+        </tr>
+        <tr>
+            <td><input type="text" name="viewFiscalYearStart" value="4/1" class="input input-sm input-bordered bg-base-100"></td>
+            <td>&nbsp;～&nbsp;</td>
+            <td><input type="text" name="viewFiscalYearEnd" value="3/31" class="input input-sm input-bordered bg-base-100"></td>
+        </tr>
+    </table>
+
+    <table class="mt-3">
+        <tr>
+            <td>前期（第1学期）開始日</td>
+            <td></td>
+            <td>前期（第1学期）終了日</td>
+            <td></td>
+            <td>後期（第2学期）開始日</td>
+            <td></td>
+            <td>後期（第2学期）終了日</td>
+        </tr>
+        <tr>
+            <td><input type="text" name="viewFirstTermStart" value="4/1" class="input input-sm input-bordered bg-base-100"></td>
+            <td>&nbsp;～&nbsp;</td>
+            <td><input type="text" name="viewFirstTermEnd" value="9/30" class="input input-sm input-bordered bg-base-100"></td>
+            <td>&nbsp;&nbsp;&nbsp;&nbsp;</td>
+            <td><input type="text" name="viewSecondTermStart" value="10/1" class="input input-sm input-bordered bg-base-100"></td>
+            <td>&nbsp;～&nbsp;</td>
+            <td><input type="text" name="viewSecondTermEnd" value="3/31" class="input input-sm input-bordered bg-base-100"></td>
+        </tr>
+    </table>
+</section>
+
+<%-- ③学期期間の変更 --%>
+<section class="bg-base-200 p-4 rounded-lg mt-6">
+    <form action="${pageContext.request.contextPath}/app/settings/term-period" method="post">
+        <table width="100%">
+            <tr>
+                <td><h2 class="font-bold">学期期間の変更</h2></td>
+                <td align="right">
+                    適用開始日：
+                    <input type="date" name="effectiveDate" class="input input-sm input-bordered bg-base-100">
+                </td>
+            </tr>
+        </table>
+
+        <table class="mt-3">
+            <tr>
+                <td>年度開始日（原則 4/1）</td>
+                <td></td>
+                <td>年度終了日（原則 翌3/31）</td>
+            </tr>
+            <tr>
+                <td><input type="date" name="fiscalYearStart" class="input input-sm input-bordered bg-base-100"></td>
+                <td>&nbsp;～&nbsp;</td>
+                <td><input type="date" name="fiscalYearEnd" class="input input-sm input-bordered bg-base-100"></td>
+            </tr>
+        </table>
+
+        <table class="mt-3">
+            <tr>
+                <td>前期（第1学期）開始日</td>
+                <td></td>
+                <td>前期（第1学期）終了日</td>
+                <td></td>
+                <td>後期（第2学期）開始日</td>
+                <td></td>
+                <td>後期（第2学期）終了日</td>
+            </tr>
+            <tr>
+                <td><input type="date" name="firstTermStart" class="input input-sm input-bordered bg-base-100"></td>
+                <td>&nbsp;～&nbsp;</td>
+                <td><input type="date" name="firstTermEnd" class="input input-sm input-bordered bg-base-100"></td>
+                <td>&nbsp;&nbsp;&nbsp;&nbsp;</td>
+                <td><input type="date" name="secondTermStart" class="input input-sm input-bordered bg-base-100"></td>
+                <td>&nbsp;～&nbsp;</td>
+                <td><input type="date" name="secondTermEnd" class="input input-sm input-bordered bg-base-100"></td>
+            </tr>
+        </table>
+
+        <table width="100%" class="mt-4">
+            <tr>
+                <td align="right">
+                    <button type="submit" class="btn btn-sm btn-primary">保存</button>
+                </td>
+            </tr>
+        </table>
+    </form>
+</section>
+
+<%-- ④校内会場予約 平日開校時間 --%>
+<section class="bg-base-200 p-4 rounded-lg mt-6">
+    <h2 class="font-bold mb-2">校内会場予約 平日開校時間</h2>
+    <form action="${pageContext.request.contextPath}/app/settings/venue-hours" method="post">
+        <table width="100%">
+            <tr>
+                <td></td>
+                <td>開始時刻</td>
+                <td></td>
+                <td>終了時刻</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td>就活選考用部屋の予約可能時間帯</td>
+                <td><input type="time" name="venueOpenStart" class="input input-sm input-bordered bg-base-100"></td>
+                <td>&nbsp;&nbsp;</td>
+                <td><input type="time" name="venueOpenEnd" class="input input-sm input-bordered bg-base-100"></td>
+                <td align="right">
+                    <button type="submit" class="btn btn-sm btn-primary">保存</button>
+                </td>
+            </tr>
+        </table>
+    </form>
+</section>
