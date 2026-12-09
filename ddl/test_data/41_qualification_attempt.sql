@@ -5,6 +5,6 @@ SELECT s.student_id,@fixture_base+1+(s.course_no DIV 2),a.n+1,
        IF(a.n=1,'PASSED','FAILED'),a.n,
        IF(a.n=1,MAKEDATE(GREATEST(s.cohort,2023),252),NULL),
        IF(a.n=1,IF(s.course_no>=2,'LIMITED','UNLIMITED'),NULL),
-       IF(a.n=1 AND s.course_no>=2,DATE_ADD(MAKEDATE(GREATEST(s.cohort,2023),252), INTERVAL 2 YEAR),NULL)
+       IF(a.n=1 AND s.course_no>=2,DATE_ADD(MAKEDATE(GREATEST(s.cohort,2023),252), INTERVAL 3 YEAR),NULL)
 FROM fixture_student AS s JOIN fixture_n AS a ON a.n<2
 WHERE a.n=0 OR MOD(s.seat_no,3)<>0;

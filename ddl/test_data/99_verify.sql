@@ -4,6 +4,20 @@ INSERT INTO fixture_check VALUES
  (SELECT COUNT(*) FROM student s JOIN account a USING(account_id)
   WHERE s.student_id BETWEEN @fixture_base+1 AND @fixture_base+1000
     AND a.school_email=CONCAT('student',s.student_id-@fixture_base,'.demo@student.multi-m.ac.jp') AND a.is_active=1)=1000),
+('全生徒の顔写真・基本情報',
+ (SELECT COUNT(*)=1000 AND COUNT(DISTINCT photo_key)=1000 FROM student
+  WHERE student_id BETWEEN @fixture_base+1 AND @fixture_base+1000
+    AND photo_key=CONCAT('demo/',LPAD(student_id-@fixture_base,4,'0'),'.jpg')
+    AND gender<>'' AND phone<>'' AND postal_code<>'' AND address<>'' AND address_kana<>'' AND contact_email<>'')),
+('資格の結果待ち・合格未取得・会計の受験例',
+ EXISTS (SELECT 1 FROM qualification_attempt WHERE result_code='PENDING') AND EXISTS
+ (SELECT 1 FROM student s WHERE NOT EXISTS (SELECT 1 FROM qualification_attempt a
+    WHERE a.student_id=s.student_id AND a.result_code='PASSED')) AND EXISTS
+ (SELECT 1 FROM qualification_attempt a JOIN qualification q USING(qualification_id) WHERE q.qualification_name='日商簿記検定3級')),
+('デモ生徒と教職員に同一姓名なし',NOT EXISTS (
+ SELECT 1 FROM staff f JOIN student s ON s.family_name=f.family_name AND s.given_name=f.given_name
+ WHERE f.staff_id BETWEEN @fixture_base+1001 AND @fixture_base+1010
+   AND s.student_id BETWEEN @fixture_base+1 AND @fixture_base+1000)),
 ('教師10人・有効な番号付きアカウント',
  (SELECT COUNT(*) FROM staff s JOIN account a USING(account_id)
   WHERE s.staff_id BETWEEN @fixture_base+1001 AND @fixture_base+1010
