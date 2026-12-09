@@ -1,38 +1,31 @@
 <%@ page pageEncoding="UTF-8" %>
-
-<div class="modal" role="dialog" id="subject-attendance-modal">
-  <div class="modal-box max-w-2xl space-y-4">
-    <%-- モーダル見出し --%>
-    <div class="border-b border-base-300 pb-3">
-      <h3 class="text-lg font-bold">[科目名]</h3>
+<div class="space-y-4 border-t border-base-300 pt-4 text-sm">
+  <p>現在の出席ペース　<strong><c:choose><c:when test="${sub.total > 0}"><fmt:formatNumber value="${sub.getPace()}" maxFractionDigits="2" />%</c:when><c:otherwise>算出対象外</c:otherwise></c:choose></strong>
+    <span class="badge" data-tone="${sub.total == 0 ? 'muted' : sub.getPaceLabel() == '基準以上' ? 'positive' : 'negative'}"><c:out value="${sub.getPaceLabel()}" /></span></p>
+  <c:choose>
+    <c:when test="${sub.ready}">
+      <dl class="grid grid-cols-2 gap-4 rounded-xl bg-base-200/60 p-4 lg:grid-cols-3">
+        <div><dt class="text-base-content/70">残り予測</dt><dd class="font-semibold">${sub.remaining} コマ</dd></div>
+        <div><dt class="text-base-content/70">年度末総コマ見込み</dt><dd class="font-semibold">${sub.getEstimatedTotal()} コマ</dd></div>
+        <div><dt class="text-base-content/70">見込み必要認定コマ</dt><dd class="font-semibold">${sub.getRequired()} コマ</dd></div>
+        <div><dt class="text-base-content/70">残り必要認定コマ</dt><dd class="font-semibold">${sub.getStillRequired()} コマ</dd></div>
+        <div><dt class="text-base-content/70">残り必要出席率</dt><dd class="font-semibold"><c:choose><c:when test="${sub.remaining > 0}"><fmt:formatNumber value="${sub.getRequiredRate()}" maxFractionDigits="2" />%</c:when><c:otherwise>算出対象外</c:otherwise></c:choose></dd></div>
+        <div><dt class="text-base-content/70">残り欠席可能コマの目安</dt><dd class="font-semibold">${sub.getAbsenceAllowance()} コマ</dd></div>
+        <div><dt class="text-base-content/70">同じペースでの認定見込み</dt><dd class="font-semibold"><c:choose><c:when test="${sub.total > 0}"><fmt:formatNumber value="${sub.getProjectedCredit()}" maxFractionDigits="2" /> コマ</c:when><c:otherwise>算出対象外</c:otherwise></c:choose></dd></div>
+      </dl>
+    </c:when>
+    <c:otherwise><p class="alert alert-warning">履修・時間割・予測週の設定が揃うと、年度末の予測を表示します。</p></c:otherwise>
+  </c:choose>
+  <c:if test="${not empty sub.segments}">
+    <div class="overflow-x-auto">
+      <table class="table table-sm"><caption class="pb-1 text-left font-semibold">予測の根拠</caption>
+        <thead><tr><th>適用期間</th><th>週の配置</th><th>残り授業週</th><th>予測週の登録</th><th>残り予測</th></tr></thead>
+        <tbody><c:forEach var="seg" items="${sub.segments}">
+          <tr><td>${periods[seg.term]} <span class="whitespace-nowrap">${seg.start} ～ ${seg.end}</span></td><td>${seg.periodsPerWeek} コマ</td>
+            <td>${seg.teachingWeeks} 週</td><td>${seg.registeredWeeks} ／ ${seg.expectedWeeks} 週</td>
+            <td>${seg.registeredWeeks == seg.expectedWeeks ? seg.getRemaining() : '未設定'}</td></tr>
+        </c:forEach></tbody>
+      </table>
     </div>
-
-    <%-- 科目別コマ数サマリー（2x2 グリッド） --%>
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <div class="bg-base-200 rounded-box p-4 space-y-1">
-        <p class="text-xs font-bold opacity-80">実施済み総コマ</p>
-        <p class="text-lg font-bold">0 コマ</p>
-      </div>
-
-      <div class="bg-base-200 rounded-box p-4 space-y-1">
-        <p class="text-xs font-bold opacity-80">認定出席コマ</p>
-        <p class="text-lg font-bold">0 コマ（出席率 0%）</p>
-      </div>
-
-      <div class="bg-base-200 rounded-box p-4 space-y-1">
-        <p class="text-xs font-bold opacity-80">見込み必要認定コマ</p>
-        <p class="text-lg font-bold">0 コマ（残り必要 0 コマ）</p>
-      </div>
-
-      <div class="bg-base-200 rounded-box p-4 space-y-1">
-        <p class="text-xs font-bold opacity-80">残り欠席可能コマ目安</p>
-        <p class="text-lg font-bold">0 コマ</p>
-      </div>
-    </div>
-
-    <%-- モーダル下部アクション（href 形式で閉じる） --%>
-    <div class="modal-action">
-      <a href="#" class="btn">閉じる</a>
-    </div>
-  </div>
+  </c:if>
 </div>
