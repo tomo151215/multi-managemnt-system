@@ -19,7 +19,10 @@
     <aside id="dashboard-sidebar" class="dashboard-sidebar">
 
         <!-- サイドバー開閉 -->
-        <div class="dashboard-sidebar-top">
+        <div class="dashboard-sidebar-top flex items-center justify-between">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="font-semibold truncate text-base-content">Campus One</span>
+            </div>
             <button
                 id="dashboard-menu-toggle"
                 type="button"
@@ -89,10 +92,10 @@
                 </c:choose>
             </ul>
         </nav>
-
-        <!-- 下部アカウント領域：Avatarとログアウトを分離 -->
-        <div class="sidebar-account">
-
+        
+        <!-- 下部アカウント領域 -->
+        <div class="sidebar-account flex items-center gap-3 px-3 py-2.5">
+            <!-- 左：アバター -->
             <div class="sidebar-account-avatar">
                 <div class="avatar shrink-0">
                     <div class="ring-primary ring-offset-base-100 w-8 rounded-full ring-2 ring-offset-2">
@@ -106,6 +109,15 @@
                 </div>
             </div>
 
+            <!-- 中央：2行テキスト（はみ出し防止に min-w-0 と truncate） -->
+            <div class="min-w-0 flex-1 leading-tight">
+                <div class="truncate text-sm font-semibold text-base-content">User</div>
+                <div class="truncate text-xs text-base-content/60">
+                    User1000@student.multi-m.ac.jp
+                </div>
+            </div>
+
+            <!-- 右：ログアウトボタン -->
             <form
                 method="post"
                 action="<c:url value='/app/auth/logout' />"
@@ -121,9 +133,6 @@
                     class="sidebar-account-logout"
                     aria-label="ログアウト"
                     title="ログアウト">
-
-                    <span class="sidebar-account-label">ログアウト</span>
-
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
@@ -139,6 +148,7 @@
                     </svg>
                 </button>
             </form>
+            
         </div>
     </aside>
 
@@ -226,7 +236,7 @@
 
             <span class="navbar-separator" aria-hidden="true"></span>
 
-            <!-- Avatar・ログアウト -->
+            <!-- Avatar・ログアウト・ポップオーバー確認 -->
             <div class="navbar-account">
 
                 <div class="avatar shrink-0">
@@ -239,39 +249,6 @@
                             class="object-cover">
                     </div>
                 </div>
-
-                <form
-                    method="post"
-                    action="<c:url value='/app/auth/logout' />">
-
-                    <input
-                        type="hidden"
-                        name="csrfToken"
-                        value="<c:out value='${sessionScope.csrfToken}' />">
-
-                    <button
-                        type="submit"
-                        class="btn btn-ghost navbar-logout"
-                        aria-label="ログアウト"
-                        title="ログアウト">
-
-                        <span class="hidden sm:inline">ログアウト</span>
-
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="1.8"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            aria-hidden="true">
-                            <path d="M9 4H4v16h5"></path>
-                            <path d="M9 12h12"></path>
-                            <path d="m17 8 4 4-4 4"></path>
-                        </svg>
-                    </button>
-                </form>
             </div>
         </div>
     </header>
