@@ -1,0 +1,164 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- =================================
+     生徒別成績詳細モーダル
+================================= --%>
+
+<input type="checkbox" id="student-modal" class="modal-toggle" />
+
+<div class="modal grades-page-modal" role="dialog">
+
+    <div class="modal-box w-11/12 max-w-5xl">
+
+        <%-- ヘッダー --%>
+        <div class="bg-base-200 rounded-lg p-4 mb-5 flex justify-between items-start">
+
+            <div>
+                <h2 class="text-xl font-bold">山田 太郎</h2>
+
+                <p class="text-sm text-base-content/60 mt-2">
+                    S2026001
+                    <span class="mx-2">|</span>
+                    ITビジネス科
+                    <span class="mx-2">|</span>
+                    ITプログラマコース
+                </p>
+
+                <p class="text-sm font-semibold mt-2">
+                    2026年度 / 年間
+                </p>
+            </div>
+
+            <label for="student-modal" class="btn btn-sm btn-circle btn-ghost">
+                ✕
+            </label>
+
+        </div>
+
+        <%-- 集計カード --%>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
+
+            <div class="bg-primary/10 rounded-lg p-3 text-center">
+                <p class="text-xs font-semibold">履修科目数</p>
+                <p class="text-xl font-bold mt-2">8科目</p>
+            </div>
+
+            <div class="bg-secondary/10 rounded-lg p-3 text-center">
+                <p class="text-xs font-semibold">平均点</p>
+                <p class="text-xl font-bold mt-2">82点</p>
+            </div>
+
+            <div class="bg-accent/10 rounded-lg p-3 text-center">
+                <p class="text-xs font-semibold">偏差値</p>
+                <p class="text-xl font-bold mt-2">58.42</p>
+            </div>
+
+            <div class="bg-info/10 rounded-lg p-3 text-center">
+                <p class="text-xs font-semibold">順位</p>
+                <p class="text-xl font-bold mt-2">3位</p>
+            </div>
+
+            <div class="bg-success/10 rounded-lg p-3 text-center">
+                <p class="text-xs font-semibold">年間評価</p>
+                <p class="text-xl font-bold mt-2">A</p>
+            </div>
+
+        </div>
+
+        <%-- 科目別成績 --%>
+        <div class="bg-base-200 rounded-lg p-4">
+
+            <h3 class="font-bold mb-4">
+                履修科目・成績詳細
+            </h3>
+
+            <div class="w-full overflow-hidden">
+                <table class="table table-zebra table-sm bg-base-100 w-full table-fixed whitespace-normal break-words">
+
+                    <thead>
+                        <tr>
+                            <th>科目名</th>
+                            <th>評価点</th>
+                            <th>平均点</th>
+                            <th>偏差値</th>
+                            <th>評価</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <td>プログラム応用</td>
+                            <td>95点</td>
+                            <td>78点</td>
+                            <td>62.15</td>
+                            <td><span class="badge badge-success">A</span></td>
+                        </tr>
+                        <tr>
+                            <td>データベース</td>
+                            <td>85点</td>
+                            <td>72点</td>
+                            <td>57.32</td>
+                            <td><span class="badge badge-success">A</span></td>
+                        </tr>
+                        <tr>
+                            <td>社会人常識</td>
+                            <td>80点</td>
+                            <td>75点</td>
+                            <td>53.42</td>
+                            <td><span class="badge badge-info">B</span></td>
+                        </tr>
+                        <tr>
+                            <td>JavaScript</td>
+                            <td>90点</td>
+                            <td>76点</td>
+                            <td>60.25</td>
+                            <td><span class="badge badge-success">A</span></td>
+                        </tr>
+                        <tr>
+                            <td>テスト技法</td>
+                            <td>75点</td>
+                            <td>68点</td>
+                            <td>54.18</td>
+                            <td><span class="badge badge-info">B</span></td>
+                        </tr>
+                        <tr>
+                            <td>AI・Python</td>
+                            <td>85点</td>
+                            <td>74点</td>
+                            <td>57.45</td>
+                            <td><span class="badge badge-success">A</span></td>
+                        </tr>
+                        <tr>
+                            <td>フロントエンド開発</td>
+                            <td>90点</td>
+                            <td>80点</td>
+                            <td>58.76</td>
+                            <td><span class="badge badge-success">A</span></td>
+                        </tr>
+                        <tr>
+                            <td>マーケティング</td>
+                            <td>55点</td>
+                            <td>65点</td>
+                            <td>42.38</td>
+                            <td><span class="badge badge-warning">C</span></td>
+                        </tr>
+                    </tbody>
+
+                </table>
+            </div>
+        </div>
+
+        <%-- フッター --%>
+        <div class="modal-action">
+            <label for="student-modal" class="btn btn-outline">
+                閉じる
+            </label>
+        </div>
+
+    </div>
+
+    <%-- 背景クリックで閉じる --%>
+    <label for="student-modal" class="modal-backdrop">
+        閉じる
+    </label>
+
+</div>

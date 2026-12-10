@@ -1,709 +1,259 @@
 <%@ page pageEncoding="UTF-8" %>
 <%--
     【実装場所：成績・評価】
+    成績閲覧画面
 --%>
 
-<div class="tabs tabs-border p-8" role="tablist">
+<div class="bg-base-100 border-base-300 p-8">
 
-    <%-- ==============================
-         成績閲覧タブ
-    ============================== --%>
-    <input
-        type="radio"
-        name="grades_tabs"
-        class="tab"
-        aria-label="成績閲覧"
-        checked="checked"
-    />
+    <%-- 絞り込み条件 --%>
+    <div class="grade-filter-panel bg-base-200 p-4 rounded-lg mb-5">
 
-    <div class="tab-content border-base-300 bg-base-100 p-6">
-
-        <%-- 検索・表示条件 --%>
-        <div class="bg-base-200 p-4 rounded-lg mb-5">
-
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="font-bold">検索・表示条件</h2>
-                <button type="button" class="btn btn-primary btn-sm">
-                    検索する
-                </button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-4">
-
-                <%-- 年度 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">年度</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>年度</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="2026年">2026年</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="2025年">2025年</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 学年 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">学年</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>学年</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="1年">1年</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="2年">2年</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 学科 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">学科</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>学科</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="ITビジネス科">ITビジネス科</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="CGデザイン科">CGデザイン科</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="Webクリエイター科">Webクリエイター科</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- コース --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">コース</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>コース</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="ITプログラマコース">ITプログラマコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="ゲームプログラマコース">ゲームプログラマコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="CGデザイナーコース">CGデザイナーコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="アニメ・イラストコース">アニメ・イラストコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="動画・グラフィックデザインコース">動画・グラフィックデザインコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="アプリエンジニアコース">アプリエンジニアコース</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 学期 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">学期</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>学期</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="前期">前期</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="後期">後期</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="年間">年間</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 科目 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">科目</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>科目</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="プログラム応用">プログラム応用</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="データベース">データベース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="社会人常識">社会人常識</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="JavaScript">JavaScript</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="テスト技法">テスト技法</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="AI・Python">AI・Python</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="フロントエンド開発">フロントエンド開発</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="マーケティング">マーケティング</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 評価区分 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">評価区分</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>評価区分</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="A">A</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="B">B</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="C">C</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="D">D</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 学生名検索 --%>
-                <div class="flex flex-col gap-2">
-                    <label for="student-name" class="font-semibold text-sm">
-                        学生名
-                    </label>
-                    <label class="input input-bordered bg-base-100 w-full flex items-center gap-2">
-                        <svg class="h-[1em] opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
-                            <g stroke-linejoin="round" stroke-linecap="round" stroke-width="2.5" fill="none" stroke="currentColor">
-                                <circle cx="11" cy="11" r="8"></circle>
-                                <path d="m21 21-4.3-4.3"></path>
-                            </g>
-                        </svg>
-                        <input
-                            id="student-name"
-                            name="studentName"
-                            type="search"
-                            placeholder="学生名を入力"
-                            class="grow"
-                        />
-                    </label>
-                </div>
-
-            </div>
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="font-bold">絞り込み条件</h2>
+            <button type="button" class="btn btn-primary btn-sm">
+                検索する
+            </button>
         </div>
 
-        <%-- 成績集計カード --%>
-        <div class="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-4">
 
-            <div class="card bg-base-200 p-4 items-center justify-center">
-                <span class="text-sm font-semibold">履修者数</span>
-                <span class="text-2xl font-bold mt-2">3人</span>
+            <%-- 年度 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">年度</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="2026年">2026年</option>
+                    <option value="2025年">2025年</option>
+                </select>
             </div>
 
-            <div class="card bg-base-200 p-4 items-center justify-center">
-                <span class="text-sm font-semibold">全体平均点</span>
-                <span class="text-2xl font-bold mt-2">75.3点</span>
+            <%-- 学年 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学年</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="all" selected>全学年</option>
+                    <option value="1年">1年</option>
+                    <option value="2年">2年</option>
+                </select>
             </div>
 
-            <div class="card bg-base-200 p-4 items-center justify-center">
-                <span class="text-sm font-semibold">最高点 / 最低点</span>
-                <span class="text-2xl font-bold mt-2">82点 / 68点</span>
+            <%-- 学科 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学科</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="all" selected>全学科</option>
+                    <option value="ITビジネス科">ITビジネス科</option>
+                    <option value="CGデザイン科">CGデザイン科</option>
+                    <option value="Webクリエイター科">Webクリエイター科</option>
+                </select>
             </div>
 
-            <div class="card bg-base-200 p-4 items-center justify-center">
-                <span class="text-sm font-semibold">赤点率</span>
-                <span class="text-2xl font-bold mt-2">0%</span>
+            <%-- コース --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">コース</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="all" selected>全コース</option>
+                    <option value="ITプログラマコース">ITプログラマコース</option>
+                    <option value="ゲームプログラマコース">ゲームプログラマコース</option>
+                    <option value="CGデザイナーコース">CGデザイナーコース</option>
+                </select>
             </div>
 
-        </div>
-
-        <%-- 生徒別成績一覧 --%>
-        <div class="bg-base-200 rounded-lg p-4">
-
-            <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
-                <div>
-                    <h2 class="font-bold">生徒別成績一覧</h2>
-                    <span class="text-xs text-base-content/60">
-                        ※ 検索条件に一致する生徒を表示
-                    </span>
-                </div>
-
-                <%-- 並べ替え --%>
-                <div class="flex items-center gap-2">
-                    <label for="grades-sort" class="text-sm font-semibold whitespace-nowrap">
-                        並べ替え
-                    </label>
-                    <select id="grades-sort" class="select select-bordered select-sm bg-base-100 w-48">
-                        <option value="">並べ替えを選択</option>
-                        <option value="student-id-asc">学籍番号（昇順）</option>
-                        <option value="name-asc">名前（五十音順）</option>
-                        <option value="score-asc">評価点（昇順）</option>
-                        <option value="score-desc">評価点（降順）</option>
-                        <option value="deviation-asc">偏差値（昇順）</option>
-                        <option value="deviation-desc">偏差値（降順）</option>
-                        <option value="rank-asc">順位（昇順）</option>
-                        <option value="rank-desc">順位（降順）</option>
-                    </select>
-                </div>
+            <%-- 学期 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学期</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="年間" selected>年間</option>
+                    <option value="前期">前期</option>
+                    <option value="後期">後期</option>
+                </select>
             </div>
 
-            <div class="w-full overflow-hidden">
-                <table class="table table-zebra table-xs bg-base-100 w-full table-fixed whitespace-normal break-words">
-                    <thead>
-                        <tr>
-                            <th>学籍番号</th>
-                            <th>氏名</th>
-                            <th>学科名</th>
-                            <th>コース名</th>
-                            <th>科目名</th>
-                            <th>評価点</th>
-                            <th>平均点</th>
-                            <th>公開状況</th>
-                            <th>偏差値</th>
-                            <th>順位</th>
-                            <th>年間評価</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        <%-- 山田 太郎 --%>
-                        <tr class="hover:bg-primary/10 cursor-pointer">
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">S2026001</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">山田 太郎</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ITビジネス科</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ITプログラマコース</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">全科目</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">82点</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">78点</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm whitespace-nowrap px-2">公開中</span></label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">58.42</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">3位</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm">A</span></label></td>
-                        </tr>
-
-                        <%-- 佐藤 花子 --%>
-                        <tr class="hover:bg-primary/10 cursor-pointer">
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">S2026002</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">佐藤 花子</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ITビジネス科</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ゲームプログラマコース</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">全科目</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">76点</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">78点</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm whitespace-nowrap px-2">公開中</span></label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">53.21</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">8位</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-info badge-sm">B</span></label></td>
-                        </tr>
-
-                        <%-- 鈴木 一郎 --%>
-                        <tr class="hover:bg-primary/10 cursor-pointer">
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">S2026003</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">鈴木 一郎</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">CGデザイン科</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">CGデザイナーコース</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">全科目</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">68点</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">78点</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm whitespace-nowrap px-2">公開中</span></label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">48.65</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">15位</label></td>
-                            <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-warning badge-sm">C</span></label></td>
-                        </tr>
-
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-
-    <%-- ==============================
-         成績訂正タブ
-    ============================== --%>
-    <input
-        type="radio"
-        name="grades_tabs"
-        class="tab"
-        aria-label="成績訂正"
-    />
-
-    <div class="tab-content border-base-300 bg-base-100 p-6">
-
-        <%-- 絞り込み条件 --%>
-        <div class="bg-base-200 p-4 rounded-lg mb-5">
-
-            <h2 class="font-bold mb-4">絞り込み条件</h2>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-4">
-
-                <%-- 年度 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">年度</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>年度</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="2026年">2026年</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="2025年">2025年</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 学期 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">学期</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>学期</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="前期">前期</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="後期">後期</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 学科 --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">学科</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>学科</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="ITビジネス科">ITビジネス科</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="CGデザイン科">CGデザイン科</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="Webクリエイター科">Webクリエイター科</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- コース --%>
-                <div class="flex flex-col gap-2">
-                    <span class="font-semibold text-sm">コース</span>
-                    <details class="dropdown dropdown-bottom w-full">
-                        <summary class="btn btn-outline bg-base-100 w-full justify-between">
-                            <span data-selected-label>コース</span>
-                            <span>▼</span>
-                        </summary>
-                        <ul class="dropdown-content menu bg-base-100 rounded-box z-10 w-full p-2 shadow-lg border border-base-300">
-                            <li><button type="button" class="dropdown-option" data-value="ITプログラマコース">ITプログラマコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="ゲームプログラマコース">ゲームプログラマコース</button></li>
-                            <li><button type="button" class="dropdown-option" class="dropdown-option" data-value="CGデザイナーコース">CGデザイナーコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="アニメ・イラストコース">アニメ・イラストコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="動画・グラフィックデザインコース">動画・グラフィックデザインコース</button></li>
-                            <li><button type="button" class="dropdown-option" data-value="アプリエンジニアコース">アプリエンジニアコース</button></li>
-                        </ul>
-                    </details>
-                </div>
-
-                <%-- 公開状態 --%>
-                <div class="flex flex-col gap-2">
-                    <label for="publication-status" class="font-semibold text-sm">
-                        公開状態
-                    </label>
-                    <select id="publication-status" class="select select-bordered bg-base-100 w-full">
-                        <option value="">すべて</option>
-                        <option value="published">公開中</option>
-                        <option value="unpublished">非公開</option>
-                    </select>
-                </div>
-
+            <%-- 科目 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">科目</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="all" selected>全科目</option>
+                    <option value="プログラム応用">プログラム応用</option>
+                    <option value="データベース">データベース</option>
+                    <option value="社会人常識">社会人常識</option>
+                </select>
             </div>
 
-            <%-- 訂正操作 --%>
-            <div class="flex flex-wrap items-center justify-between gap-3 mt-5">
+            <%-- 評価区分 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">評価区分</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="none" selected>指定なし</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                </select>
+            </div>
 
-                <label class="label cursor-pointer gap-2">
-                    <input type="checkbox" class="checkbox checkbox-primary" />
-                    <span class="label-text font-semibold">自分の担当授業</span>
+            <%-- 学生名検索 --%>
+            <div class="flex flex-col gap-2">
+                <label for="student-name" class="font-semibold text-sm">
+                    学生名
                 </label>
-
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-primary btn-sm">
-                        一括公開
-                    </button>
-                    <button type="button" class="btn btn-primary btn-sm">
-                        一括取消
-                    </button>
-                    <button type="button" class="btn btn-primary btn-sm">
-                        入力・訂正履歴を確認する
-                    </button>
-                </div>
-
-            </div>
-        </div>
-
-        <%-- 成績訂正一覧 --%>
-        <div class="bg-base-200 rounded-lg p-4">
-
-            <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
-                <div>
-                    <h2 class="font-bold">成績訂正一覧</h2>
-                    <span class="text-xs text-base-content/60">
-                        ※ 評価点・公開状況を個別に変更できます
-                    </span>
-                </div>
-
-                <%-- 並べ替え --%>
-                <div class="flex items-center gap-2">
-                    <label for="correction-sort" class="text-sm font-semibold whitespace-nowrap">
-                        並べ替え
-                    </label>
-                    <select id="correction-sort" class="select select-bordered select-sm bg-base-100 w-48">
-                        <option value="">並べ替えを選択</option>
-                        <option value="student-id-asc">学籍番号（昇順）</option>
-                        <option value="name-asc">名前（五十音順）</option>
-                        <option value="score-asc">評価点（昇順）</option>
-                        <option value="score-desc">評価点（降順）</option>
-                    </select>
-                </div>
+                <label class="input input-bordered bg-base-100 w-full flex items-center gap-2">
+                    <svg class="h-[1em] opacity-50"
+                         xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         aria-hidden="true">
+                        <g stroke-linejoin="round"
+                           stroke-linecap="round"
+                           stroke-width="2.5"
+                           fill="none"
+                           stroke="currentColor">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.3-4.3"></path>
+                        </g>
+                    </svg>
+                    <input
+                        id="student-name"
+                        name="studentName"
+                        type="search"
+                        placeholder="学生名を入力"
+                        class="grow"
+                    />
+                </label>
             </div>
 
-            <div class="w-full overflow-hidden">
-                <table class="table table-zebra table-xs bg-base-100 w-full table-fixed whitespace-normal break-words">
-                    <thead>
-                        <tr>
-                            <th>学年・コース名</th>
-                            <th>学籍番号</th>
-                            <th>氏名</th>
-                            <th>評価点</th>
-                            <th>公開状況</th>
-                            <th>公開日時</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-
-                        <%-- 山田 太郎 --%>
-                        <tr>
-                            <td>
-                                1年<br />
-                                <span class="text-xs text-base-content/60">ITプログラマコース</span>
-                            </td>
-                            <td>S2026001</td>
-                            <td class="font-semibold">山田 太郎</td>
-                            <td>
-                                <input type="number" class="input input-bordered input-sm w-20" value="82" min="0" max="100" />
-                            </td>
-                            <td>
-                                <select class="select select-bordered select-sm w-28 bg-base-100">
-                                    <option value="published" selected>公開中</option>
-                                    <option value="unpublished">非公開</option>
-                                </select>
-                            </td>
-                            <td>2026/12/01 10:30</td>
-                        </tr>
-
-                        <%-- 佐藤 花子 --%>
-                        <tr>
-                            <td>
-                                1年<br />
-                                <span class="text-xs text-base-content/60">ゲームプログラマコース</span>
-                            </td>
-                            <td>S2026002</td>
-                            <td class="font-semibold">佐藤 花子</td>
-                            <td>
-                                <input type="number" class="input input-bordered input-sm w-20" value="76" min="0" max="100" />
-                            </td>
-                            <td>
-                                <select class="select select-bordered select-sm w-28 bg-base-100">
-                                    <option value="published" selected>公開中</option>
-                                    <option value="unpublished">非公開</option>
-                                </select>
-                            </td>
-                            <td>2026/12/01 11:15</td>
-                        </tr>
-
-                        <%-- 鈴木 一郎 --%>
-                        <tr>
-                            <td>
-                                1年<br />
-                                <span class="text-xs text-base-content/60">CGデザイナーコース</span>
-                            </td>
-                            <td>S2026003</td>
-                            <td class="font-semibold">鈴木 一郎</td>
-                            <td>
-                                <input type="number" class="input input-bordered input-sm w-20" value="68" min="0" max="100" />
-                            </td>
-                            <td>
-                                <select class="select select-bordered select-sm w-28 bg-base-100">
-                                    <option value="published" selected>公開中</option>
-                                    <option value="unpublished">非公開</option>
-                                </select>
-                            </td>
-                            <td>2026/12/01 13:20</td>
-                        </tr>
-
-                    </tbody>
-                </table>
-            </div>
         </div>
     </div>
 
-</div>
+    <%-- 成績集計カード --%>
+    <div class="grade-summary-cards grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5 rounded-lg">
 
+        <div class="card bg-base-200 p-4 items-center justify-center">
+            <span class="text-sm font-semibold">履修者数</span>
+            <span class="text-2xl font-bold mt-2">3人</span>
+        </div>
 
-<%-- =================================
-     生徒別成績詳細モーダル
-     タブの外側に配置
-================================= --%>
+        <div class="card bg-base-200 p-4 items-center justify-center">
+            <span class="text-sm font-semibold">全体平均点</span>
+            <span class="text-2xl font-bold mt-2">75.3点</span>
+        </div>
 
-<%-- モーダルを開くためのチェックボックス --%>
-<input type="checkbox" id="student-modal" class="modal-toggle" />
+        <div class="card bg-base-200 p-4 items-center justify-center">
+            <span class="text-sm font-semibold">最高点 / 最低点</span>
+            <span class="text-2xl font-bold mt-2">82点 / 68点</span>
+        </div>
 
-<%-- 生徒別成績詳細モーダル --%>
-<div class="modal" role="dialog">
+        <div class="card bg-base-200 p-4 items-center justify-center">
+            <span class="text-sm font-semibold">赤点率</span>
+            <span class="text-2xl font-bold mt-2">0%</span>
+        </div>
 
-    <div class="modal-box w-11/12 max-w-5xl">
+    </div>
 
-        <%-- ヘッダー --%>
-        <div class="bg-base-200 rounded-lg p-4 mb-5 flex justify-between items-start">
+    <%-- 生徒別成績一覧 --%>
+    <div class="grade-list-panel bg-base-200 rounded-lg p-4">
 
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
             <div>
-                <h2 class="text-xl font-bold">
-                    山田 太郎
-                </h2>
-
-                <p class="text-sm text-base-content/60 mt-2">
-                    S2026001
-                    <span class="mx-2">|</span>
-                    ITビジネス科
-                    <span class="mx-2">|</span>
-                    ITプログラマコース
-                </p>
-
-                <p class="text-sm font-semibold mt-2">
-                    2026年度 / 年間
-                </p>
+                <h2 class="font-bold">生徒別成績一覧</h2>
+                <span class="text-xs text-base-content/60">
+                    ※ 検索条件に一致する生徒を表示
+                </span>
             </div>
 
-            <label for="student-modal" class="btn btn-sm btn-circle btn-ghost">
-                ✕
-            </label>
-
-        </div>
-
-        <%-- 集計カード --%>
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
-
-            <div class="bg-primary/10 rounded-lg p-3 text-center">
-                <p class="text-xs font-semibold">履修科目数</p>
-                <p class="text-xl font-bold mt-2">8科目</p>
-            </div>
-
-            <div class="bg-secondary/10 rounded-lg p-3 text-center">
-                <p class="text-xs font-semibold">平均点</p>
-                <p class="text-xl font-bold mt-2">82点</p>
-            </div>
-
-            <div class="bg-accent/10 rounded-lg p-3 text-center">
-                <p class="text-xs font-semibold">偏差値</p>
-                <p class="text-xl font-bold mt-2">58.42</p>
-            </div>
-
-            <div class="bg-info/10 rounded-lg p-3 text-center">
-                <p class="text-xs font-semibold">順位</p>
-                <p class="text-xl font-bold mt-2">3位</p>
-            </div>
-
-            <div class="bg-success/10 rounded-lg p-3 text-center">
-                <p class="text-xs font-semibold">年間評価</p>
-                <p class="text-xl font-bold mt-2">A</p>
-            </div>
-
-        </div>
-
-        <%-- 科目別成績 --%>
-        <div class="bg-base-200 rounded-lg p-4">
-
-            <h3 class="font-bold mb-4">
-                履修科目・成績詳細
-            </h3>
-
-            <div class="w-full overflow-hidden">
-                <table class="table table-zebra table-sm bg-base-100 w-full table-fixed whitespace-normal break-words">
-
-                    <thead>
-                        <tr>
-                            <th>科目名</th>
-                            <th>評価点</th>
-                            <th>平均点</th>
-                            <th>偏差値</th>
-                            <th>評価</th>
-                        </tr>
-                    </thead>
-
-                    <tbody>
-                        <tr>
-                            <td>プログラム応用</td>
-                            <td>95点</td>
-                            <td>78点</td>
-                            <td>62.15</td>
-                            <td><span class="badge badge-success">A</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>データベース</td>
-                            <td>85点</td>
-                            <td>72点</td>
-                            <td>57.32</td>
-                            <td><span class="badge badge-success">A</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>社会人常識</td>
-                            <td>80点</td>
-                            <td>75点</td>
-                            <td>53.42</td>
-                            <td><span class="badge badge-info">B</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>JavaScript</td>
-                            <td>90点</td>
-                            <td>76点</td>
-                            <td>60.25</td>
-                            <td><span class="badge badge-success">A</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>テスト技法</td>
-                            <td>75点</td>
-                            <td>68点</td>
-                            <td>54.18</td>
-                            <td><span class="badge badge-info">B</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>AI・Python</td>
-                            <td>85点</td>
-                            <td>74点</td>
-                            <td>57.45</td>
-                            <td><span class="badge badge-success">A</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>フロントエンド開発</td>
-                            <td>90点</td>
-                            <td>80点</td>
-                            <td>58.76</td>
-                            <td><span class="badge badge-success">A</span></td>
-                        </tr>
-
-                        <tr>
-                            <td>マーケティング</td>
-                            <td>55点</td>
-                            <td>65点</td>
-                            <td>42.38</td>
-                            <td><span class="badge badge-warning">C</span></td>
-                        </tr>
-                    </tbody>
-
-                </table>
+            <%-- 並べ替え --%>
+            <div class="flex items-center gap-2">
+                <label for="grades-sort" class="text-sm font-semibold whitespace-nowrap">
+                    並べ替え
+                </label>
+                <select id="grades-sort"
+                        class="select select-bordered select-sm bg-base-100 w-48">
+                    <option value="" selected>並べ替えを選択</option>
+                    <option value="student-id-asc">学籍番号（昇順）</option>
+                    <option value="name-asc">名前（五十音順）</option>
+                    <option value="score-desc">評価点（降順）</option>
+                    <option value="deviation-desc">偏差値（降順）</option>
+                    <option value="rank-desc">順位（昇順）</option>
+                </select>
             </div>
         </div>
 
-        <%-- フッター --%>
-        <div class="modal-action">
-            <label for="student-modal" class="btn btn-outline">
-                閉じる
-            </label>
+        <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>学籍番号</th>
+                        <th>氏名</th>
+                        <th>学科名</th>
+                        <th>コース名</th>
+                        <th>科目名</th>
+                        <th>評価点</th>
+                        <th>平均点</th>
+                        <th>公開状況</th>
+                        <th>偏差値</th>
+                        <th>順位</th>
+                        <th>年間評価</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <%-- 山田 太郎 --%>
+                    <tr class="hover:bg-primary/10 cursor-pointer">
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">S2026001</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">山田 太郎</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ITビジネス科</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ITプログラマコース</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">全科目</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">82点</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">78点</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm whitespace-nowrap px-2">公開中</span></label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">58.42</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">3位</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm">A</span></label></td>
+                    </tr>
+
+                    <%-- 佐藤 花子 --%>
+                    <tr class="hover:bg-primary/10 cursor-pointer">
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">S2026002</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">佐藤 花子</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ITビジネス科</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">ゲームプログラマコース</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">全科目</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">76点</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">78点</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm whitespace-nowrap px-2">公開中</span></label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">53.21</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">8位</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-info badge-sm">B</span></label></td>
+                    </tr>
+
+                    <%-- 鈴木 一郎 --%>
+                    <tr class="hover:bg-primary/10 cursor-pointer">
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">S2026003</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">鈴木 一郎</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">CGデザイン科</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">CGデザイナーコース</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">全科目</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">68点</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">78点</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-success badge-sm whitespace-nowrap px-2">公開中</span></label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">48.65</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer">15位</label></td>
+                        <td class="p-0"><label for="student-modal" class="block px-2 py-3 cursor-pointer"><span class="badge badge-warning badge-sm">C</span></label></td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <%-- ページング --%>
+        <div class="flex justify-center mt-4">
+            <div class="join">
+                <button type="button" class="join-item btn btn-sm" aria-label="前のページ">«</button>
+                <button type="button" class="join-item btn btn-sm btn-active" aria-current="page">１</button>
+                <button type="button" class="join-item btn btn-sm" aria-label="次のページ">»</button>
+            </div>
         </div>
 
     </div>
-
-    <%-- 背景クリックで閉じる --%>
-    <label for="student-modal" class="modal-backdrop">
-        閉じる
-    </label>
-
 </div>

@@ -1,0 +1,273 @@
+<%@ page pageEncoding="UTF-8" %>
+<%--
+    【実装場所：成績・評価】
+    成績訂正画面
+--%>
+
+<div class="bg-base-100 border-base-300 p-8">
+
+    <%-- 絞り込み条件 --%>
+    <div class="grade-correction-filter-panel bg-base-200 p-4 rounded-lg mb-5">
+
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="font-bold">絞り込み条件</h2>
+            <button type="button" class="btn btn-primary btn-sm">
+                検索する
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-6 gap-y-4">
+
+            <%-- 年度 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">年度</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="2026年" selected>2026年</option>
+                    <option value="2025年">2025年</option>
+                </select>
+            </div>
+
+            <%-- 学年 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学年</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="all" selected>全学年</option>
+                    <option value="1年">1年</option>
+                    <option value="2年">2年</option>
+                </select>
+            </div>
+
+            <%-- 学科 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学科</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="all" selected>全学科</option>
+                    <option value="ITビジネス科">ITビジネス科</option>
+                    <option value="CGデザイン科">CGデザイン科</option>
+                    <option value="Webクリエイター科">Webクリエイター科</option>
+                </select>
+            </div>
+
+            <%-- コース --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">コース</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="all" selected>全コース</option>
+                    <option value="ITプログラマコース">ITプログラマコース</option>
+                    <option value="ゲームプログラマコース">ゲームプログラマコース</option>
+                    <option value="CGデザイナーコース">CGデザイナーコース</option>
+                </select>
+            </div>
+
+            <%-- 学期 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">学期</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="年間" selected>年間</option>
+                    <option value="前期">前期</option>
+                    <option value="後期">後期</option>
+                </select>
+            </div>
+
+            <%-- 科目 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm">科目</span>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="プログラム応用" selected>プログラム応用</option>
+                    <option value="データベース">データベース</option>
+                    <option value="社会人常識">社会人常識</option>
+                </select>
+            </div>
+
+            <%-- 公開状態 --%>
+            <div class="flex flex-col gap-2">
+                <label class="font-semibold text-sm">公開状態</label>
+                <select class="select select-bordered bg-base-100 w-full">
+                    <option value="" selected>すべて</option>
+                    <option value="published">公開中</option>
+                    <option value="unpublished">非公開</option>
+                </select>
+            </div>
+
+            <%-- 自分の担当授業 --%>
+            <div class="flex flex-col gap-2">
+                <span class="font-semibold text-sm invisible" aria-hidden="true">
+                    担当授業
+                </span>
+                <label class="flex h-12 -translate-y-2 items-center justify-start gap-2 cursor-pointer">
+                    <input type="checkbox" class="checkbox checkbox-primary" />
+                    <span class="label-text font-semibold">自分の担当授業</span>
+                </label>
+            </div>
+
+        </div>
+    </div>
+
+    <%-- 成績訂正一覧 --%>
+    <div class="grade-correction-list-panel bg-base-200 rounded-lg p-4">
+
+        <div class="flex flex-wrap justify-between items-start gap-3 mb-3">
+
+            <div>
+                <h2 class="font-bold">成績訂正一覧</h2>
+                <span class="text-xs text-base-content/60">
+                    ※ 評価点・公開状況を個別に変更できます
+                </span>
+            </div>
+
+            <div class="flex flex-col items-end gap-3">
+
+                <%-- 並べ替え --%>
+                <div class="flex items-center gap-2">
+                    <label for="correction-sort" class="text-sm font-semibold whitespace-nowrap">
+                        並べ替え
+                    </label>
+                    <select id="correction-sort"
+                            class="select select-bordered select-sm bg-base-100 w-48">
+                        <option value="" selected>並べ替えを選択</option>
+                        <option value="student-id-asc">学籍番号（昇順）</option>
+                        <option value="name-asc">名前（五十音順）</option>
+                        <option value="score-desc">評価点（降順）</option>
+                    </select>
+                </div>
+
+                <%-- 訂正操作 --%>
+                <div class="flex flex-wrap justify-end gap-2">
+                    <button type="button" class="btn btn-primary btn-sm">
+                        一括公開
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm">
+                        一括非公開
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm">
+                        保存
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+            <table class="table">
+
+                <thead>
+                    <tr>
+                        <th>学年・コース名</th>
+                        <th>学籍番号</th>
+                        <th>氏名</th>
+                        <th>評価点</th>
+                        <th>公開状況</th>
+                        <th>公開日時</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    <%-- 山田 太郎 --%>
+                    <tr>
+                        <td>
+                            1年<br />
+                            <span class="text-xs text-base-content/60">
+                                ITプログラマコース
+                            </span>
+                        </td>
+                        <td>S2026001</td>
+                        <td class="font-semibold">山田 太郎</td>
+                        <td>
+                            <input type="number"
+                                   class="input input-bordered input-sm w-20"
+                                   value="82"
+                                   min="0"
+                                   max="100" />
+                        </td>
+                        <td>
+                            <label class="swap swap-flip cursor-pointer">
+                                <input type="checkbox" checked aria-label="公開状態を切り替える" />
+                                <span class="swap-on badge badge-success badge-sm whitespace-nowrap px-3 py-3">
+                                    公開中
+                                </span>
+                                <span class="swap-off badge badge-error bg-error/15 text-error border border-error/30 badge-sm whitespace-nowrap px-3 py-3">
+                                    非公開中
+                                </span>
+                            </label>
+                        </td>
+                        <td>2026/12/01 10:30</td>
+                    </tr>
+
+                    <%-- 佐藤 花子 --%>
+                    <tr>
+                        <td>
+                            1年<br />
+                            <span class="text-xs text-base-content/60">
+                                ゲームプログラマコース
+                            </span>
+                        </td>
+                        <td>S2026002</td>
+                        <td class="font-semibold">佐藤 花子</td>
+                        <td>
+                            <input type="number"
+                                   class="input input-bordered input-sm w-20"
+                                   value="76"
+                                   min="0"
+                                   max="100" />
+                        </td>
+                        <td>
+                            <label class="swap swap-flip cursor-pointer">
+                                <input type="checkbox" checked aria-label="公開状態を切り替える" />
+                                <span class="swap-on badge badge-success badge-sm whitespace-nowrap px-3 py-3">
+                                    公開中
+                                </span>
+                                <span class="swap-off badge badge-error bg-error/15 text-error border border-error/30 badge-sm whitespace-nowrap px-3 py-3">
+                                    非公開中
+                                </span>
+                            </label>
+                        </td>
+                        <td>2026/12/01 11:15</td>
+                    </tr>
+
+                    <%-- 鈴木 一郎 --%>
+                    <tr>
+                        <td>
+                            1年<br />
+                            <span class="text-xs text-base-content/60">
+                                CGデザイナーコース
+                            </span>
+                        </td>
+                        <td>S2026003</td>
+                        <td class="font-semibold">鈴木 一郎</td>
+                        <td>
+                            <input type="number"
+                                   class="input input-bordered input-sm w-20"
+                                   value="68"
+                                   min="0"
+                                   max="100" />
+                        </td>
+                        <td>
+                            <label class="swap swap-flip cursor-pointer">
+                                <input type="checkbox" checked aria-label="公開状態を切り替える" />
+                                <span class="swap-on badge badge-success badge-sm whitespace-nowrap px-3 py-3">
+                                    公開中
+                                </span>
+                                <span class="swap-off badge badge-error bg-error/15 text-error border border-error/30 badge-sm whitespace-nowrap px-3 py-3">
+                                    非公開中
+                                </span>
+                            </label>
+                        </td>
+                        <td>2026/12/01 13:20</td>
+                    </tr>
+
+                </tbody>
+            </table>
+        </div>
+
+        <%-- ページング --%>
+        <div class="flex justify-center mt-4">
+            <div class="join">
+                <button type="button" class="join-item btn btn-sm" aria-label="前のページ">«</button>
+                <button type="button" class="join-item btn btn-sm btn-active" aria-current="page">１</button>
+                <button type="button" class="join-item btn btn-sm" aria-label="次のページ">»</button>
+            </div>
+        </div>
+
+    </div>
+</div>
