@@ -1,4 +1,5 @@
--- 履歴書写真（resume_photo）
-INSERT INTO resume_photo (photo_id, student_id, storage_key, media_type, byte_size)
-SELECT student_id,student_id,CONCAT('test/resume/',student_id,'.png'),'image/png',2048
-FROM fixture_student WHERE MOD(seat_no,4)=0;
+-- 帳票用に所有者と同じ同梱JPEGを参照する。byte_size は実ファイルのサイズ。
+INSERT INTO resume_photo (photo_id, student_id, storage_key, media_type, byte_size) VALUES
+(@fixture_base+1,@fixture_base+1,'demo/0001.jpg','image/jpeg',6612),
+(@fixture_base+5,@fixture_base+5,'demo/0005.jpg','image/jpeg',6886),
+(@fixture_base+21,@fixture_base+21,'demo/0021.jpg','image/jpeg',7359);

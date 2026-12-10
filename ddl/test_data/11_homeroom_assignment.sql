@@ -6,3 +6,6 @@ FROM fixture_curriculum;
 INSERT INTO homeroom_assignment (class_id, starts_on, staff_id)
 SELECT class_id,starts_on,staff_id FROM fixture_rows;
 DROP TEMPORARY TABLE fixture_rows;
+
+INSERT INTO homeroom_assignment (class_id,starts_on,staff_id)
+VALUES (@fixture_base+25,'2026-10-01',@fixture_base+1009);

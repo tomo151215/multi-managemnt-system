@@ -18,7 +18,17 @@ JOIN school_day d ON d.day_date BETWEEN t.starts_on AND t.ends_on AND d.day_kind
 JOIN weekly_placement p ON p.template_id=tc.term_curriculum_id
   AND p.weekday_no=IF(k.n=0,1,WEEKDAY(d.day_date)+1) AND p.period_id=IF(k.n=2,@fixture_base+3,@fixture_base+2)
 JOIN weekly_placement dest ON dest.template_id=p.template_id AND dest.weekday_no=p.weekday_no AND dest.period_id=@fixture_base+3
+WHERE NOT (k.n=0 AND tc.term_curriculum_id=@fixture_base+49) -- この金曜4限は配置済み。
 ) SELECT * FROM source_rows;
 INSERT INTO day_change (change_id, day_date, term_curriculum_id, period_id, action_code, original_placement_id, content_placement_id, display_kind, event_id)
 SELECT * FROM fixture_rows;
 DROP TEMPORARY TABLE fixture_rows;
+
+-- 1年A組。土曜は1限だけ追加。月曜3限は二つの選択授業のうち後期応用演習だけを取り消す。
+INSERT INTO day_change (day_date,term_curriculum_id,period_id,action_code,original_placement_id,content_placement_id,display_kind)
+SELECT '2026-12-12',p.term_curriculum_id,p.period_id,'ADD',NULL,p.placement_id,'NORMAL'
+FROM weekly_placement p WHERE p.template_id=@fixture_base+50 AND p.weekday_no=1 AND p.period_id=@fixture_base+2
+UNION ALL
+SELECT '2026-12-14',p.term_curriculum_id,p.period_id,'CANCEL',p.placement_id,NULL,NULL
+FROM weekly_placement p JOIN subject_offering o USING(offering_id)
+WHERE p.template_id=@fixture_base+50 AND p.weekday_no=1 AND o.subject_id=@fixture_base+6;
