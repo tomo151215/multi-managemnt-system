@@ -4,6 +4,9 @@
 <c:url
     var="profileImageUrl"
     value="${sessionScope.loginUser.profileImagePath}" />
+<c:url
+    var="logoutUrl"
+    value="/app/auth/logout" />
 
 <%--
     共通レイアウト。
@@ -96,8 +99,11 @@
         <!-- 下部アカウント領域 -->
         <div class="sidebar-account flex items-center gap-3 px-3 py-2.5">
             <!-- 左：アバター -->
-            <div class="sidebar-account-avatar">
-                <div class="avatar shrink-0">
+            <details class="sidebar-account-avatar dropdown dropdown-top dropdown-start">
+                <summary
+                    class="avatar shrink-0 account-menu-trigger"
+                    aria-label="アカウントメニューを開く"
+                    title="アカウントメニュー">
                     <div class="ring-primary ring-offset-base-100 w-8 rounded-full ring-2 ring-offset-2">
                         <img
                             src="<c:out value='${profileImageUrl}' />"
@@ -106,8 +112,29 @@
                             height="32"
                             class="object-cover">
                     </div>
-                </div>
-            </div>
+                </summary>
+                <form
+                    id="sidebar-account-menu-logout"
+                    method="post"
+                    action="<c:out value='${logoutUrl}' />">
+                    <input
+                        type="hidden"
+                        name="csrfToken"
+                        value="<c:out value='${sessionScope.csrfToken}' />">
+                </form>
+                <ul class="dropdown-content menu menu-sm bg-base-100 rounded-box z-30 w-48 p-2 shadow-lg border border-base-300">
+                    <li class="menu-title">
+                        <span class="truncate">
+                            <c:out value="${sessionScope.loginUser.displayName}" />
+                        </span>
+                    </li>
+                    <li>
+                        <button type="submit" form="sidebar-account-menu-logout">
+                            ログアウト
+                        </button>
+                    </li>
+                </ul>
+            </details>
 
             <!-- 中央：2行テキスト（はみ出し防止に min-w-0 と truncate） -->
             <div class="min-w-0 flex-1 leading-tight">
@@ -120,7 +147,7 @@
             <!-- 右：ログアウトボタン -->
             <form
                 method="post"
-                action="<c:url value='/app/auth/logout' />"
+                action="<c:out value='${logoutUrl}' />"
                 class="sidebar-account-form">
 
                 <input
@@ -239,16 +266,42 @@
             <!-- Avatar・ログアウト・ポップオーバー確認 -->
             <div class="navbar-account">
 
-                <div class="avatar shrink-0">
-                    <div class="ring-primary ring-offset-base-100 w-8 rounded-full ring-2 ring-offset-2">
-                        <img
-                            src="<c:out value='${profileImageUrl}' />"
-                            alt="プロフィール画像"
-                            width="32"
-                            height="32"
-                            class="object-cover">
-                    </div>
-                </div>
+                <details class="dropdown dropdown-end">
+                    <summary
+                        class="avatar shrink-0 account-menu-trigger"
+                        aria-label="アカウントメニューを開く"
+                        title="アカウントメニュー">
+                        <div class="ring-primary ring-offset-base-100 w-8 rounded-full ring-2 ring-offset-2">
+                            <img
+                                src="<c:out value='${profileImageUrl}' />"
+                                alt="プロフィール画像"
+                                width="32"
+                                height="32"
+                                class="object-cover">
+                        </div>
+                    </summary>
+                    <form
+                        id="navbar-account-menu-logout"
+                        method="post"
+                        action="<c:out value='${logoutUrl}' />">
+                        <input
+                            type="hidden"
+                            name="csrfToken"
+                            value="<c:out value='${sessionScope.csrfToken}' />">
+                    </form>
+                    <ul class="dropdown-content menu menu-sm bg-base-100 rounded-box z-30 w-48 p-2 shadow-lg border border-base-300">
+                        <li class="menu-title">
+                            <span class="truncate">
+                                <c:out value="${sessionScope.loginUser.displayName}" />
+                            </span>
+                        </li>
+                        <li>
+                            <button type="submit" form="navbar-account-menu-logout">
+                                ログアウト
+                            </button>
+                        </li>
+                    </ul>
+                </details>
             </div>
         </div>
     </header>

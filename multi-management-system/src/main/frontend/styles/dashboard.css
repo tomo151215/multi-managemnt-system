@@ -113,7 +113,7 @@ html[data-theme="dark"] .dashboard-shell {
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
+    overflow: visible;
 
     color: var(--sidebar-text);
     background-color: var(--sidebar-bg);
@@ -265,20 +265,20 @@ html[data-theme="dark"] .dashboard-shell {
    アカウント操作の共通デザイン（Navbar / Sidebar）
    ======================================== */
 
-.dashboard-shell .navbar-account > .avatar,
+.dashboard-shell .navbar-account .avatar,
 .dashboard-shell .sidebar-account-avatar > .avatar {
     display: inline-flex;
     flex: 0 0 var(--account-avatar-size);
 }
 
-.dashboard-shell .navbar-account > .avatar > div,
+.dashboard-shell .navbar-account .avatar > div,
 .dashboard-shell .sidebar-account-avatar > .avatar > div {
     width: var(--account-avatar-size);
     height: var(--account-avatar-size);
     border-radius: 50%;
 }
 
-.dashboard-shell .navbar-account > .avatar > div {
+.dashboard-shell .navbar-account .avatar > div {
     --tw-ring-offset-color: var(--navbar-bg);
 }
 
@@ -286,7 +286,7 @@ html[data-theme="dark"] .dashboard-shell {
     --tw-ring-offset-color: var(--sidebar-bg);
 }
 
-.dashboard-shell .navbar-account > .avatar img,
+.dashboard-shell .navbar-account .avatar img,
 .dashboard-shell .sidebar-account-avatar > .avatar img {
     display: block;
     width: 100%;
@@ -294,7 +294,20 @@ html[data-theme="dark"] .dashboard-shell {
     object-fit: cover;
 }
 
-.dashboard-shell .navbar-account form,
+.dashboard-shell .account-menu-trigger {
+    cursor: pointer;
+    list-style: none;
+}
+
+.dashboard-shell .account-menu-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-shell .account-menu-trigger:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 4px;
+}
+
 .dashboard-shell .sidebar-account-form {
     display: flex;
     align-items: center;
@@ -410,7 +423,10 @@ html[data-theme="dark"] .dashboard-shell {
 
 .sidebar-account {
     display: grid;
-    grid-template-columns: var(--account-avatar-size) minmax(0, 1fr);
+    grid-template-columns:
+        var(--account-avatar-size)
+        minmax(0, 1fr)
+        var(--account-button-height);
     align-items: center;
     column-gap: var(--account-gap);
     flex-shrink: 0;
@@ -464,7 +480,7 @@ html[data-theme="dark"] .dashboard-shell {
 
 /* サイドバー折りたたみ時 */
 .dashboard-shell.is-collapsed .sidebar-account {
-    grid-template-columns: 0 minmax(0, 1fr);
+    grid-template-columns: 0 minmax(0, 1fr) var(--account-button-height);
     column-gap: 0;
     padding-inline: 6px;
 }
