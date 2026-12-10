@@ -3,6 +3,42 @@
 
     const shell = document.getElementById("dashboard-shell");
     const button = document.getElementById("dashboard-menu-toggle");
+    const currentDate = document.getElementById("dashboard-current-date");
+    const currentTime = document.getElementById("dashboard-current-time");
+
+    if (currentDate !== null && currentTime !== null) {
+        const dateFormatter = new Intl.DateTimeFormat("ja-JP", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+            weekday: "short"
+        });
+        const timeFormatter = new Intl.DateTimeFormat("ja-JP", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hourCycle: "h23"
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const pad = function (value) {
+                return String(value).padStart(2, "0");
+            };
+
+            currentDate.dateTime = [
+                now.getFullYear(),
+                pad(now.getMonth() + 1),
+                pad(now.getDate())
+            ].join("-");
+            currentDate.textContent = dateFormatter.format(now);
+
+            currentTime.dateTime = pad(now.getHours()) + ":" + pad(now.getMinutes());
+            currentTime.textContent = timeFormatter.format(now);
+        }
+
+        updateClock();
+        window.setInterval(updateClock, 15000);
+    }
 
     if (shell === null || button === null) {
         return;

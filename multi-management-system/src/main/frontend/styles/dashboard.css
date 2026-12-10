@@ -175,13 +175,26 @@ html[data-theme="dark"] .dashboard-shell {
     flex-direction: column;
     gap: 4px;
 
+    width: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
+.dashboard-shell.is-collapsed .dashboard-menu {
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-shell.is-collapsed .dashboard-menu ul {
+    margin-block: auto;
+    margin-inline: 0;
+}
+
 .dashboard-menu li > a,
-.dashboard-menu li > button {
+.dashboard-menu li > button,
+.dashboard-menu .dashboard-menu-group-row > a,
+.dashboard-sidebar .sidebar-logout-button {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -212,22 +225,139 @@ html[data-theme="dark"] .dashboard-shell {
         box-shadow 160ms ease;
 }
 
+.dashboard-menu .dashboard-menu-group-row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.dashboard-menu .dashboard-menu-group-row > a {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding-right: 50px;
+}
+
+.dashboard-menu .dashboard-submenu {
+    position: relative;
+    overflow: visible;
+    border-radius: 0;
+}
+
+.dashboard-menu .dashboard-submenu-toggle.collapse-title {
+    position: absolute;
+    z-index: 1;
+    top: -44px;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: inherit;
+    background-color: transparent;
+    box-shadow: none;
+    font: inherit;
+    cursor: pointer;
+    list-style: none;
+}
+
+.dashboard-menu .dashboard-submenu-toggle.collapse-title::after {
+    right: 14px;
+}
+
+.dashboard-menu .dashboard-submenu-toggle.collapse-title::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-menu .dashboard-submenu > summary {
+    list-style: none;
+}
+
+.dashboard-menu .dashboard-submenu-toggle:hover {
+    color: inherit;
+    background-color: transparent;
+}
+
+.dashboard-menu .dashboard-submenu-content.collapse-content {
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.dashboard-menu .dashboard-submenu-list {
+    width: calc(100% - 18px);
+    gap: 2px;
+    margin: 4px 0 8px 18px;
+    padding: 2px 0 2px 12px;
+    border-left: 1px solid var(--layout-border);
+}
+
+.dashboard-menu .dashboard-submenu-list > li > span {
+    display: block;
+    min-height: 32px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--sidebar-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.dashboard-shell.is-collapsed .dashboard-menu .dashboard-submenu {
+    display: none;
+}
+
+.dashboard-shell.is-collapsed .dashboard-menu .dashboard-menu-group-row > a {
+    padding-right: 14px;
+}
+
 .dashboard-menu li > a:hover,
-.dashboard-menu li > button:not(:disabled):hover {
+.dashboard-menu li > button:not(:disabled):hover,
+.dashboard-menu .dashboard-menu-group-row > a:hover,
+.dashboard-sidebar .sidebar-logout-button:hover {
     background-color: var(--menu-hover-bg);
     color: var(--menu-hover-color);
 }
 
-.dashboard-menu li > a[aria-current="page"] {
+.dashboard-menu li > a[aria-current="page"],
+.dashboard-menu .dashboard-menu-group-row > a[aria-current="page"] {
     color: var(--menu-active-color);
     background-color: var(--menu-active-bg);
     font-weight: 700;
     box-shadow: inset 3px 0 0 var(--menu-active-indicator);
 }
 
-.dashboard-menu li > a[aria-current="page"]:hover {
+.dashboard-menu li > a[aria-current="page"]:hover,
+.dashboard-menu .dashboard-menu-group-row > a[aria-current="page"]:hover {
     background-color: var(--menu-active-hover-bg);
     color: var(--menu-active-color);
+}
+
+.sidebar-logout-form {
+    flex: 0 0 auto;
+    margin: auto 4px 12px;
+}
+
+.dashboard-sidebar .sidebar-logout-button {
+    color: var(--logout-color);
+}
+
+.dashboard-sidebar .sidebar-logout-button:hover,
+.dashboard-sidebar .sidebar-logout-button:active {
+    color: var(--logout-hover-color);
+}
+
+.dashboard-sidebar .sidebar-logout-button svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
 }
 
 .dashboard-menu svg {
@@ -262,32 +392,30 @@ html[data-theme="dark"] .dashboard-shell {
 
 
 /* ========================================
-   アカウント操作の共通デザイン（Navbar / Sidebar）
+   Navbarアカウント操作
    ======================================== */
 
-.dashboard-shell .navbar-account .avatar,
-.dashboard-shell .sidebar-account-avatar > .avatar {
+.dashboard-shell .navbar-account .avatar {
     display: inline-flex;
     flex: 0 0 var(--account-avatar-size);
 }
 
-.dashboard-shell .navbar-account .avatar > div,
-.dashboard-shell .sidebar-account-avatar > .avatar > div {
+.dashboard-shell .navbar-account .avatar > div {
     width: var(--account-avatar-size);
     height: var(--account-avatar-size);
     border-radius: 50%;
+}
+
+.dashboard-shell .navbar-account .navbar-account-profile-avatar > div {
+    width: 48px;
+    height: 48px;
 }
 
 .dashboard-shell .navbar-account .avatar > div {
     --tw-ring-offset-color: var(--navbar-bg);
 }
 
-.dashboard-shell .sidebar-account-avatar .avatar > div {
-    --tw-ring-offset-color: var(--sidebar-bg);
-}
-
-.dashboard-shell .navbar-account .avatar img,
-.dashboard-shell .sidebar-account-avatar > .avatar img {
+.dashboard-shell .navbar-account .avatar img {
     display: block;
     width: 100%;
     height: 100%;
@@ -308,18 +436,7 @@ html[data-theme="dark"] .dashboard-shell {
     outline-offset: 4px;
 }
 
-.dashboard-shell .sidebar-account-form {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-}
-
-.dashboard-shell .navbar-logout,
-.dashboard-shell .sidebar-account-logout {
+.dashboard-shell .navbar-logout {
     position: relative;
     inset: auto;
 
@@ -368,16 +485,14 @@ html[data-theme="dark"] .dashboard-shell {
         gap var(--sidebar-duration) var(--sidebar-easing);
 }
 
-.dashboard-shell .navbar-logout:hover,
-.dashboard-shell .sidebar-account-logout:hover {
+.dashboard-shell .navbar-logout:hover {
     color: var(--logout-hover-color);
     background: var(--logout-hover-bg);
     border-color: var(--logout-hover-border);
     box-shadow: var(--logout-hover-shadow);
 }
 
-.dashboard-shell .navbar-logout:active,
-.dashboard-shell .sidebar-account-logout:active {
+.dashboard-shell .navbar-logout:active {
     color: var(--logout-hover-color);
     background: var(--logout-pressed-bg);
     border-color: var(--logout-hover-border);
@@ -388,8 +503,7 @@ html[data-theme="dark"] .dashboard-shell {
     scale: none;
 }
 
-.dashboard-shell .navbar-logout svg,
-.dashboard-shell .sidebar-account-logout svg {
+.dashboard-shell .navbar-logout svg {
     position: static;
     order: -1;
 
@@ -405,102 +519,14 @@ html[data-theme="dark"] .dashboard-shell {
 }
 
 @media (hover: hover) {
-    .dashboard-shell .navbar-logout:hover svg,
-    .dashboard-shell .sidebar-account-logout:hover svg {
+    .dashboard-shell .navbar-logout:hover svg {
         transform: translateX(3px);
     }
 }
 
-.dashboard-shell .navbar-logout:focus-visible svg,
-.dashboard-shell .sidebar-account-logout:focus-visible svg {
+.dashboard-shell .navbar-logout:focus-visible svg {
     transform: translateX(3px);
 }
-
-
-/* ========================================
-   サイドバー下部
-   ======================================== */
-
-.sidebar-account {
-    display: grid;
-    grid-template-columns:
-        var(--account-avatar-size)
-        minmax(0, 1fr)
-        var(--account-button-height);
-    align-items: center;
-    column-gap: var(--account-gap);
-    flex-shrink: 0;
-
-    height: 72px;
-    min-height: 72px;
-    padding: 0 12px;
-
-    border-top: 1px solid var(--layout-border);
-
-    transition:
-        grid-template-columns var(--sidebar-duration) var(--sidebar-easing),
-        column-gap var(--sidebar-duration) var(--sidebar-easing),
-        padding var(--sidebar-duration) var(--sidebar-easing);
-}
-
-.sidebar-account-avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: var(--account-avatar-size);
-    min-width: 0;
-    overflow: visible;
-
-    opacity: 1;
-    visibility: visible;
-
-    transition:
-        opacity 140ms ease,
-        visibility 140ms ease;
-}
-
-.sidebar-account-label {
-    position: static;
-    display: inline-block;
-    flex: 0 1 auto;
-
-    max-width: 6em;
-    min-width: 0;
-    overflow: hidden;
-
-    white-space: nowrap;
-    opacity: 1;
-    transform: none;
-
-    transition:
-        max-width var(--sidebar-duration) var(--sidebar-easing),
-        opacity 140ms ease;
-}
-
-/* サイドバー折りたたみ時 */
-.dashboard-shell.is-collapsed .sidebar-account {
-    grid-template-columns: 0 minmax(0, 1fr) var(--account-button-height);
-    column-gap: 0;
-    padding-inline: 6px;
-}
-
-.dashboard-shell.is-collapsed .sidebar-account-avatar {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.dashboard-shell.is-collapsed .sidebar-account-logout {
-    gap: 0;
-    padding-inline: 13px;
-}
-
-.dashboard-shell.is-collapsed .sidebar-account-label {
-    max-width: 0;
-    opacity: 0;
-}
-
 
 /* ========================================
    Navbar
@@ -514,7 +540,8 @@ html[data-theme="dark"] .dashboard-shell {
 
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
+    gap: 16px;
 
     min-width: 0;
     padding: 0 20px;
@@ -522,6 +549,37 @@ html[data-theme="dark"] .dashboard-shell {
     background-color: var(--navbar-bg);
     border-bottom: 1px solid var(--layout-border);
     box-shadow: 0 2px 6px rgb(0 0 0 / 4%);
+}
+
+.dashboard-current-datetime {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-left: auto;
+    margin-right: 0;
+
+    color: var(--color-base-content);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dashboard-current-date {
+    min-width: 0;
+    overflow: hidden;
+    opacity: 0.72;
+    text-overflow: ellipsis;
+}
+
+.dashboard-current-datetime-separator {
+    flex-shrink: 0;
+    opacity: 0.45;
+}
+
+.dashboard-current-time {
+    flex-shrink: 0;
 }
 
 .dashboard-navbar-actions {
@@ -543,6 +601,74 @@ html[data-theme="dark"] .dashboard-shell {
 
 .navbar-account {
     gap: var(--account-gap);
+}
+
+.dashboard-shell .navbar-account-theme-choice[aria-pressed="true"] {
+    color: var(--color-base-content);
+    background-color: var(--color-base-200);
+}
+
+.dashboard-shell .navbar-account-theme-choice[aria-pressed="true"]:hover {
+    background-color: var(--color-base-300);
+}
+
+.navbar-account-menu .navbar-account-theme-item {
+    position: relative;
+}
+
+.navbar-account-menu .navbar-account-theme-trigger {
+    cursor: default;
+    background-image: none;
+}
+
+.navbar-account-menu .navbar-account-theme-submenu {
+    position: absolute;
+    top: 0;
+    right: 100%;
+    display: none;
+    margin: 0;
+    background-image: none;
+}
+
+.navbar-account-menu .navbar-account-theme-submenu::before {
+    display: none;
+}
+
+.navbar-account-menu .navbar-account-theme-item:hover > .navbar-account-theme-submenu,
+.navbar-account-menu .navbar-account-theme-item:focus-within > .navbar-account-theme-submenu {
+    display: flex;
+}
+
+.navbar-account-theme-choice .navbar-account-theme-check {
+    visibility: hidden;
+}
+
+.navbar-account-menu .navbar-account-theme-choice {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    background-image: none;
+}
+
+.navbar-account-theme-choice[aria-pressed="true"] .navbar-account-theme-check {
+    visibility: visible;
+}
+
+.navbar-account-menu .navbar-account-logout {
+    color: var(--color-error);
+    background-color: color-mix(in srgb, var(--color-error) 8%, transparent);
+}
+
+.navbar-account-menu .navbar-account-logout:hover {
+    color: var(--color-error);
+    background-color: color-mix(in srgb, var(--color-error) 16%, transparent);
+}
+
+.navbar-account-menu .navbar-account-logout:active {
+    color: var(--color-error);
+    background-color: color-mix(in srgb, var(--color-error) 24%, transparent);
 }
 
 .navbar-separator {
@@ -644,12 +770,13 @@ html[data-theme="dark"] .dashboard-shell {
    ======================================== */
 
 .dashboard-menu a:focus-visible,
-.dashboard-menu button:focus-visible {
+.dashboard-menu button:focus-visible,
+.dashboard-menu summary:focus-visible,
+.dashboard-sidebar .sidebar-logout-button:focus-visible {
     outline: 2px solid var(--focus-ring-color);
     outline-offset: -2px;
 }
 
-.dashboard-shell .sidebar-account-logout:focus-visible,
 .dashboard-shell .navbar-logout:focus-visible,
 .dashboard-shell .navbar-icon-button:focus-visible,
 .dashboard-shell .navbar-icon-button:has(input:focus-visible),
@@ -666,6 +793,11 @@ html[data-theme="dark"] .dashboard-shell {
 @media (max-width: 639px) {
     .dashboard-navbar {
         padding: 0 8px;
+    }
+
+    .dashboard-current-datetime {
+        gap: 4px;
+        font-size: 12px;
     }
 
     .dashboard-navbar-actions {
@@ -699,14 +831,12 @@ html[data-theme="dark"] .dashboard-shell {
     .dashboard-shell,
     .dashboard-menu li > a,
     .dashboard-menu li > button,
+    .dashboard-menu .dashboard-menu-group-row > a,
+    .dashboard-menu .dashboard-submenu-toggle,
     .dashboard-menu-label,
-    .sidebar-account,
-    .sidebar-account-avatar,
-    .sidebar-account-label,
-    .dashboard-shell .sidebar-account-logout,
+    .dashboard-sidebar .sidebar-logout-button,
     .dashboard-shell .navbar-logout,
     .dashboard-shell .navbar-logout svg,
-    .dashboard-shell .sidebar-account-logout svg,
     .dashboard-shell .navbar-icon-button,
     .dashboard-shell #dashboard-menu-toggle,
     .foundation-page {
@@ -714,7 +844,7 @@ html[data-theme="dark"] .dashboard-shell {
     }
 
     .dashboard-shell .navbar-logout svg,
-    .dashboard-shell .sidebar-account-logout svg {
+    .dashboard-sidebar .sidebar-logout-button svg {
         transform: none;
     }
 }

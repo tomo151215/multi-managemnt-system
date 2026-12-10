@@ -14,8 +14,8 @@
     <a
         href="<c:out value='${staffHomeUrl}' />"
         data-menu-key="home"
-        aria-label="ホーム"
-        title="ホーム"
+        aria-label="Home"
+        title="Home"
         <c:if test="${activeMenu == 'home'}">aria-current="page"</c:if>>
 
         <svg
@@ -33,20 +33,21 @@
             <path d="M9 21v-8h6v8"></path>
         </svg>
 
-        <span class="dashboard-menu-label">ホーム</span>
+        <span class="dashboard-menu-label">Home</span>
     </a>
 </li>
 
 <!-- 出席情報 -->
 <c:url var="staffAttendanceUrl" value="/app/attendance/index" />
 
-<li>
-    <a
-        href="<c:out value='${staffAttendanceUrl}' />"
-        data-menu-key="attendance"
-        aria-label="出席情報"
-        title="出席情報"
-        <c:if test="${activeMenu == 'attendance'}">aria-current="page"</c:if>>
+<li class="dashboard-menu-group">
+    <div class="dashboard-menu-group-row">
+        <a
+            href="<c:out value='${staffAttendanceUrl}' />"
+            data-menu-key="attendance"
+            aria-label="Attendance"
+            title="Attendance"
+            <c:if test="${activeMenu == 'attendance'}">aria-current="page"</c:if>>
 
         <svg
             class="size-5"
@@ -62,20 +63,34 @@
             <path d="m8 11 4 4L21 4"></path>
         </svg>
 
-        <span class="dashboard-menu-label">出席情報</span>
-    </a>
+            <span class="dashboard-menu-label">Attendance</span>
+        </a>
+    </div>
+    <details class="dashboard-submenu collapse collapse-arrow">
+        <summary class="dashboard-submenu-toggle collapse-title"
+            aria-label="Toggle Attendance submenu" title="Toggle Attendance submenu">
+        </summary>
+        <div class="dashboard-submenu-content collapse-content">
+            <ul class="dashboard-submenu-list menu menu-sm">
+                <li><span>Classes</span></li>
+                <li><span>Advance Notice Management</span></li>
+                <li><span>Attendance History &amp; Corrections</span></li>
+            </ul>
+        </div>
+    </details>
 </li>
 
 <!-- 時間割 -->
 <c:url var="staffTimetableUrl" value="/app/timetable/index" />
 
-<li>
-    <a
-        href="<c:out value='${staffTimetableUrl}' />"
-        data-menu-key="timetable"
-        aria-label="時間割"
-        title="時間割"
-        <c:if test="${activeMenu == 'timetable'}">aria-current="page"</c:if>>
+<li class="dashboard-menu-group">
+    <div class="dashboard-menu-group-row">
+        <a
+            href="<c:out value='${staffTimetableUrl}' />"
+            data-menu-key="timetable"
+            aria-label="Timetable"
+            title="Timetable"
+            <c:if test="${activeMenu == 'timetable'}">aria-current="page"</c:if>>
 
         <svg
             class="size-5"
@@ -94,8 +109,20 @@
             <path d="M8 14h2M14 14h2M8 18h2M14 18h2"></path>
         </svg>
 
-        <span class="dashboard-menu-label">時間割</span>
-    </a>
+            <span class="dashboard-menu-label">Timetable</span>
+        </a>
+    </div>
+    <details class="dashboard-submenu collapse collapse-arrow">
+        <summary class="dashboard-submenu-toggle collapse-title"
+            aria-label="Toggle Timetable submenu" title="Toggle Timetable submenu">
+        </summary>
+        <div class="dashboard-submenu-content collapse-content">
+            <ul class="dashboard-submenu-list menu menu-sm">
+                <li><span>Weekly Timetable</span></li>
+                <li><span>Annual Calendar</span></li>
+            </ul>
+        </div>
+    </details>
 </li>
 
 <!-- 生徒要録 -->
@@ -105,8 +132,8 @@
     <a
         href="<c:out value='${staffAcademicUrl}' />"
         data-menu-key="academic"
-        aria-label="生徒要録"
-        title="生徒要録"
+        aria-label="Students"
+        title="Students"
         <c:if test="${activeMenu == 'academic'}">aria-current="page"</c:if>>
 
         <svg
@@ -124,20 +151,21 @@
             <path d="M12 5c3-2 7-2 10-1v15c-3-1-7-1-10 2"></path>
         </svg>
 
-        <span class="dashboard-menu-label">生徒要録</span>
+        <span class="dashboard-menu-label">Students</span>
     </a>
 </li>
 
 <!-- 成績・評価 -->
 <c:url var="staffGradesUrl" value="/app/grades/index" />
 
-<li>
-    <a
-        href="<c:out value='${staffGradesUrl}' />"
-        data-menu-key="grades"
-        aria-label="成績・評価"
-        title="成績・評価"
-        <c:if test="${activeMenu == 'grades'}">aria-current="page"</c:if>>
+<li class="dashboard-menu-group">
+    <div class="dashboard-menu-group-row">
+        <a
+            href="<c:out value='${staffGradesUrl}' />"
+            data-menu-key="grades"
+            aria-label="Grades"
+            title="Grades"
+            <c:if test="${activeMenu == 'grades'}">aria-current="page"</c:if>>
 
         <svg
             class="size-5"
@@ -154,20 +182,33 @@
             <path d="M16 5h5v5"></path>
         </svg>
 
-        <span class="dashboard-menu-label">成績・評価</span>
-    </a>
+            <span class="dashboard-menu-label">Grades</span>
+        </a>
+    </div>
+    <details class="dashboard-submenu collapse collapse-arrow">
+        <summary class="dashboard-submenu-toggle collapse-title"
+            aria-label="Toggle Grades submenu" title="Toggle Grades submenu">
+        </summary>
+        <div class="dashboard-submenu-content collapse-content">
+            <ul class="dashboard-submenu-list menu menu-sm">
+                <li><span>View Grades</span></li>
+                <li><span>Grade Corrections</span></li>
+            </ul>
+        </div>
+    </details>
 </li>
 
 <!-- 就職活動 -->
 <c:url var="staffCareerUrl" value="/app/career/overview" />
 
-<li>
-    <a
-        href="<c:out value='${staffCareerUrl}' />"
-        data-menu-key="career"
-        aria-label="就職活動"
-        title="就職活動"
-        <c:if test="${activeMenu == 'career'}">aria-current="page"</c:if>>
+<li class="dashboard-menu-group">
+    <div class="dashboard-menu-group-row">
+        <a
+            href="<c:out value='${staffCareerUrl}' />"
+            data-menu-key="career"
+            aria-label="Career"
+            title="Career"
+            <c:if test="${activeMenu == 'career'}">aria-current="page"</c:if>>
 
         <svg
             class="size-5"
@@ -185,20 +226,33 @@
             <path d="M12 12v3"></path>
         </svg>
 
-        <span class="dashboard-menu-label">就職活動</span>
-    </a>
+            <span class="dashboard-menu-label">Career</span>
+        </a>
+    </div>
+    <details class="dashboard-submenu collapse collapse-arrow">
+        <summary class="dashboard-submenu-toggle collapse-title"
+            aria-label="Toggle Career submenu" title="Toggle Career submenu">
+        </summary>
+        <div class="dashboard-submenu-content collapse-content">
+            <ul class="dashboard-submenu-list menu menu-sm">
+                <li><span>Progress &amp; Statistics</span></li>
+                <li><span>Venue Reservations</span></li>
+            </ul>
+        </div>
+    </details>
 </li>
 
 <!-- 設定 -->
 <c:url var="staffSettingsUrl" value="/app/settings/index" />
 
-<li>
-    <a
-        href="<c:out value='${staffSettingsUrl}' />"
-        data-menu-key="settings"
-        aria-label="設定"
-        title="設定"
-        <c:if test="${activeMenu == 'settings'}">aria-current="page"</c:if>>
+<li class="dashboard-menu-group">
+    <div class="dashboard-menu-group-row">
+        <a
+            href="<c:out value='${staffSettingsUrl}' />"
+            data-menu-key="settings"
+            aria-label="Settings"
+            title="Settings"
+            <c:if test="${activeMenu == 'settings'}">aria-current="page"</c:if>>
 
         <svg
             class="size-5"
@@ -218,6 +272,22 @@
             <circle cx="10" cy="17" r="3"></circle>
         </svg>
 
-        <span class="dashboard-menu-label">設定</span>
-    </a>
+            <span class="dashboard-menu-label">Settings</span>
+        </a>
+    </div>
+    <details class="dashboard-submenu collapse collapse-arrow">
+        <summary class="dashboard-submenu-toggle collapse-title"
+            aria-label="Toggle Settings submenu" title="Toggle Settings submenu">
+        </summary>
+        <div class="dashboard-submenu-content collapse-content">
+            <ul class="dashboard-submenu-list menu menu-sm">
+                <li><span>School &amp; Academic Year</span></li>
+                <li><span>Curriculum &amp; Evaluation</span></li>
+                <li><span>Timetable &amp; Attendance</span></li>
+                <li><span>Classrooms &amp; Seating</span></li>
+                <li><span>Account</span></li>
+                <li><span>Certificates &amp; Qualifications</span></li>
+            </ul>
+        </div>
+    </details>
 </li>
