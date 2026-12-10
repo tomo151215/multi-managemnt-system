@@ -1,9 +1,456 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
-    <%-- ===================================================================== --%>
-    <%-- 【5】「アカウント・人」タブ（currentTab == 'account'）                --%>
-    <%-- ===================================================================== --%>
+<%-- ===================================================================== --%>
+<%-- 【5】「アカウント・人」タブ (currentTab == 'account')--%>
+<%-- ===================================================================== --%>
 
-<section class="bg-base-200 p-4 rounded-lg">
-    <h2 class="font-bold">アカウント・人（準備中）</h2>
+<%-- 上部：学年・学科・コース 絞り込みエリア --%>
+<section class="bg-base-200 p-4 rounded-lg mb-6">
+    <table width="100%">
+        <tr>
+            <td class="text-xs font-bold pb-1 pr-2" width="20%">学年</td>
+            <td class="text-xs font-bold pb-1 pr-2" width="30%">学科</td>
+            <td class="text-xs font-bold pb-1 pr-2" width="35%">コース</td>
+            <td width="15%"></td>
+        </tr>
+        <tr>
+            <td class="pr-2">
+                <select name="filterGrade" class="select select-sm select-bordered bg-base-100 w-full">
+                    <option value="">すべての学年</option>
+                    <option value="1">1年</option>
+                    <option value="2">2年</option>
+                    <option value="3">3年</option>
+                    <option value="4">4年</option>
+                </select>
+            </td>
+            <td class="pr-2">
+                <select name="filterDept" class="select select-sm select-bordered bg-base-100 w-full">
+                    <option value="">すべての学科</option>
+                    <option value="ITビジネス科">ITビジネス科</option>
+                    <option value="Webクリエイター科">Webクリエイター科</option>
+                    <option value="CGデザイン科">CGデザイン科</option>
+                </select>
+            </td>
+            <td class="pr-2">
+                <select name="filterCourse" class="select select-sm select-bordered bg-base-100 w-full">
+                    <option value="">すべてのコース</option>
+                    <option value="ゲームプログラマコース">ゲームプログラマコース</option>
+                    <option value="アプリクリエイターコース">アプリクリエイターコース</option>
+                    <option value="AIエンジニアコース">AIエンジニアコース</option>
+                </select>
+            </td>
+            <td align="right">
+                <button type="button" class="btn btn-sm btn-primary w-full">絞り込み</button>
+            </td>
+        </tr>
+    </table>
 </section>
+
+<%-- ① 教職員の登録変更 --%>
+<section class="bg-base-200 p-4 rounded-lg">
+    <table width="100%">
+        <tr>
+            <td><h2 class="font-bold">教職員の登録変更</h2></td>
+            <td align="right">
+                <label for="staff_create_modal" class="btn btn-sm btn-outline bg-base-100 cursor-pointer">
+                    ＋教職員新規登録
+                </label>
+            </td>
+        </tr>
+    </table>
+
+    <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mt-3">
+        <table class="table table-sm w-full text-center">
+            <thead>
+                <tr class="bg-base-200/60">
+                    <th>教職員番号</th>
+                    <th>氏名</th>
+                    <th>所属学科</th>
+                    <th>アカウント権限</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-bold">T2026001</td>
+                    <td class="font-bold">山田 太郎</td>
+                    <td>ITビジネス科</td>
+                    <td><span class="badge badge-sm badge-primary">管理者</span></td>
+                    <td>
+                        <label for="staff_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
+                        <label for="assign_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">担当割り当て</label>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="font-bold">T2026002</td>
+                    <td class="font-bold">佐藤 花子</td>
+                    <td>Webクリエイター科</td>
+                    <td><span class="badge badge-sm badge-ghost">一般教員</span></td>
+                    <td>
+                        <label for="staff_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
+                        <label for="assign_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">担当割り当て</label>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<%-- ② 生徒の登録変更 --%>
+<section class="bg-base-200 p-4 rounded-lg mt-6">
+    <table width="100%">
+        <tr>
+            <td><h2 class="font-bold">生徒の登録変更</h2></td>
+            <td align="right">
+                <label for="student_create_modal" class="btn btn-sm btn-outline bg-base-100 cursor-pointer">
+                    ＋生徒新規登録
+                </label>
+            </td>
+        </tr>
+    </table>
+
+    <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mt-3">
+        <table class="table table-sm w-full text-center">
+            <thead>
+                <tr class="bg-base-200/60">
+                    <th>学籍番号</th>
+                    <th>氏名</th>
+                    <th>所属学科・コース・学年</th>
+                    <th>担任教員</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="font-bold">26IT001</td>
+                    <td class="font-bold">鈴木 一郎</td>
+                    <td>ITビジネス科 / ゲームプログラマコース / 1年</td>
+                    <td>山田 太郎</td>
+                    <td>
+                        <label for="student_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
+                        <label for="qual_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">資格登録</label>
+                        <label for="pw_reset_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">PW再設定</label>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="font-bold">26WB012</td>
+                    <td class="font-bold">高橋 美咲</td>
+                    <td>Webクリエイター科 / アプリクリエイターコース / 2年</td>
+                    <td>佐藤 花子</td>
+                    <td>
+                        <label for="student_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
+                        <label for="qual_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">資格登録</label>
+                        <label for="pw_reset_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">PW再設定</label>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<%-- ===================================================================== --%>
+<%-- モーダル群（daisyUI checkbox + label のみで開閉）                     --%>
+<%-- ===================================================================== --%>
+
+<%-- モーダル①：教職員の新規登録・編集 --%>
+<input type="checkbox" id="staff_create_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-lg bg-base-100">
+        <h3 class="font-bold text-base mb-3">教職員の新規登録</h3>
+        <table width="100%">
+            <tr>
+                <td width="50%" class="pb-1 text-xs font-bold">氏名 <span class="text-error">*</span></td>
+                <td width="50%" class="pb-1 text-xs font-bold">教職員番号 <span class="text-error">*</span></td>
+            </tr>
+            <tr>
+                <td class="pr-2 pb-3"><input type="text" placeholder="例：山田 太郎" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                <td class="pb-3"><input type="text" placeholder="例：T2026003" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+            </tr>
+            <tr>
+                <td class="pb-1 text-xs font-bold">学科</td>
+                <td class="pb-1 text-xs font-bold">アカウント権限</td>
+            </tr>
+            <tr>
+                <td class="pr-2 pb-3">
+                    <select class="select select-sm select-bordered bg-base-100 w-full">
+                        <option>ITビジネス科</option>
+                        <option>Webクリエイター科</option>
+                        <option>CGデザイン科</option>
+                    </select>
+                </td>
+                <td class="pb-3">
+                    <select class="select select-sm select-bordered bg-base-100 w-full">
+                        <option>一般教員</option>
+                        <option>管理者</option>
+                    </select>
+                </td>
+            </tr>
+            <tr><td colspan="2" class="pb-1 text-xs font-bold">メールアドレス（ログインID兼用） <span class="text-error">*</span></td></tr>
+            <tr>
+                <td colspan="2" class="pb-3"><input type="email" placeholder="example@school.ac.jp" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+            </tr>
+            <tr><td colspan="2" class="pb-1 text-xs font-bold">初期PW <span class="text-error">*</span></td></tr>
+            <tr>
+                <td colspan="2" class="pb-3"><input type="password" placeholder="初期パスワードを入力" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+            </tr>
+            <tr>
+                <td colspan="2" align="right" class="pt-2">
+                    <label for="staff_create_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                    <label for="staff_create_modal" class="btn btn-sm btn-primary cursor-pointer">登録する</label>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <label class="modal-backdrop" for="staff_create_modal">Close</label>
+</div>
+
+<%-- モーダル②：担当割り当て（教職員） --%>
+<input type="checkbox" id="assign_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-lg bg-base-100">
+        <h3 class="font-bold text-base mb-3">担当クラス・科目の登録・変更</h3>
+        <div class="bg-base-200 p-3 rounded-lg mb-3 text-xs">
+            <table width="100%">
+                <tr>
+                    <td>
+                        <div class="font-bold text-sm">山田 太郎（T2026001）</div>
+                        <div class="text-base-content/70 mt-0.5">所属：ITビジネス科</div>
+                    </td>
+                    <td align="right">
+                        <span class="badge badge-sm badge-outline bg-base-100">担任</span>
+                        <span class="badge badge-sm badge-outline bg-base-100 ml-1">教科担当</span>
+                    </td>
+                </tr>
+            </table>
+        </div>
+        <div class="text-xs font-bold mb-2">担当クラス・科目選択</div>
+        <table width="100%">
+            <tr>
+                <td width="50%" class="pr-2 pb-2">
+                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
+                        <input type="checkbox" checked class="checkbox checkbox-xs checkbox-primary" />
+                        <span>ITビジネス科 1年A組（担任）</span>
+                    </label>
+                </td>
+                <td width="50%" class="pb-2">
+                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
+                        <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
+                        <span>ITビジネス科 2年A組（担任）</span>
+                    </label>
+                </td>
+            </tr>
+            <tr>
+                <td class="pr-2 pb-2">
+                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
+                        <input type="checkbox" checked class="checkbox checkbox-xs checkbox-primary" />
+                        <span>Javaプログラミング基礎</span>
+                    </label>
+                </td>
+                <td class="pb-2">
+                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
+                        <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
+                        <span>データベース演習</span>
+                    </label>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" align="right" class="pt-3">
+                    <label for="assign_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                    <label for="assign_modal" class="btn btn-sm btn-primary cursor-pointer">保存する</label>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <label class="modal-backdrop" for="assign_modal">Close</label>
+</div>
+
+<%-- モーダル③：生徒の登録・編集 --%>
+<input type="checkbox" id="student_create_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-xl bg-base-100">
+        <h3 class="font-bold text-base mb-3">生徒の登録・編集</h3>
+        <table width="100%">
+            <tr>
+                <td width="34%" class="pb-1 text-xs font-bold">学籍番号 <span class="text-error">*</span></td>
+                <td width="33%" class="pb-1 text-xs font-bold">氏名 <span class="text-error">*</span></td>
+                <td width="33%" class="pb-1 text-xs font-bold">ふりがな</td>
+            </tr>
+            <tr>
+                <td class="pr-2 pb-3"><input type="text" placeholder="例：26IT005" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                <td class="pr-2 pb-3"><input type="text" placeholder="例：鈴木 一郎" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                <td class="pb-3"><input type="text" placeholder="例：すずき いちろう" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+            </tr>
+            <tr>
+                <td class="pb-1 text-xs font-bold">生年月日</td>
+                <td class="pb-1 text-xs font-bold">学科</td>
+                <td class="pb-1 text-xs font-bold">コース</td>
+            </tr>
+            <tr>
+                <td class="pr-2 pb-3"><input type="date" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                <td class="pr-2 pb-3">
+                    <select class="select select-sm select-bordered bg-base-100 w-full">
+                        <option>ITビジネス科</option>
+                        <option>Webクリエイター科</option>
+                        <option>CGデザイン科</option>
+                    </select>
+                </td>
+                <td class="pb-3">
+                    <select class="select select-sm select-bordered bg-base-100 w-full">
+                        <option>ゲームプログラマコース</option>
+                        <option>アプリクリエイターコース</option>
+                    </select>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" class="pb-1 text-xs font-bold">メールアドレス（ログインID兼用） <span class="text-error">*</span></td>
+                <td class="pb-1 text-xs font-bold">学年・担任教員</td>
+            </tr>
+            <tr>
+                <td colspan="2" class="pr-2 pb-3"><input type="email" placeholder="26it005@student.ac.jp" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                <td class="pb-3">
+                    <select class="select select-sm select-bordered bg-base-100 w-full">
+                        <option>1年 / 山田 太郎</option>
+                        <option>2年 / 佐藤 花子</option>
+                    </select>
+                </td>
+            </tr>
+            <tr><td colspan="3" class="pb-1 text-xs font-bold">初期PW <span class="text-error">*</span></td></tr>
+            <tr>
+                <td colspan="3" class="pb-3"><input type="password" placeholder="初期パスワードを入力" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+            </tr>
+            <tr>
+                <td colspan="3" align="right" class="pt-2">
+                    <label for="student_create_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                    <label for="student_create_modal" class="btn btn-sm btn-primary cursor-pointer">登録する</label>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <label class="modal-backdrop" for="student_create_modal">Close</label>
+</div>
+
+<%-- モーダル④：資格一覧（生徒） --%>
+<input type="checkbox" id="qual_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-xl bg-base-100">
+        <table width="100%" class="mb-3">
+            <tr>
+                <td><h3 class="font-bold text-base">資格の登録・編集（鈴木 一郎）</h3></td>
+                <td align="right">
+                    <label for="qual_edit_modal" class="btn btn-xs btn-outline cursor-pointer">＋資格追加</label>
+                </td>
+            </tr>
+        </table>
+
+        <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mb-2">
+            <table class="table table-xs w-full text-center">
+                <thead>
+                    <tr class="bg-base-200/60">
+                        <th>資格名</th>
+                        <th>取得年月</th>
+                        <th>結果</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="font-bold">基本情報技術者試験</td>
+                        <td>2026年10月</td>
+                        <td><span class="badge badge-xs badge-success text-white">合格</span></td>
+                        <td>
+                            <label for="qual_edit_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="font-bold">ITパスポート試験</td>
+                        <td>2026年6月</td>
+                        <td><span class="badge badge-xs badge-success text-white">合格</span></td>
+                        <td>
+                            <label for="qual_edit_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-right mt-4">
+            <label for="qual_modal" class="btn btn-sm btn-ghost cursor-pointer">閉じる</label>
+        </div>
+    </div>
+    <label class="modal-backdrop" for="qual_modal">Close</label>
+</div>
+
+<%-- モーダル④-2：新規資格登録・取得情報入力（追加・編集共通サブモーダル） --%>
+<input type="checkbox" id="qual_edit_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-xl bg-base-100">
+        <h3 class="font-bold text-base mb-3">新規資格登録・取得情報入力</h3>
+        <div class="bg-base-200 p-3 rounded-lg">
+            <table width="100%">
+                <tr>
+                    <td width="40%" class="pb-1 text-xs font-bold">資格名</td>
+                    <td width="30%" class="pb-1 text-xs font-bold">取得年月</td>
+                    <td width="30%" class="pb-1 text-xs font-bold">結果</td>
+                </tr>
+                <tr>
+                    <td class="pr-2">
+                        <select class="select select-sm select-bordered bg-base-100 w-full">
+                            <option>応用情報技術者試験</option>
+                            <option>基本情報技術者試験</option>
+                            <option>Javaプログラミング能力認定1級</option>
+                        </select>
+                    </td>
+                    <td class="pr-2"><input type="month" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                    <td>
+                        <select class="select select-sm select-bordered bg-base-100 w-full">
+                            <option>合格</option>
+                            <option>受験予定</option>
+                            <option>不合格</option>
+                        </select>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="text-right mt-4">
+            <label for="qual_edit_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+            <label for="qual_edit_modal" class="btn btn-sm btn-primary cursor-pointer">登録する</label>
+        </div>
+    </div>
+    <label class="modal-backdrop" for="qual_edit_modal">Close</label>
+</div>
+
+<%-- モーダル⑤：パスワード再設定（生徒本人確認付き） --%>
+<input type="checkbox" id="pw_reset_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-md bg-base-100">
+        <h3 class="font-bold text-base mb-2">パスワード再設定（本人確認）</h3>
+        <div class="bg-base-200 p-2.5 rounded text-xs mb-3">
+            対象生徒：<span class="font-bold">鈴木 一郎（26IT001）</span>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs mb-3 cursor-pointer">
+            <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
+            <span>本人確認（学生証提示）を実施しました</span>
+        </label>
+
+        <div class="text-right mb-1">
+            <button type="button" class="btn btn-xs btn-outline">ランダム生成</button>
+        </div>
+        <div class="text-xs font-bold mb-1">新規パスワード</div>
+        <input type="text" placeholder="新しいパスワードを入力" class="input input-sm input-bordered bg-base-100 w-full mb-3" />
+
+        <div class="text-xs text-base-content/70 space-y-1 mb-4">
+            <div>・8文字以上</div>
+            <div>・半角英字と数字を含む</div>
+            <div>・記号使用可</div>
+        </div>
+
+        <div class="text-right">
+            <label for="pw_reset_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+            <label for="pw_reset_modal" class="btn btn-sm btn-primary cursor-pointer">確定</label>
+        </div>
+    </div>
+    <label class="modal-backdrop" for="pw_reset_modal">Close</label>
+</div>

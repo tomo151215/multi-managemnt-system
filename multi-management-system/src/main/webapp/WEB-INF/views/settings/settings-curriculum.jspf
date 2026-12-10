@@ -1,321 +1,298 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 
-    <%-- ===================================================================== --%>
-    <%-- 【2】「課程・評価」タブ（currentTab == 'curriculum'）                 --%>
-    <%-- ===================================================================== --%>
+<%-- ===================================================================== --%>
+<%-- 【2】「課程・評価」タブ（currentTab == 'curriculum'        ）         --%>
+<%-- ===================================================================== --%>
 
-<%-- ①学科・コースの登録変更 --%>
+<%-- 初回のみ確定データ（saved）と編集用データ（draft）をセッションに用意 --%>
+<c:if test="${sessionScope.curInitialized == null}">
+    <c:set var="savedCoursesData" scope="session"
+           value="ITビジネス科|IT科|ゲームプログラマコース|GPコース;;Webクリエイター科|Web科|アプリクリエイターコース|アプリコース" />
+    <c:set var="savedSubjectsData" scope="session"
+           value="ITビジネス科|Javaプログラミング基礎|Java基礎|必修;;全学科共通|キャリアデザイン演習|キャリア演習|選択" />
+    <c:set var="draftCoursesData" scope="session" value="${sessionScope.savedCoursesData}" />
+    <c:set var="draftSubjectsData" scope="session" value="${sessionScope.savedSubjectsData}" />
+    <c:set var="curInitialized" scope="session" value="true" />
+</c:if>
+
+<c:set var="curAction" value="${param.curAction}" />
+
+<%-- 操作パラメータが空（別タブから戻ってきたとき等）は、保存済みの確定データにリセット --%>
+<c:if test="${empty curAction && empty param.deleteCourseIdx && empty param.deleteSubjectIdx}">
+    <c:set var="draftCoursesData" scope="session" value="${sessionScope.savedCoursesData}" />
+    <c:set var="draftSubjectsData" scope="session" value="${sessionScope.savedSubjectsData}" />
+</c:if>
+
+<%-- ① 学科・コースの仮追加 --%>
+<c:if test="${curAction == 'addCourse' && not empty param.newDeptName && not empty param.newCourseName}">
+    <c:set var="dShort" value="${empty param.newDeptShort ? param.newDeptName : param.newDeptShort}" />
+    <c:set var="cShort" value="${empty param.newCourseShort ? param.newCourseName : param.newCourseShort}" />
+    <c:set var="newItem" value="${param.newDeptName}|${dShort}|${param.newCourseName}|${cShort}" />
+    <c:set var="draftCoursesData" scope="session"
+           value="${empty sessionScope.draftCoursesData ? newItem : sessionScope.draftCoursesData.concat(';;').concat(newItem)}" />
+</c:if>
+
+<%-- ② 学科・コースの仮削除 --%>
+<c:if test="${not empty param.deleteCourseIdx}">
+    <c:set var="rebuilt" value="" />
+    <c:forEach var="row" items="${fn:split(sessionScope.draftCoursesData, ';;')}" varStatus="st">
+        <c:if test="${not empty row && st.index.toString() != param.deleteCourseIdx}">
+            <c:set var="rebuilt" value="${empty rebuilt ? row : rebuilt.concat(';;').concat(row)}" />
+        </c:if>
+    </c:forEach>
+    <c:set var="draftCoursesData" scope="session" value="${rebuilt}" />
+</c:if>
+
+<%-- ③ 学科・コースの保存（ここで初めて確定データに反映） --%>
+<c:if test="${curAction == 'saveCourses'}">
+    <c:set var="savedCoursesData" scope="session" value="${sessionScope.draftCoursesData}" />
+</c:if>
+
+<%-- ④ 科目の仮追加 --%>
+<c:if test="${curAction == 'addSubject' && not empty param.newSubjectName}">
+    <c:set var="sShort" value="${empty param.newSubjectShort ? param.newSubjectName : param.newSubjectShort}" />
+    <c:set var="sCat" value="${empty param.newSubjectCategory ? '必修' : param.newSubjectCategory}" />
+    <c:set var="newSub" value="${param.newTargetDept}|${param.newSubjectName}|${sShort}|${sCat}" />
+    <c:set var="draftSubjectsData" scope="session"
+           value="${empty sessionScope.draftSubjectsData ? newSub : sessionScope.draftSubjectsData.concat(';;').concat(newSub)}" />
+</c:if>
+
+<%-- ⑤ 科目の仮削除 --%>
+<c:if test="${not empty param.deleteSubjectIdx}">
+    <c:set var="rebuiltSub" value="" />
+    <c:forEach var="row" items="${fn:split(sessionScope.draftSubjectsData, ';;')}" varStatus="st">
+        <c:if test="${not empty row && st.index.toString() != param.deleteSubjectIdx}">
+            <c:set var="rebuiltSub" value="${empty rebuiltSub ? row : rebuiltSub.concat(';;').concat(row)}" />
+        </c:if>
+    </c:forEach>
+    <c:set var="draftSubjectsData" scope="session" value="${rebuiltSub}" />
+</c:if>
+
+<%-- ⑥ 科目の保存（ここで初めて確定データに反映） --%>
+<c:if test="${curAction == 'saveSubjects'}">
+    <c:set var="savedSubjectsData" scope="session" value="${sessionScope.draftSubjectsData}" />
+</c:if>
+
+<%-- ===================================================================== --%>
+<%-- 画面表示                                                              --%>
+<%-- ===================================================================== --%>
+
+<%-- ① 学科・コースの登録変更 --%>
 <section class="bg-base-200 p-4 rounded-lg">
-    <form action="${pageContext.request.contextPath}/app/settings/curriculum/courses/save" method="post">
-        <table width="100%" class="mb-3">
+    <form action="" method="get">
+        <input type="hidden" name="tab" value="curriculum" />
+        <table width="100%">
             <tr>
-                <td><h2 class="font-bold">学科・コースの登録変更</h2></td>
+                <td>
+                    <h2 class="font-bold">
+                        学科・コースの登録変更
+                        <c:if test="${curAction == 'saveCourses'}">
+                            <span class="badge badge-success badge-sm text-white ml-2">✓ 保存しました</span>
+                        </c:if>
+                        <c:if test="${sessionScope.draftCoursesData != sessionScope.savedCoursesData}">
+                            <span class="badge badge-warning badge-sm ml-2">未保存の変更があります</span>
+                        </c:if>
+                    </h2>
+                </td>
                 <td align="right">
-                    <label for="course_modal" class="btn btn-sm bg-base-100 cursor-pointer">
-                        +学科・コースを新規登録
+                    <label for="course_create_modal" class="btn btn-sm btn-outline bg-base-100 cursor-pointer">
+                        ＋学科・コースを新規登録
                     </label>
-                    &nbsp;
-                    <button type="submit" class="btn btn-sm btn-primary">
+                    <button type="submit" name="curAction" value="saveCourses" class="btn btn-sm btn-primary ml-1">
                         学科・コースを保存
                     </button>
                 </td>
             </tr>
         </table>
 
-        <table width="100%">
-            <tr>
-                <th align="center">学科名</th>
-                <th align="center">学科名（略称）</th>
-                <th align="center">コース名</th>
-                <th align="center">コース名（略称）</th>
-                <th align="center">操作</th>
-            </tr>
-
-            <c:forEach var="course" items="${courseList}">
-                <tr class="bg-base-100 border-b-4 border-base-200">
-                    <td align="center" class="py-2"><c:out value="${course.departmentName}" /></td>
-                    <td align="center" class="py-2"><c:out value="${course.departmentShortName}" /></td>
-                    <td align="center" class="py-2"><c:out value="${course.courseName}" /></td>
-                    <td align="center" class="py-2"><c:out value="${course.courseShortName}" /></td>
-                    <td align="center" class="py-2">
-                        <a href="${pageContext.request.contextPath}/app/settings/curriculum/courses/edit?id=${course.id}"
-                           class="btn btn-xs btn-outline">
-                            編集
-                        </a>
-                        &nbsp;
-                        <button type="submit"
-                                formaction="${pageContext.request.contextPath}/app/settings/curriculum/courses/delete?id=${course.id}"
-                                class="btn btn-xs btn-ghost text-error">
-                            削除
-                        </button>
-                    </td>
-                </tr>
-            </c:forEach>
-
-            <c:if test="${empty courseList}">
-                <tr class="bg-base-100">
-                    <td colspan="5" align="center" class="py-4 text-base-content/60">
-                        登録されている学科・コースはありません
-                    </td>
-                </tr>
-            </c:if>
-        </table>
+        <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mt-3">
+            <table class="table table-sm w-full text-center">
+                <thead>
+                    <tr class="bg-base-200/60">
+                        <th>学科名</th>
+                        <th>学科名（略称）</th>
+                        <th>コース名</th>
+                        <th>コース名（略称）</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <c:choose>
+                        <c:when test="${empty sessionScope.draftCoursesData}">
+                            <tr><td colspan="5" class="py-4 text-base-content/50">登録されている学科・コースはありません</td></tr>
+                        </c:when>
+                        <c:otherwise>
+                            <c:forEach var="row" items="${fn:split(sessionScope.draftCoursesData, ';;')}" varStatus="st">
+                                <c:set var="cols" value="${fn:split(row, '|')}" />
+                                <tr>
+                                    <td class="font-bold"><c:out value="${cols[0]}" /></td>
+                                    <td><c:out value="${cols[1]}" /></td>
+                                    <td class="font-bold"><c:out value="${cols[2]}" /></td>
+                                    <td><c:out value="${cols[3]}" /></td>
+                                    <td>
+                                        <button type="submit" name="deleteCourseIdx" value="${st.index}" class="btn btn-xs btn-outline btn-error">削除</button>
+                                    </td>
+                                </tr>
+                            </c:forEach>
+                        </c:otherwise>
+                    </c:choose>
+                </tbody>
+            </table>
+        </div>
     </form>
 </section>
 
-<%-- ②科目の登録変更 --%>
+<%-- ② 科目の登録変更 --%>
 <section class="bg-base-200 p-4 rounded-lg mt-6">
-    <form action="${pageContext.request.contextPath}/app/settings/curriculum/subjects/save" method="post">
-        <table width="100%" class="mb-3">
+    <form action="" method="get">
+        <input type="hidden" name="tab" value="curriculum" />
+        <table width="100%">
             <tr>
-                <td><h2 class="font-bold">科目の登録変更</h2></td>
+                <td>
+                    <h2 class="font-bold">
+                        科目の登録変更
+                        <c:if test="${curAction == 'saveSubjects'}">
+                            <span class="badge badge-success badge-sm text-white ml-2">✓ 保存しました</span>
+                        </c:if>
+                        <c:if test="${sessionScope.draftSubjectsData != sessionScope.savedSubjectsData}">
+                            <span class="badge badge-warning badge-sm ml-2">未保存の変更があります</span>
+                        </c:if>
+                    </h2>
+                </td>
                 <td align="right">
-                    <label for="subject_create_modal" class="btn btn-sm bg-base-100 cursor-pointer">
-                        +科目を新規登録
+                    <label for="subject_create_modal" class="btn btn-sm btn-outline bg-base-100 cursor-pointer">
+                        ＋科目を新規登録
                     </label>
-                    &nbsp;
-                    <button type="submit" class="btn btn-sm btn-primary">
+                    <button type="submit" name="curAction" value="saveSubjects" class="btn btn-sm btn-primary ml-1">
                         科目を保存
                     </button>
                 </td>
             </tr>
         </table>
 
-        <table width="100%">
-            <tr>
-                <th align="center">対象学科</th>
-                <th align="center">科目名</th>
-                <th align="center">科目略称</th>
-                <th align="center">区分</th>
-                <th align="center">操作</th>
-            </tr>
-
-            <c:forEach var="subject" items="${subjectList}">
-                <tr class="bg-base-100 border-b-4 border-base-200">
-                    <td align="center" class="py-2"><c:out value="${subject.departmentName}" /></td>
-                    <td align="center" class="py-2"><c:out value="${subject.subjectName}" /></td>
-                    <td align="center" class="py-2"><c:out value="${subject.subjectShortName}" /></td>
-                    <td align="center" class="py-2"><c:out value="${subject.category}" /></td>
-                    <td align="center" class="py-2">
-                        <label for="subject_edit_modal_${subject.id}"
-                               class="btn btn-xs btn-outline cursor-pointer">
-                            編集
-                        </label>
-                        &nbsp;
-                        <button type="submit"
-                                formaction="${pageContext.request.contextPath}/app/settings/curriculum/subjects/delete?id=${subject.id}"
-                                class="btn btn-xs btn-ghost text-error">
-                            削除
-                        </button>
-                    </td>
-                </tr>
-            </c:forEach>
-
-            <c:if test="${empty subjectList}">
-                <tr class="bg-base-100">
-                    <td colspan="5" align="center" class="py-4 text-base-content/60">
-                        登録されている科目はありません
-                    </td>
-                </tr>
-            </c:if>
-        </table>
+        <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mt-3">
+            <table class="table table-sm w-full text-center">
+                <thead>
+                    <tr class="bg-base-200/60">
+                        <th>対象学科</th>
+                        <th>科目名</th>
+                        <th>科目略称</th>
+                        <th>区分</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <c:choose>
+                        <c:when test="${empty sessionScope.draftSubjectsData}">
+                            <tr><td colspan="5" class="py-4 text-base-content/50">登録されている科目はありません</td></tr>
+                        </c:when>
+                        <c:otherwise>
+                            <c:forEach var="row" items="${fn:split(sessionScope.draftSubjectsData, ';;')}" varStatus="st">
+                                <c:set var="cols" value="${fn:split(row, '|')}" />
+                                <tr>
+                                    <td class="font-bold"><c:out value="${cols[0]}" /></td>
+                                    <td class="font-bold"><c:out value="${cols[1]}" /></td>
+                                    <td><c:out value="${cols[2]}" /></td>
+                                    <td>
+                                        <span class="badge badge-sm ${cols[3] == '必修' ? 'badge-primary' : 'badge-ghost'}">
+                                            <c:out value="${cols[3]}" />
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <button type="submit" name="deleteSubjectIdx" value="${st.index}" class="btn btn-xs btn-outline btn-error">削除</button>
+                                    </td>
+                                </tr>
+                            </c:forEach>
+                        </c:otherwise>
+                    </c:choose>
+                </tbody>
+            </table>
+        </div>
     </form>
 </section>
 
-<%-- 学科・コース新規登録モーダル --%>
-<input type="checkbox" id="course_modal" class="modal-toggle hidden" />
+<%-- モーダル①：学科・コースを新規登録 --%>
+<input type="checkbox" id="course_create_modal" class="modal-toggle hidden" />
 <div class="modal" role="dialog">
-    <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-xl bg-base-100">
-        <h3 class="font-bold text-lg mb-4">学科・コース</h3>
-
-        <form action="${pageContext.request.contextPath}/app/settings/curriculum/courses/create" method="post">
-            <div class="bg-base-300/70 p-4 rounded mb-4">
-                <p class="text-xs font-bold mb-2">学科情報</p>
-                <table width="100%">
-                    <tr>
-                        <td width="55%" class="pr-4">
-                            <label class="block text-sm font-bold mb-1">学科名</label>
-                            <input type="text" name="departmentName" required
-                                   class="input input-sm input-bordered w-full bg-base-100" />
-                        </td>
-                        <td width="45%">
-                            <label class="block text-sm font-bold mb-1">学科名（略称）</label>
-                            <input type="text" name="departmentShortName" required
-                                   class="input input-sm input-bordered w-full bg-base-100" />
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            <div class="bg-base-300/70 p-4 rounded mb-6">
-                <p class="text-xs font-bold mb-2">コース情報</p>
-                <table width="100%">
-                    <tr>
-                        <td width="55%" class="pr-4">
-                            <label class="block text-sm font-bold mb-1">コース名</label>
-                            <input type="text" name="courseName"
-                                   class="input input-sm input-bordered w-full bg-base-100" />
-                        </td>
-                        <td width="45%">
-                            <label class="block text-sm font-bold mb-1">コース名（略称）</label>
-                            <input type="text" name="courseShortName"
-                                   class="input input-sm input-bordered w-full bg-base-100" />
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            <div class="flex justify-end gap-3">
-                <label for="course_modal" class="btn btn-sm btn-outline bg-base-100 px-6 cursor-pointer">
-                    キャンセル
-                </label>
-                <button type="submit" class="btn btn-sm btn-primary px-6">
-                    保存する
-                </button>
-            </div>
+    <div class="modal-box max-w-lg bg-base-100">
+        <h3 class="font-bold text-base mb-3">学科・コースを新規登録</h3>
+        <form action="" method="get">
+            <input type="hidden" name="tab" value="curriculum" />
+            <input type="hidden" name="curAction" value="addCourse" />
+            <table width="100%">
+                <tr>
+                    <td width="50%" class="pb-1 text-xs font-bold">学科名 <span class="text-error">*</span></td>
+                    <td width="50%" class="pb-1 text-xs font-bold">学科名（略称）</td>
+                </tr>
+                <tr>
+                    <td class="pr-2 pb-3"><input type="text" name="newDeptName" required placeholder="例：ITビジネス科" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                    <td class="pb-3"><input type="text" name="newDeptShort" placeholder="例：IT科" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                </tr>
+                <tr>
+                    <td class="pb-1 text-xs font-bold">コース名 <span class="text-error">*</span></td>
+                    <td class="pb-1 text-xs font-bold">コース名（略称）</td>
+                </tr>
+                <tr>
+                    <td class="pr-2 pb-3"><input type="text" name="newCourseName" required placeholder="例：ゲームプログラマコース" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                    <td class="pb-3"><input type="text" name="newCourseShort" placeholder="例：GPコース" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                </tr>
+                <tr>
+                    <td colspan="2" align="right" class="pt-2">
+                        <label for="course_create_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                        <button type="submit" class="btn btn-sm btn-primary">登録する</button>
+                    </td>
+                </tr>
+            </table>
         </form>
     </div>
-    <label class="modal-backdrop" for="course_modal">Close</label>
+    <label class="modal-backdrop" for="course_create_modal">Close</label>
 </div>
 
-<%-- 科目の登録変更（編集）モーダル --%>
-<c:forEach var="subject" items="${subjectList}">
-    <input type="checkbox" id="subject_edit_modal_${subject.id}" class="modal-toggle hidden" />
-    <div class="modal" role="dialog">
-        <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-xl bg-base-100">
-            <h3 class="font-bold text-lg mb-4">科目の登録変更</h3>
-
-            <form action="${pageContext.request.contextPath}/app/settings/curriculum/subjects/update" method="post">
-                <input type="hidden" name="id" value="${subject.id}" />
-
-                <div class="bg-base-300/70 p-4 rounded mb-4">
-                    <p class="text-xs font-bold mb-2">学科情報</p>
-                    <table width="100%">
-                        <tr>
-                            <td width="55%" class="pr-4">
-                                <label class="block text-sm font-bold mb-1">学科名</label>
-                                <select name="departmentName" required
-                                        class="select select-sm select-bordered w-full bg-base-100">
-                                    <c:forEach var="course" items="${courseList}">
-                                        <option value="${course.departmentName}"
-                                            <c:if test="${course.departmentName == subject.departmentName}">selected</c:if>>
-                                            <c:out value="${course.departmentName}" />
-                                        </option>
-                                    </c:forEach>
-                                    <c:if test="${empty courseList}">
-                                        <option value="${subject.departmentName}" selected>
-                                            <c:out value="${subject.departmentName}" />
-                                        </option>
-                                    </c:if>
-                                </select>
-                            </td>
-                            <td width="45%">
-                                <label class="block text-sm font-bold mb-1">科目区分</label>
-                                <input type="text" name="category"
-                                       value="<c:out value='${subject.category}' />"
-                                       required
-                                       class="input input-sm input-bordered w-full bg-base-100" />
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div class="bg-base-300/70 p-4 rounded mb-6">
-                    <p class="text-xs font-bold mb-2">科目情報</p>
-                    <table width="100%">
-                        <tr>
-                            <td width="55%" class="pr-4">
-                                <label class="block text-sm font-bold mb-1">科目名</label>
-                                <input type="text" name="subjectName"
-                                       value="<c:out value='${subject.subjectName}' />"
-                                       required
-                                       class="input input-sm input-bordered w-full bg-base-100" />
-                            </td>
-                            <td width="45%">
-                                <label class="block text-sm font-bold mb-1">科目名（略称）</label>
-                                <input type="text" name="subjectShortName"
-                                       value="<c:out value='${subject.subjectShortName}' />"
-                                       required
-                                       class="input input-sm input-bordered w-full bg-base-100" />
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-
-                <div class="flex justify-end gap-3">
-                    <label for="subject_edit_modal_${subject.id}"
-                           class="btn btn-sm btn-outline bg-base-100 px-6 cursor-pointer">
-                        キャンセル
-                    </label>
-                    <button type="submit" class="btn btn-sm btn-primary px-6">
-                        保存する
-                    </button>
-                </div>
-            </form>
-        </div>
-        <label class="modal-backdrop" for="subject_edit_modal_${subject.id}">Close</label>
-    </div>
-</c:forEach>
-
-<%-- 科目新規登録モーダル --%>
+<%-- モーダル②：科目を新規登録 --%>
 <input type="checkbox" id="subject_create_modal" class="modal-toggle hidden" />
 <div class="modal" role="dialog">
-    <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-xl bg-base-100">
-        <h3 class="font-bold text-lg mb-4">科目の新規登録</h3>
-
-        <form action="${pageContext.request.contextPath}/app/settings/curriculum/subjects/create" method="post">
-            <div class="bg-base-300/70 p-4 rounded mb-4">
-                <p class="text-xs font-bold mb-2">学科情報</p>
-                <table width="100%">
-                    <tr>
-                        <td width="55%" class="pr-4">
-                            <label class="block text-sm font-bold mb-1">学科名</label>
-                            <select name="departmentName" required
-                                    class="select select-sm select-bordered w-full bg-base-100">
-                                <option value="">学科を選択してください</option>
-                                <c:forEach var="course" items="${courseList}">
-                                    <option value="${course.departmentName}">
-                                        <c:out value="${course.departmentName}" />
-                                    </option>
-                                </c:forEach>
-                            </select>
-                        </td>
-                        <td width="45%">
-                            <label class="block text-sm font-bold mb-1">科目区分</label>
-                            <input type="text" name="category" required
-                                   class="input input-sm input-bordered w-full bg-base-100" />
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            <div class="bg-base-300/70 p-4 rounded mb-6">
-                <p class="text-xs font-bold mb-2">科目情報</p>
-                <table width="100%">
-                    <tr>
-                        <td width="55%" class="pr-4">
-                            <label class="block text-sm font-bold mb-1">科目名</label>
-                            <input type="text" name="subjectName" required
-                                   class="input input-sm input-bordered w-full bg-base-100" />
-                        </td>
-                        <td width="45%">
-                            <label class="block text-sm font-bold mb-1">科目名（略称）</label>
-                            <input type="text" name="subjectShortName" required
-                                   class="input input-sm input-bordered w-full bg-base-100" />
-                        </td>
-                    </tr>
-                </table>
-            </div>
-
-            <div class="flex justify-end gap-3">
-                <label for="subject_create_modal"
-                       class="btn btn-sm btn-outline bg-base-100 px-6 cursor-pointer">
-                    キャンセル
-                </label>
-                <button type="submit" class="btn btn-sm btn-primary px-6">
-                    保存する
-                </button>
-            </div>
+    <div class="modal-box max-w-lg bg-base-100">
+        <h3 class="font-bold text-base mb-3">科目を新規登録</h3>
+        <form action="" method="get">
+            <input type="hidden" name="tab" value="curriculum" />
+            <input type="hidden" name="curAction" value="addSubject" />
+            <table width="100%">
+                <tr><td colspan="2" class="pb-1 text-xs font-bold">対象学科</td></tr>
+                <tr>
+                    <td colspan="2" class="pb-3">
+                        <select name="newTargetDept" class="select select-sm select-bordered bg-base-100 w-full">
+                            <option value="全学科共通">全学科共通</option>
+                            <c:forEach var="row" items="${fn:split(sessionScope.draftCoursesData, ';;')}">
+                                <c:set var="cols" value="${fn:split(row, '|')}" />
+                                <option value="<c:out value='${cols[0]}' />"><c:out value="${cols[0]}" /></option>
+                            </c:forEach>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td width="50%" class="pb-1 text-xs font-bold">科目名 <span class="text-error">*</span></td>
+                    <td width="50%" class="pb-1 text-xs font-bold">科目略称</td>
+                </tr>
+                <tr>
+                    <td class="pr-2 pb-3"><input type="text" name="newSubjectName" required placeholder="例：Javaプログラミング基礎" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                    <td class="pb-3"><input type="text" name="newSubjectShort" placeholder="例：Java基礎" class="input input-sm input-bordered bg-base-100 w-full" /></td>
+                </tr>
+                <tr><td colspan="2" class="pb-1 text-xs font-bold">区分</td></tr>
+                <tr>
+                    <td colspan="2" class="pb-3 text-xs">
+                        <label class="mr-4"><input type="radio" name="newSubjectCategory" value="必修" checked class="radio radio-xs radio-primary" /> 必修</label>
+                        <label><input type="radio" name="newSubjectCategory" value="選択" class="radio radio-xs radio-primary" /> 選択</label>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2" align="right" class="pt-2">
+                        <label for="subject_create_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                        <button type="submit" class="btn btn-sm btn-primary">登録する</button>
+                    </td>
+                </tr>
+            </table>
         </form>
     </div>
     <label class="modal-backdrop" for="subject_create_modal">Close</label>

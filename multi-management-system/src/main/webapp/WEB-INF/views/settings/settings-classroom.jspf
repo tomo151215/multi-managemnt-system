@@ -1,487 +1,459 @@
 <%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 
-<%-- ================================================================= --%>
-<%-- JSPF単体動作：各座席の編集内容（ラベル・生徒・ステータス・備考）保持 --%>
-<%-- ================================================================= --%>
-<%
-    request.setCharacterEncoding("UTF-8");
+<%-- ===================================================================== --%>
+<%-- 【4】「教室・座席」タブ（currentTab == 'classroom'）                   --%>
+<%-- ===================================================================== --%>
 
-    java.util.Map<String, java.util.Map<String, String>> seatCustomMap =
-        (java.util.Map<String, java.util.Map<String, String>>) session.getAttribute("sessionSeatCustomMap");
+<c:set var="roomSubTab" value="${empty param.sub ? 'rooms' : param.sub}" />
 
-    if (seatCustomMap == null) {
-        seatCustomMap = new java.util.HashMap<>();
-        session.setAttribute("sessionSeatCustomMap", seatCustomMap);
-    }
+<%-- サブタブ切り替え --%>
+<div class="flex gap-2 mb-4">
+    <a href="?tab=classroom&sub=seatmap"
+       class="btn btn-sm ${roomSubTab == 'seatmap' ? 'btn-primary' : 'bg-base-100 border border-base-content/20'}">
+        座席表管理
+    </a>
+    <a href="?tab=classroom&sub=rooms"
+       class="btn btn-sm ${roomSubTab == 'rooms' ? 'btn-primary' : 'bg-base-100 border border-base-content/20'}">
+        教室・会場管理 <span class="badge badge-sm badge-neutral ml-1">4</span>
+    </a>
+</div>
 
-    String seatAction = request.getParameter("seatAction");
-    String targetSeatKey = request.getParameter("targetSeatKey");
+<c:choose>
+    <%-- ================================================================= --%>
+    <%-- サブタブ1：座席表管理                                             --%>
+    <%-- ================================================================= --%>
+    <c:when test="${roomSubTab == 'seatmap'}">
 
-    if ("update".equals(seatAction) && targetSeatKey != null && !targetSeatKey.isEmpty()) {
-        java.util.Map<String, String> info = seatCustomMap.getOrDefault(targetSeatKey, new java.util.HashMap<>());
-        String label = request.getParameter("seatLabel");
-        String studentName = request.getParameter("studentName");
-        String status = request.getParameter("seatStatus");
-        String memo = request.getParameter("seatMemo");
+        <%-- ① 座席表条件・サイズ設定 --%>
+        <section class="bg-base-200 p-4 rounded-lg">
+            <h2 class="font-bold mb-2">座席表の条件・サイズ設定</h2>
+            <form action="${pageContext.request.contextPath}/app/settings/seatmap-config" method="post">
+                <table width="100%">
+                    <tr>
+                        <td width="30%">対象教室（授業用）</td>
+                        <td width="25%">座席表区分</td>
+                        <td width="45%">
+                            <table width="100%">
+                                <tr>
+                                    <td>座席表（学科・学年・コース）</td>
+                                    <td align="right">
+                                        <label for="new_map_modal" class="text-xs font-bold text-primary cursor-pointer hover:underline">＋追加</label>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="pr-2">
+                            <select name="roomId" class="select select-sm select-bordered bg-base-100 w-full">
+                                <option value="room-301" selected>本館3F 301PC演習室</option>
+                                <option value="room-201">本館2F 201講義室</option>
+                                <option value="room-102">本館1F 102CGスタジオ</option>
+                            </select>
+                        </td>
+                        <td class="pr-2">
+                            <select name="seatScope" class="select select-sm select-bordered bg-base-100 w-full">
+                                <option value="CLASS_COMMON">クラス共通</option>
+                                <option value="COURSE" selected>コース別</option>
+                                <option value="ELECTIVE">選択授業用</option>
+                            </select>
+                        </td>
+                        <td>
+                            <select name="mapId" class="select select-sm select-bordered bg-base-100 w-full">
+                                <option value="map-301-it-game" selected>[コース別] 1年 ITビジネス科 ゲームプログラマコース</option>
+                                <option value="map-301-web-app">[コース別] 1年 Webクリエイター科 アプリクリエイターコース</option>
+                            </select>
+                        </td>
+                    </tr>
+                </table>
 
-        info.put("label", label != null ? label.trim() : "");
-        info.put("studentName", studentName != null ? studentName.trim() : "");
-        info.put("status", (status != null && !status.isEmpty()) ? status : "NORMAL");
-        info.put("memo", memo != null ? memo.trim() : "");
-        seatCustomMap.put(targetSeatKey, info);
-    } else if ("clear".equals(seatAction) && targetSeatKey != null && !targetSeatKey.isEmpty()) {
-        java.util.Map<String, String> info = seatCustomMap.getOrDefault(targetSeatKey, new java.util.HashMap<>());
-        info.put("studentName", "__EMPTY__");
-        seatCustomMap.put(targetSeatKey, info);
-    }
-    request.setAttribute("activeSeatCustomMap", seatCustomMap);
-%>
+                <table width="100%" class="mt-3">
+                    <tr>
+                        <td>
+                            <table>
+                                <tr>
+                                    <td>行数（縦）</td>
+                                    <td></td>
+                                    <td>列数（横）</td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td><input type="number" name="seatRows" value="5" min="1" max="12" class="input input-sm input-bordered bg-base-100 w-20 text-center" /></td>
+                                    <td>&nbsp;&times;&nbsp;</td>
+                                    <td><input type="number" name="seatCols" value="6" min="1" max="14" class="input input-sm input-bordered bg-base-100 w-20 text-center" /></td>
+                                    <td class="pl-2"><button type="submit" class="btn btn-sm btn-outline bg-base-100">反映</button></td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td align="right">
+                            <table>
+                                <tr>
+                                    <td>適用開始日</td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td><input type="date" name="effectiveDate" value="2026-12-10" class="input input-sm input-bordered bg-base-100" /></td>
+                                    <td class="pl-2">
+                                        <label for="save_confirm_modal" class="btn btn-sm btn-primary cursor-pointer">保存確認</label>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
 
-<c:set var="roomSubTab" value="${empty param.sub ? 'seat' : param.sub}" />
-<c:set var="currentSeatRows" value="${empty param.seatRows ? 5 : param.seatRows}" />
-<c:set var="currentSeatCols" value="${empty param.seatCols ? 6 : param.seatCols}" />
-<c:set var="sampleNames" value="${['佐藤 健太','鈴木 美咲','高橋 翔太','田中 陽菜','伊藤 大輔','渡辺 結衣','山本 拓海','中村 さくら','小林 蓮','加藤 凛','吉田 颯太','山田 葵','佐々木 陸','山口 紬','松本 悠真','井上 芽依','木村 湊','林 莉子','斎藤 樹','清水 琴音','山崎 朝陽','森 彩花','池田 悠人','橋本 杏奈','阿部 健人','石川 優奈','山下 涼太','中島 真央','小川 航平','前田 遥']}" />
+                <hr class="my-3 border-base-content/15" />
 
-<section class="bg-base-200 p-6 rounded-xl w-full">
+                <table width="100%">
+                    <tr>
+                        <td class="text-xs">
+                            通常: <strong>30</strong> ／ 優先: <strong>0</strong> ／ 不可: <strong>0</strong> ／ 着席: <strong>0名</strong>
+                        </td>
+                        <td align="right">
+                            <button type="submit" formaction="${pageContext.request.contextPath}/app/settings/seatmap-auto-assign"
+                                    class="btn btn-sm bg-primary/15 text-primary border border-primary/30">
+                                学籍番号順に生徒を一括配置
+                            </button>
+                            <label for="history_modal" class="btn btn-sm bg-base-100 border border-base-content/20 ml-1 cursor-pointer">
+                                版・履歴 <span class="badge badge-sm badge-primary ml-1">1</span>
+                            </label>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </section>
 
-    <%-- サブタブ切り替えバー --%>
-    <div class="flex items-center gap-2 mb-5 pb-3 border-b border-base-content/20">
-        <a href="?tab=classroom&sub=seat&seatRows=${currentSeatRows}&seatCols=${currentSeatCols}"
-           class="btn btn-sm px-5 ${roomSubTab == 'seat' ? 'btn-primary font-bold' : 'bg-base-100 border border-base-content/30'}">
-            座席表管理
-        </a>
-        <a href="?tab=classroom&sub=venue"
-           class="btn btn-sm px-5 ${roomSubTab == 'venue' ? 'btn-primary font-bold' : 'bg-base-100 border border-base-content/30'}">
-            教室・会場管理
-        </a>
-    </div>
+        <%-- ② 座席レイアウト図（5行 × 6列） --%>
+        <section class="bg-base-200 p-4 rounded-lg mt-6 overflow-x-auto">
+            <h2 class="font-bold mb-2">座席レイアウト編集（クリックで割当・ステータス編集）</h2>
+            <div class="bg-base-100 p-4 rounded-lg border border-base-content/15">
+                <div class="text-center mb-4">
+                    <span class="inline-block px-12 py-1.5 rounded bg-base-200 font-bold text-xs">【教卓・スクリーン】</span>
+                </div>
 
-    <c:choose>
-        <%-- ① 座席表管理 --%>
-        <c:when test="${roomSubTab == 'seat'}">
-
-            <div class="bg-base-300/60 p-5 rounded-xl mb-6">
-                <h3 class="font-bold text-lg mb-3">座席表管理の設定</h3>
-
-                <form method="get" class="m-0">
-                    <input type="hidden" name="tab" value="classroom" />
-                    <input type="hidden" name="sub" value="seat" />
-
-                    <table width="100%" cellspacing="0" cellpadding="0">
+                <table class="mx-auto border-separate border-spacing-2">
+                    <c:forEach var="r" begin="0" end="4">
                         <tr>
-                            <td valign="bottom" class="pr-3 pb-1.5 text-sm font-bold" style="width: 170px; white-space: nowrap;">
-                                対象教室（授業用）
-                            </td>
-                            <td valign="bottom" class="pr-3 pb-1.5 text-sm font-bold" style="width: 155px; white-space: nowrap;">
-                                座席表区分
-                            </td>
-                            <td valign="bottom" class="pr-3 pb-1.5" style="width: auto;">
-                                <table width="100%" cellspacing="0" cellpadding="0">
-                                    <tr>
-                                        <td valign="bottom" class="text-sm font-bold" style="white-space: nowrap;">
-                                            座席表名
-                                        </td>
-                                        <td align="right" valign="bottom" style="white-space: nowrap;">
-                                            <label for="seatmap_create_modal"
-                                                   class="btn btn-sm bg-primary/30 text-base-content border-none cursor-pointer px-4 font-bold">
-                                                ＋追加
-                                            </label>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </td>
-                            <td valign="bottom" class="pr-3 pb-1.5 text-sm font-bold" style="width: 110px; white-space: nowrap;">
-                                行数（縦）
-                            </td>
-                            <td valign="bottom" class="pr-3 pb-1.5 text-sm font-bold" style="width: 110px; white-space: nowrap;">
-                                列数（横）
-                            </td>
-                            <td style="width: 85px;"></td>
-                            <td style="width: 115px;"></td>
+                            <c:forEach var="c" begin="0" end="5">
+                                <c:set var="seatNum" value="${r * 6 + c + 1}" />
+                                <td>
+                                    <label for="edit_seat_modal_${r}_${c}"
+                                           class="block w-24 p-2 rounded-lg border border-primary/30 bg-primary/5 hover:bg-primary/15 text-center cursor-pointer">
+                                        <div class="text-xs font-bold text-primary">席${seatNum < 10 ? '0' : ''}${seatNum}</div>
+                                        <div class="text-[11px] text-base-content/50 mt-0.5">空席</div>
+                                    </label>
+                                </td>
+                            </c:forEach>
                         </tr>
+                    </c:forEach>
+                </table>
+            </div>
+        </section>
 
+    </c:when>
+
+    <%-- ================================================================= --%>
+    <%-- サブタブ2：教室・会場管理                                         --%>
+    <%-- ================================================================= --%>
+    <c:when test="${roomSubTab == 'rooms'}">
+
+        <%-- ① 教室・会場の新規登録 --%>
+        <section class="bg-base-200 p-4 rounded-lg">
+            <h2 class="font-bold mb-2">教室・会場の新規登録</h2>
+            <form action="${pageContext.request.contextPath}/app/settings/rooms-add" method="post">
+                <table width="100%">
+                    <tr>
+                        <td width="45%">教室・会場名</td>
+                        <td width="35%">用途区分</td>
+                        <td width="20%"></td>
+                    </tr>
+                    <tr>
+                        <td class="pr-2">
+                            <input type="text" name="newRoomName" required placeholder="例：本館3F 302講義室 / 面接室B"
+                                   class="input input-sm input-bordered bg-base-100 w-full" />
+                        </td>
+                        <td class="pr-2">
+                            <select name="newRoomPurpose" class="select select-sm select-bordered bg-base-100 w-full">
+                                <option value="CLASS">授業用（座席表・時間割対象）</option>
+                                <option value="CAREER">就活選考用（校内会場予約対象）</option>
+                            </select>
+                        </td>
+                        <td align="right">
+                            <button type="submit" class="btn btn-sm btn-primary w-full">＋ 教室を登録する</button>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </section>
+
+        <%-- ② 登録済み教室・校内会場一覧 --%>
+        <section class="bg-base-200 p-4 rounded-lg mt-6">
+            <h2 class="font-bold mb-2">登録済み教室・校内会場一覧</h2>
+            <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto">
+                <table class="table table-sm w-full">
+                    <thead>
+                        <tr class="bg-base-200/60">
+                            <th>教室・会場名</th>
+                            <th>用途区分</th>
+                            <th>紐づく座席表 / 会場利用設定</th>
+                            <th class="text-right">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
                         <tr>
-                            <td valign="middle" class="pr-3">
-                                <select name="roomId" style="width: 100%;" class="select select-md select-bordered bg-base-100">
-                                    <option value="">[教室名]</option>
-                                    <c:forEach var="room" items="${roomList}">
-                                        <option value="${room.id}" <c:if test="${param.roomId == room.id}">selected</c:if>>
-                                            <c:out value="${room.name}" />
-                                        </option>
-                                    </c:forEach>
-                                </select>
+                            <td class="font-bold">本館3F 301PC演習室</td>
+                            <td><span class="badge badge-sm bg-primary/15 text-primary border-none font-bold">授業用</span></td>
+                            <td>
+                                <a href="?tab=classroom&sub=seatmap" class="badge badge-sm badge-outline text-primary">[コース別] 1年 ITビジネス科 ゲームプログラマコース</a>
+                                <a href="?tab=classroom&sub=seatmap" class="badge badge-sm badge-outline text-primary">[コース別] 1年 Webクリエイター科 アプリクリエイターコース</a>
                             </td>
-
-                            <td valign="middle" class="pr-3">
-                                <select name="seatMapCategory" style="width: 100%;" class="select select-md select-bordered bg-base-100">
-                                    <option value="">座席表区分</option>
-                                    <option value="CLASS" <c:if test="${param.seatMapCategory == 'CLASS'}">selected</c:if>>クラス共通</option>
-                                    <option value="SUBJECT" <c:if test="${param.seatMapCategory == 'SUBJECT'}">selected</c:if>>科目別</option>
-                                    <option value="EXAM" <c:if test="${param.seatMapCategory == 'EXAM'}">selected</c:if>>試験用</option>
-                                </select>
+                            <td class="text-right whitespace-nowrap">
+                                <a href="?tab=classroom&sub=seatmap" class="btn btn-xs bg-primary/15 text-primary border-none">座席表を開く →</a>
+                                <form action="${pageContext.request.contextPath}/app/settings/rooms-delete" method="post" class="inline">
+                                    <input type="hidden" name="targetRoomId" value="room-301" />
+                                    <button type="submit" class="btn btn-xs btn-outline btn-error">削除</button>
+                                </form>
                             </td>
-
-                            <td valign="middle" class="pr-3">
-                                <input type="text" name="seatMapName" value="${empty param.seatMapName ? seatMapName : param.seatMapName}"
-                                       placeholder="[座席表名]"
-                                       style="width: 100%;"
-                                       class="input input-md input-bordered bg-base-100" />
+                        </tr>
+                        <tr>
+                            <td class="font-bold">本館2F 201講義室</td>
+                            <td><span class="badge badge-sm bg-primary/15 text-primary border-none font-bold">授業用</span></td>
+                            <td>
+                                <a href="?tab=classroom&sub=seatmap" class="badge badge-sm badge-outline text-primary">[クラス共通] 1年 ITビジネス科 AI・プログラマコース</a>
                             </td>
-
-                            <td valign="middle" class="pr-3">
-                                <input type="number" name="seatRows" value="${currentSeatRows}" min="1" max="15"
-                                       style="width: 100%;"
-                                       class="input input-md input-bordered rounded-2xl bg-base-100 text-center font-bold" />
+                            <td class="text-right whitespace-nowrap">
+                                <a href="?tab=classroom&sub=seatmap" class="btn btn-xs bg-primary/15 text-primary border-none">座席表を開く →</a>
+                                <form action="${pageContext.request.contextPath}/app/settings/rooms-delete" method="post" class="inline">
+                                    <input type="hidden" name="targetRoomId" value="room-201" />
+                                    <button type="submit" class="btn btn-xs btn-outline btn-error">削除</button>
+                                </form>
                             </td>
-
-                            <td valign="middle" class="pr-3">
-                                <input type="number" name="seatCols" value="${currentSeatCols}" min="1" max="15"
-                                       style="width: 100%;"
-                                       class="input input-md input-bordered rounded-2xl bg-base-100 text-center font-bold" />
-                            </td>
-
-                            <td valign="middle" class="pr-2">
-                                <button type="submit"
-                                        style="width: 100%; white-space: nowrap;"
-                                        class="btn btn-md btn-outline bg-base-100 font-bold">
-                                    反映
-                                </button>
-                            </td>
-
-                            <td valign="middle" align="right">
-                                <label for="seatmap_confirm_modal"
-                                       style="width: 100%; white-space: nowrap;"
-                                       class="btn btn-md rounded-full bg-primary/30 text-base-content border-none cursor-pointer font-bold">
-                                    保存確認
+                        </tr>
+                        <tr>
+                            <td class="font-bold">キャリアセンター 面接室A</td>
+                            <td><span class="badge badge-sm bg-success/15 text-success border-none font-bold">就活選考用</span></td>
+                            <td>
+                                <label for="career_venue_modal_1" class="badge badge-sm badge-outline text-success cursor-pointer">
+                                    [会場利用ルール] 月〜金 09:00〜18:30（オンライン面接 / 対面面接）
                                 </label>
+                            </td>
+                            <td class="text-right whitespace-nowrap">
+                                <label for="career_venue_modal_1" class="btn btn-xs bg-success/15 text-success border-none cursor-pointer">会場設定を開く</label>
+                                <form action="${pageContext.request.contextPath}/app/settings/rooms-delete" method="post" class="inline">
+                                    <input type="hidden" name="targetRoomId" value="room-career-1" />
+                                    <button type="submit" class="btn btn-xs btn-outline btn-error">削除</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </c:when>
+</c:choose>
+
+<%-- ===================================================================== --%>
+<%-- モーダル群（daisyUI checkbox + label のみで開閉）                     --%>
+<%-- ===================================================================== --%>
+
+<%-- 座席詳細編集モーダル --%>
+<c:forEach var="r" begin="0" end="4">
+    <c:forEach var="c" begin="0" end="5">
+        <c:set var="seatNum" value="${r * 6 + c + 1}" />
+        <input type="checkbox" id="edit_seat_modal_${r}_${c}" class="modal-toggle hidden" />
+        <div class="modal" role="dialog">
+            <div class="modal-box max-w-md bg-base-100">
+                <h3 class="font-bold text-base mb-3">座席・生徒割当の編集（${r + 1}行目 - ${c + 1}列目）</h3>
+                <form action="${pageContext.request.contextPath}/app/settings/seatmap-seat-update" method="post">
+                    <input type="hidden" name="rowIdx" value="${r}" />
+                    <input type="hidden" name="colIdx" value="${c}" />
+                    <table width="100%">
+                        <tr><td class="pb-1 text-xs font-bold">席番号・ラベル</td></tr>
+                        <tr><td class="pb-3"><input type="text" name="seatLabel" value="席${seatNum < 10 ? '0' : ''}${seatNum}" class="input input-sm input-bordered bg-base-100 w-full" /></td></tr>
+                        <tr><td class="pb-1 text-xs font-bold">割当生徒名</td></tr>
+                        <tr>
+                            <td class="pb-3">
+                                <select name="assignee" class="select select-sm select-bordered bg-base-100 w-full">
+                                    <option value="">（空席）</option>
+                                    <option value="佐藤 健太">佐藤 健太</option>
+                                    <option value="鈴木 美咲">鈴木 美咲</option>
+                                    <option value="高橋 翔太">高橋 翔太</option>
+                                </select>
+                            </td>
+                        </tr>
+                        <tr><td class="pb-1 text-xs font-bold">座席ステータス</td></tr>
+                        <tr>
+                            <td class="pb-3 text-xs">
+                                <label class="mr-3"><input type="radio" name="seatStatus" value="normal" checked class="radio radio-xs radio-primary" /> 通常席</label>
+                                <label class="mr-3"><input type="radio" name="seatStatus" value="priority" class="radio radio-xs radio-warning" /> 優先・配慮</label>
+                                <label><input type="radio" name="seatStatus" value="broken" class="radio radio-xs radio-error" /> 使用不可</label>
+                            </td>
+                        </tr>
+                        <tr><td class="pb-1 text-xs font-bold">備考メモ</td></tr>
+                        <tr><td class="pb-3"><input type="text" name="seatNote" placeholder="例：前方スクリーン見やすい位置" class="input input-sm input-bordered bg-base-100 w-full" /></td></tr>
+                        <tr>
+                            <td align="right" class="pt-2">
+                                <label for="edit_seat_modal_${r}_${c}" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                                <button type="submit" class="btn btn-sm btn-primary">反映する</button>
                             </td>
                         </tr>
                     </table>
                 </form>
             </div>
-
-            <%-- 下部：座席レイアウト表示エリア --%>
-            <div class="bg-base-100 p-8 rounded-2xl border border-base-content/10 overflow-x-auto">
-                <div class="flex justify-center mb-8">
-                    <div class="bg-base-200 text-base-content font-bold text-sm px-20 py-2.5 rounded-lg tracking-wider">
-                        【教卓・スクリーン】
-                    </div>
-                </div>
-
-                <table cellspacing="0" cellpadding="0" class="mx-auto" style="border-collapse: separate; border-spacing: 14px 12px;">
-                    <tbody>
-                        <c:forEach var="r" begin="1" end="${currentSeatRows}">
-                            <tr>
-                                <c:forEach var="c" begin="1" end="${currentSeatCols}">
-                                    <c:set var="seatKey" value="${r}_${c}" />
-                                    <c:set var="seatNum" value="${(r - 1) * currentSeatCols + c}" />
-                                    <c:set var="seatNumFormatted" value="${seatNum < 10 ? '0'.concat(seatNum) : seatNum}" />
-                                    <c:set var="nameIndex" value="${(seatNum - 1) % 30}" />
-                                    <c:set var="custom" value="${activeSeatCustomMap[seatKey]}" />
-
-                                    <c:set var="displayLabel" value="${not empty custom.label ? custom.label : '席'.concat(seatNumFormatted)}" />
-
-                                    <c:choose>
-                                        <c:when test="${custom.studentName == '__EMPTY__'}">
-                                            <c:set var="displayStudent" value="（空席）" />
-                                        </c:when>
-                                        <c:when test="${not empty custom.studentName}">
-                                            <c:set var="displayStudent" value="${custom.studentName}" />
-                                        </c:when>
-                                        <c:when test="${not empty studentList && seatNum <= studentList.size()}">
-                                            <c:set var="displayStudent" value="${studentList[seatNum - 1].name}" />
-                                        </c:when>
-                                        <c:otherwise>
-                                            <c:set var="displayStudent" value="${sampleNames[nameIndex]}" />
-                                        </c:otherwise>
-                                    </c:choose>
-
-                                    <c:set var="seatStatus" value="${empty custom.status ? 'NORMAL' : custom.status}" />
-                                    <c:choose>
-                                        <c:when test="${seatStatus == 'PRIORITY'}">
-                                            <c:set var="cardClass" value="border-warning bg-warning/15 hover:bg-warning/25" />
-                                            <c:set var="labelClass" value="text-warning-content" />
-                                        </c:when>
-                                        <c:when test="${seatStatus == 'DISABLED'}">
-                                            <c:set var="cardClass" value="border-error/60 bg-error/10 opacity-75 hover:opacity-100" />
-                                            <c:set var="labelClass" value="text-error" />
-                                        </c:when>
-                                        <c:otherwise>
-                                            <c:set var="cardClass" value="border-primary/25 bg-primary/5 hover:bg-primary/15" />
-                                            <c:set var="labelClass" value="text-primary" />
-                                        </c:otherwise>
-                                    </c:choose>
-
-                                    <td>
-                                        <label for="seat_edit_modal_${r}_${c}"
-                                               class="block w-32 py-2.5 px-3 rounded-xl border ${cardClass} text-center shadow-2xs cursor-pointer transition">
-                                            <div class="text-xs font-bold ${labelClass} mb-0.5 truncate">
-                                                <c:out value="${displayLabel}" />
-                                            </div>
-                                            <div class="text-xs font-bold text-base-content truncate">
-                                                <c:out value="${seatStatus == 'DISABLED' ? '使用不可' : displayStudent}" />
-                                            </div>
-                                        </label>
-                                    </td>
-                                </c:forEach>
-                            </tr>
-                        </c:forEach>
-                    </tbody>
-                </table>
-            </div>
-
-        </c:when>
-
-        <%-- ② 教室・会場管理 --%>
-        <c:when test="${roomSubTab == 'venue'}">
-            <div class="p-4 bg-base-100 rounded-lg border border-base-content/20">
-                <h3 class="font-bold text-lg">教室・会場管理</h3>
-                <p class="text-sm text-base-content/70 mt-1">ここに「教室・会場管理」の画面を作成します。</p>
-            </div>
-        </c:when>
-    </c:choose>
-
-</section>
-
-<%-- ===================================================================== --%>
-<%-- モーダル群（sectionの外に配置してクリック干渉を防止）                   --%>
-<%-- ===================================================================== --%>
-<c:if test="${roomSubTab == 'seat'}">
-
-    <%-- モーダル①：【座席・生徒割当の編集】 --%>
-    <c:forEach var="r" begin="1" end="${currentSeatRows}">
-        <c:forEach var="c" begin="1" end="${currentSeatCols}">
-            <c:set var="seatKey" value="${r}_${c}" />
-            <c:set var="seatNum" value="${(r - 1) * currentSeatCols + c}" />
-            <c:set var="seatNumFormatted" value="${seatNum < 10 ? '0'.concat(seatNum) : seatNum}" />
-            <c:set var="nameIndex" value="${(seatNum - 1) % 30}" />
-            <c:set var="custom" value="${activeSeatCustomMap[seatKey]}" />
-
-            <c:set var="defaultLabel" value="${not empty custom.label ? custom.label : '席'.concat(seatNumFormatted)}" />
-            <c:choose>
-                <c:when test="${custom.studentName == '__EMPTY__'}">
-                    <c:set var="currentStudent" value="" />
-                </c:when>
-                <c:when test="${not empty custom.studentName}">
-                    <c:set var="currentStudent" value="${custom.studentName}" />
-                </c:when>
-                <c:when test="${not empty studentList && seatNum <= studentList.size()}">
-                    <c:set var="currentStudent" value="${studentList[seatNum - 1].name}" />
-                </c:when>
-                <c:otherwise>
-                    <c:set var="currentStudent" value="${sampleNames[nameIndex]}" />
-                </c:otherwise>
-            </c:choose>
-            <c:set var="currentStatus" value="${empty custom.status ? 'NORMAL' : custom.status}" />
-
-            <input type="checkbox" id="seat_edit_modal_${r}_${c}" class="modal-toggle hidden" />
-            <div class="modal" role="dialog">
-                <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-2xl bg-base-100 p-6">
-                    <h3 class="font-bold text-2xl">座席・生徒割当の編集</h3>
-                    <p class="text-base font-bold mt-2 pb-4 border-b-2 border-base-content/80">
-                        ${r}行目 - ${c}列目（1年 ITビジネス科 ゲームプログラマコース）
-                    </p>
-
-                    <form method="get" class="mt-5 m-0">
-                        <input type="hidden" name="tab" value="classroom" />
-                        <input type="hidden" name="sub" value="seat" />
-                        <input type="hidden" name="seatRows" value="${currentSeatRows}" />
-                        <input type="hidden" name="seatCols" value="${currentSeatCols}" />
-                        <input type="hidden" name="seatAction" value="update" />
-                        <input type="hidden" name="targetSeatKey" value="${seatKey}" />
-
-                        <div class="bg-base-300/70 p-5 rounded-lg mb-6">
-                            <div class="mb-4">
-                                <div class="text-sm font-bold mb-1.5">席番号・ラベル</div>
-                                <input type="text" name="seatLabel" value="<c:out value='${defaultLabel}' />"
-                                       style="display: block; width: 100%; max-width: none;"
-                                       class="input input-md input-bordered bg-base-100" />
-                            </div>
-
-                            <div class="mb-5">
-                                <table width="100%" cellspacing="0" cellpadding="0" class="mb-1.5">
-                                    <tr>
-                                        <td class="text-sm font-bold">割当生徒名</td>
-                                        <td align="right">
-                                            <a href="?tab=classroom&sub=seat&seatRows=${currentSeatRows}&seatCols=${currentSeatCols}&seatAction=clear&targetSeatKey=${seatKey}"
-                                               class="btn btn-xs bg-primary/30 text-base-content border-none px-3 font-bold">
-                                                クリア（空席）
-                                            </a>
-                                        </td>
-                                    </tr>
-                                </table>
-
-                                <select name="studentName"
-                                        style="display: block; width: 100%; max-width: none;"
-                                        class="select select-md select-bordered bg-base-100">
-                                    <option value="__EMPTY__" <c:if test="${empty currentStudent}">selected</c:if>>（空席）</option>
-                                    <c:choose>
-                                        <c:when test="${not empty studentList}">
-                                            <c:forEach var="st" items="${studentList}">
-                                                <option value="${st.name}" <c:if test="${currentStudent == st.name}">selected</c:if>>
-                                                    <c:out value="${st.name}" />
-                                                </option>
-                                            </c:forEach>
-                                        </c:when>
-                                        <c:otherwise>
-                                            <c:forEach var="sName" items="${sampleNames}">
-                                                <option value="${sName}" <c:if test="${currentStudent == sName}">selected</c:if>>
-                                                    <c:out value="${sName}" />
-                                                </option>
-                                            </c:forEach>
-                                        </c:otherwise>
-                                    </c:choose>
-                                </select>
-                            </div>
-
-                            <div class="mb-5">
-                                <div class="text-sm font-bold mb-2">座席ステータス</div>
-                                <div class="flex flex-wrap justify-center gap-5">
-                                    <label class="flex items-center gap-2.5 bg-base-100 px-5 py-2 rounded-lg border border-base-content/40 cursor-pointer text-sm font-bold">
-                                        <input type="radio" name="seatStatus" value="NORMAL"
-                                               <c:if test="${currentStatus == 'NORMAL'}">checked</c:if>
-                                               class="radio radio-sm radio-primary" />
-                                        <span>通常席</span>
-                                    </label>
-
-                                    <label class="flex items-center gap-2.5 bg-base-100 px-5 py-2 rounded-lg border border-base-content/40 cursor-pointer text-sm font-bold">
-                                        <input type="radio" name="seatStatus" value="PRIORITY"
-                                               <c:if test="${currentStatus == 'PRIORITY'}">checked</c:if>
-                                               class="radio radio-sm radio-warning" />
-                                        <span>優先配慮</span>
-                                    </label>
-
-                                    <label class="flex items-center gap-2.5 bg-base-100 px-5 py-2 rounded-lg border border-base-content/40 cursor-pointer text-sm font-bold">
-                                        <input type="radio" name="seatStatus" value="DISABLED"
-                                               <c:if test="${currentStatus == 'DISABLED'}">checked</c:if>
-                                               class="radio radio-sm radio-error" />
-                                        <span>使用不可</span>
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div>
-                                <div class="text-sm font-bold mb-1.5">備考メモ</div>
-                                <input type="text" name="seatMemo" value="<c:out value='${custom.memo}' />"
-                                       style="display: block; width: 100%; max-width: none;"
-                                       class="input input-md input-bordered bg-base-100" />
-                            </div>
-                        </div>
-
-                        <div class="flex justify-end items-center gap-3">
-                            <label for="seat_edit_modal_${r}_${c}"
-                                   class="btn btn-md btn-outline bg-base-100 px-8 cursor-pointer">
-                                キャンセル
-                            </label>
-                            <button type="submit"
-                                    class="btn btn-md bg-primary/30 text-base-content border border-primary/50 px-8 font-bold">
-                                この内容で反映
-                            </button>
-                        </div>
-                    </form>
-                </div>
-                <label class="modal-backdrop" for="seat_edit_modal_${r}_${c}">Close</label>
-            </div>
-        </c:forEach>
+            <label class="modal-backdrop" for="edit_seat_modal_${r}_${c}">Close</label>
+        </div>
     </c:forEach>
+</c:forEach>
 
-    <%-- モーダル②：【座席表を追加】 --%>
-    <input type="checkbox" id="seatmap_create_modal" class="modal-toggle hidden" />
-    <div class="modal" role="dialog">
-        <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-2xl bg-base-100 p-6">
-            <h3 class="font-bold text-xl">座席表を追加</h3>
+<%-- 新しい座席表を追加モーダル --%>
+<input type="checkbox" id="new_map_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-md bg-base-100">
+        <h3 class="font-bold text-base mb-3">この教室に新しい座席表を追加</h3>
+        <form action="${pageContext.request.contextPath}/app/settings/seatmap-add" method="post">
+            <table width="100%">
+                <tr>
+                    <td width="50%" class="pb-1 text-xs font-bold">学年</td>
+                    <td width="50%" class="pb-1 text-xs font-bold">座席表区分</td>
+                </tr>
+                <tr>
+                    <td class="pr-2 pb-3">
+                        <select name="newMapGrade" class="select select-sm select-bordered bg-base-100 w-full">
+                            <option value="1年">1年</option>
+                            <option value="2年">2年</option>
+                            <option value="3年">3年</option>
+                        </select>
+                    </td>
+                    <td class="pb-3">
+                        <select name="newMapScope" class="select select-sm select-bordered bg-base-100 w-full">
+                            <option value="CLASS_COMMON">クラス共通</option>
+                            <option value="COURSE" selected>コース別</option>
+                            <option value="ELECTIVE">選択授業用</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr><td colspan="2" class="pb-1 text-xs font-bold">学科</td></tr>
+                <tr>
+                    <td colspan="2" class="pb-3">
+                        <select name="newMapDept" class="select select-sm select-bordered bg-base-100 w-full">
+                            <option value="ITビジネス科">ITビジネス科</option>
+                            <option value="CGデザイン科">CGデザイン科</option>
+                            <option value="Webクリエイター科">Webクリエイター科</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr><td colspan="2" class="pb-1 text-xs font-bold">コース</td></tr>
+                <tr>
+                    <td colspan="2" class="pb-3">
+                        <select name="newMapCourse" class="select select-sm select-bordered bg-base-100 w-full">
+                            <option value="ゲームプログラマコース">ゲームプログラマコース</option>
+                            <option value="AI・プログラマコース">AI・プログラマコース</option>
+                            <option value="3DCG・VFXコース">3DCG・VFXコース</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <td colspan="2" align="right" class="pt-2">
+                        <label for="new_map_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                        <button type="submit" class="btn btn-sm btn-primary">追加する</button>
+                    </td>
+                </tr>
+            </table>
+        </form>
+    </div>
+    <label class="modal-backdrop" for="new_map_modal">Close</label>
+</div>
 
-            <div class="text-center font-bold text-base my-3 pb-3 border-b-2 border-base-content/80">
-                対象教室：<c:out value="${empty selectedRoomName ? '[教室名]' : selectedRoomName}" />
+<%-- 保存確認モーダル --%>
+<input type="checkbox" id="save_confirm_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-lg bg-base-100">
+        <h3 class="font-bold text-base mb-2">座席表の保存内容確認</h3>
+        <p class="text-xs text-base-content/70 mb-3">指定した適用開始日以降にこの座席表が適用されます。</p>
+        <form action="${pageContext.request.contextPath}/app/settings/seatmap-save" method="post">
+            <table width="100%" class="text-xs bg-base-200/70 rounded-lg p-3">
+                <tr>
+                    <td class="p-2"><strong>対象教室：</strong>本館3F 301PC演習室</td>
+                    <td class="p-2"><strong>適用開始日：</strong><input type="date" name="effectiveDate" value="2026-12-10" class="input input-xs input-bordered bg-base-100" /></td>
+                </tr>
+                <tr>
+                    <td class="p-2"><strong>区分：</strong>コース別</td>
+                    <td class="p-2"><strong>規模：</strong>5行 × 6列</td>
+                </tr>
+                <tr>
+                    <td colspan="2" class="p-2"><strong>対象：</strong>1年 ITビジネス科 ゲームプログラマコース</td>
+                </tr>
+            </table>
+            <div class="text-right mt-4">
+                <label for="save_confirm_modal" class="btn btn-sm btn-ghost cursor-pointer">戻って修正する</label>
+                <button type="submit" class="btn btn-sm btn-primary">この内容で保存する</button>
             </div>
+        </form>
+    </div>
+    <label class="modal-backdrop" for="save_confirm_modal">Close</label>
+</div>
 
-            <form action="${pageContext.request.contextPath}/app/settings/room/seat/create" method="post" class="mt-4">
-                <input type="hidden" name="roomId" value="${selectedRoomId}" />
-
-                <div class="bg-base-300/70 p-5 rounded-lg mb-6">
-                    <table width="100%" cellspacing="0" cellpadding="0">
-                        <tr>
-                            <td width="48%" valign="top" class="pb-4 pr-4">
-                                <div class="text-sm font-bold mb-1.5">学年</div>
-                                <select name="grade" style="width: 100%;" class="select select-md select-bordered bg-base-100">
-                                    <option value="">[学年]</option>
-                                    <option value="1">1年</option>
-                                    <option value="2">2年</option>
-                                    <option value="3">3年</option>
-                                </select>
-                            </td>
-                            <td width="52%" valign="top" class="pb-4 pl-4">
-                                <div class="text-sm font-bold mb-1.5">座席表区分</div>
-                                <select name="seatMapCategory" style="width: 100%;" class="select select-md select-bordered bg-base-100">
-                                    <option value="">座席表区分</option>
-                                    <option value="CLASS">クラス共通</option>
-                                    <option value="SUBJECT">科目別</option>
-                                    <option value="EXAM">試験用</option>
-                                </select>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td width="48%" valign="top" class="pb-4 pr-4">
-                                <div class="text-sm font-bold mb-1.5">学科</div>
-                                <select name="departmentId" style="width: 100%;" class="select select-md select-bordered bg-base-100">
-                                    <option value="">[学科]</option>
-                                    <c:forEach var="course" items="${courseList}">
-                                        <option value="${course.id}"><c:out value="${course.departmentName}" /></option>
-                                    </c:forEach>
-                                </select>
-                            </td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td width="48%" valign="top" class="pb-4 pr-4">
-                                <div class="text-sm font-bold mb-1.5">コース</div>
-                                <select name="courseId" style="width: 100%;" class="select select-md select-bordered bg-base-100">
-                                    <option value="">[コース名]</option>
-                                    <c:forEach var="course" items="${courseList}">
-                                        <option value="${course.id}"><c:out value="${course.courseName}" /></option>
-                                    </c:forEach>
-                                </select>
-                            </td>
-                            <td></td>
-                        </tr>
-                        <tr>
-                            <td width="48%" valign="top" class="pb-4 pr-4">
-                                <div class="text-sm font-bold mb-1.5">行数（縦）</div>
-                                <input type="number" name="rows" placeholder="[行数]" min="1" max="15"
-                                       style="width: 100%;"
-                                       class="input input-md input-bordered rounded-2xl bg-base-100 text-center font-bold" />
-                            </td>
-                            <td width="52%" valign="top" class="pb-4 pl-4">
-                                <div class="text-sm font-bold mb-1.5">列数（横）</div>
-                                <input type="number" name="cols" placeholder="[列数]" min="1" max="15"
-                                       style="width: 100%;"
-                                       class="input input-md input-bordered rounded-2xl bg-base-100 text-center font-bold" />
-                            </td>
-                        </tr>
-                    </table>
-
-                    <div class="pt-1">
-                        <label class="flex items-center gap-2.5 cursor-pointer text-sm font-bold">
-                            <input type="checkbox" name="copyLayout" value="true"
-                                   class="checkbox checkbox-sm checkbox-primary bg-base-100" />
-                            <span>現在表示中の座席レイアウト（席番号・行×列）をコピーして作成する</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="flex justify-end items-center gap-3">
-                    <label for="seatmap_create_modal"
-                           class="btn btn-md btn-outline bg-base-100 px-8 cursor-pointer">
-                        キャンセル
-                    </label>
-                    <button type="submit"
-                            class="btn btn-md bg-primary/30 text-base-content border border-primary/50 px-8 font-bold">
-                        追加する
-                    </button>
-                </div>
+<%-- 版・履歴モーダル --%>
+<input type="checkbox" id="history_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-xl bg-base-100">
+        <h3 class="font-bold text-base mb-3">座席表バージョン・席替え割当履歴</h3>
+        <div class="p-3 rounded-lg border border-base-content/20 bg-base-200/40 flex items-center justify-between text-xs">
+            <div>
+                <div class="font-bold">[コース別] 1年 ITビジネス科 ゲームプログラマコース <span class="text-success ml-1">最新</span></div>
+                <div class="text-base-content/70 mt-1">適用開始日: 2026-12-10 ／ 規模: 5行×6列</div>
+            </div>
+            <form action="${pageContext.request.contextPath}/app/settings/seatmap-restore" method="post">
+                <button type="submit" class="btn btn-xs btn-outline bg-base-100">↺ 呼び出し</button>
             </form>
         </div>
-        <label class="modal-backdrop" for="seatmap_create_modal">Close</label>
+        <div class="text-right mt-4">
+            <label for="history_modal" class="btn btn-sm btn-outline">閉じる</label>
+        </div>
     </div>
+    <label class="modal-backdrop" for="history_modal">Close</label>
+</div>
 
-</c:if>
+<%-- 会場利用設定モーダル --%>
+<input type="checkbox" id="career_venue_modal_1" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-lg bg-base-100">
+        <h3 class="font-bold text-base mb-3">キャリアセンター 面接室A（就活選考用）設定</h3>
+        <form action="${pageContext.request.contextPath}/app/settings/venue-config" method="post">
+            <table width="100%" class="text-xs">
+                <tr><td class="pb-1 font-bold">予約可能曜日</td></tr>
+                <tr>
+                    <td class="pb-3">
+                        <c:forEach var="dLabel" items="${['月','火','水','木','金','土','日']}">
+                            <label class="mr-2"><input type="checkbox" name="cvDay" value="${dLabel}" <c:if test="${dLabel != '土' && dLabel != '日'}">checked</c:if> class="checkbox checkbox-xs checkbox-success" /> ${dLabel}</label>
+                        </c:forEach>
+                    </td>
+                </tr>
+                <tr><td class="pb-1 font-bold">利用可能時間帯</td></tr>
+                <tr>
+                    <td class="pb-3">
+                        <input type="time" name="cvStartTime" value="09:00" class="input input-sm input-bordered bg-base-100" />
+                        &nbsp;〜&nbsp;
+                        <input type="time" name="cvEndTime" value="18:30" class="input input-sm input-bordered bg-base-100" />
+                    </td>
+                </tr>
+                <tr><td class="pb-1 font-bold">対象選考区分</td></tr>
+                <tr>
+                    <td class="pb-3">
+                        <label class="block mb-1"><input type="checkbox" name="cvType" value="ONLINE" checked class="checkbox checkbox-xs checkbox-success" /> オンライン面接・試験</label>
+                        <label class="block"><input type="checkbox" name="cvType" value="ONSITE" checked class="checkbox checkbox-xs checkbox-success" /> 対面面接・企業面談</label>
+                    </td>
+                </tr>
+                <tr>
+                    <td align="right" class="pt-2">
+                        <label for="career_venue_modal_1" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
+                        <button type="submit" class="btn btn-sm btn-success text-white">設定を保存する</button>
+                    </td>
+                </tr>
+            </table>
+        </form>
+    </div>
+    <label class="modal-backdrop" for="career_venue_modal_1">Close</label>
+</div>

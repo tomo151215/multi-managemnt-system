@@ -29,7 +29,7 @@
 
     <%-- 【5】「アカウント・人」タブ --%>
     <c:when test="${currentTab == 'account'}">
-        <section class="bg-base-200 p-4 rounded-lg"><h2 class="font-bold">アカウント・人（準備中）</h2></section>
+        <%@ include file="settings-account.jspf" %>
     </c:when>
 
     <%-- 【6】「証明書・資格」タブ --%>
