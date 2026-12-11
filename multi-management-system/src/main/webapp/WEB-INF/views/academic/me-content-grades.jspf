@@ -1,47 +1,18 @@
 <%@ page pageEncoding="UTF-8" %>
-
-<div class="space-y-3">
-  <h4 class="text-sm font-bold">履修科目・公開評価点</h4>
-
-  <%-- 表示区分ドロップダウン --%>
-  <div class="flex items-center gap-2">
-    <span class="text-xs font-bold whitespace-nowrap">表示区分：</span>
-    <div class="dropdown">
-      <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-48">
-        <span>[表示区分]</span>
-        <span aria-hidden="true">⌄</span>
-      </div>
-      <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-52 p-2 shadow-sm border border-base-200">
-        <li><a>すべて</a></li>
-        <li><a>公開中</a></li>
-        <li><a>未公開</a></li>
-      </ul>
-    </div>
+<article class="card border border-base-300 bg-base-100">
+  <div class="card-body">
+    <h2 class="card-title">履修科目・成績</h2>
+    <form method="get" action="${meUrl}" hx-get="${meUrl}" hx-target="#student-results" hx-trigger="change, submit" class="my-2 flex flex-wrap items-end gap-3">
+      <input type="hidden" name="year" value="${record.year}"><input type="hidden" name="tab" value="grades">
+      <label class="fieldset"><span class="fieldset-label">評価期間</span><select class="select select-sm w-auto" name="term">
+        <c:forEach var="i" begin="0" end="3"><option value="${i}" ${filters.term == i ? 'selected' : ''}>${periods[i]}</option></c:forEach>
+      </select></label>
+      <label class="fieldset"><span class="fieldset-label">公開状況</span><select class="select select-sm w-auto" name="publication">
+        <option value="all">すべて</option><option value="public" ${filters.publication == 'public' ? 'selected' : ''}>公開済み</option>
+        <option value="unpublished" ${filters.publication == 'unpublished' ? 'selected' : ''}>未公開・算出前</option>
+      </select></label>
+      <button class="btn btn-sm btn-primary">絞り込む</button>
+    </form>
+    <jsp:include page="me-results.jsp" />
   </div>
-
-  <%-- 履修科目・公開評価点テーブル --%>
-  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>科目名</th>
-          <th>区分</th>
-          <th>本人評価点</th>
-          <th>集団平均</th>
-          <th>偏差値</th>
-          <th>状態</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="hover:bg-base-300">
-          <td>[科目名]</td>
-          <td>[科目区分]</td>
-          <td>[評価点] 点</td>
-          <td>50.0点</td>
-          <td>50.0</td>
-          <td>公開中</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</div>
+</article>

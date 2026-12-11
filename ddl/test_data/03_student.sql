@@ -40,7 +40,7 @@ INSERT INTO fixture_name VALUES
 CREATE TEMPORARY TABLE fixture_given AS SELECT n,given_name,given_kana FROM fixture_name;
 INSERT INTO student (student_id, account_id, student_number, family_name, given_name,
                      family_name_kana, given_name_kana, birth_date)
-SELECT s.student_id,s.student_id,CONCAT(s.cohort,'-',LPAD(MOD(n.n,200)+1,3,'0')),
+SELECT s.student_id,s.student_id,CONCAT(s.cohort,'-',LPAD(MOD(n.n,20)+1,3,'0')),
        f.family_name,g.given_name,f.family_kana,g.given_kana,
        DATE_ADD(MAKEDATE(s.cohort-19,92), INTERVAL MOD(n.n*73+n.n DIV 5,365) DAY)
 FROM fixture_student s JOIN fixture_n n ON s.student_id=@fixture_base+1+n.n

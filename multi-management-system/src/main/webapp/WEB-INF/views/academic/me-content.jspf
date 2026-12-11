@@ -1,124 +1,42 @@
 <%@ page pageEncoding="UTF-8" %>
-<%--
-    【実装場所：生徒情報】
-    本文をここへ実装します。URL /app/academic/me とActionは維持できます。
-    表示データはAction→Service→DAOで取得し、DTOとしてrequestへ渡します。
-    JavaScriptのscriptタグや共通ヘッダは本文へ追加しません。
-    POST機能を追加する場合は別のPostActionとCSRF検証が必要です。
---%>
-
-<div class="space-y-4">
-  <%-- 1. 学生基本情報・連絡先カードエリア --%>
-  <div class="bg-base-200 p-5 rounded-box space-y-4">
-    <div class="space-y-1">
-      <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <p class="text-sm font-bold">学籍番号：[学籍番号]</p>
-        <p class="text-sm font-bold">在籍状態：[学期在籍状態]</p>
-      </div>
-      <p class="text-base font-bold">[姓][名] （[姓ふりがな][名ふりがな]）</p>
-      <p class="text-xs font-medium">[学科名][コース名] / [学年][クラス名] （担任：[姓] [名] 先生）</p>
-    </div>
-
-    <%-- 表示年度ドロップダウン --%>
-    <div class="flex items-center gap-2">
-      <span class="text-xs font-medium whitespace-nowrap">表示年度：</span>
-      <div class="dropdown">
-        <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-44">
-          <span>[表示年度]</span>
-          <span aria-hidden="true">⌄</span>
+<article class="card border border-base-300 bg-base-100 shadow-sm" aria-labelledby="student-name">
+  <div class="card-body gap-5">
+    <div class="flex flex-wrap items-center gap-5">
+      <div class="avatar">
+        <div class="w-20 rounded-2xl bg-base-200 sm:w-24">
+          <c:choose>
+            <c:when test="${not empty p.photoKey}">
+              <img src="<c:url value='/app/academic/me-photo'/>" width="160" height="160" alt="本人の顔写真">
+            </c:when>
+            <c:otherwise><span class="flex h-full items-center justify-center text-xs">写真未登録</span></c:otherwise>
+          </c:choose>
         </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-48 p-2 shadow-sm border border-base-200">
-          <li><a>2026年度</a></li>
-          <li><a>2025年度</a></li>
-          <li><a>2024年度</a></li>
-        </ul>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="text-xs text-base-content/70"><c:out value="${p.kana}" /></p>
+        <h2 id="student-name" class="mt-1 text-2xl font-bold"><c:out value="${p.name}" /></h2>
+        <div class="mt-2 flex flex-wrap items-center gap-2">
+          <span class="text-sm">学籍番号 <span class="font-mono"><c:out value="${p.number}" /></span></span>
+        </div>
       </div>
     </div>
-
-    <%-- 連絡先・基本属性4カード --%>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div class="bg-base-100 rounded-box p-3 border border-base-300 space-y-1">
-        <p class="text-xs font-bold">学校メールアドレス</p>
-        <p class="text-xs break-all">[学校配布メールアドレス]</p>
+    <details class="collapse collapse-arrow border border-base-300">
+      <summary class="collapse-title font-semibold">基本情報・連絡先</summary>
+      <div class="collapse-content">
+        <dl class="grid gap-x-6 gap-y-4 pt-2 text-sm sm:grid-cols-2">
+          <div><dt class="text-base-content/70">生年月日</dt><dd><c:out value="${p.birthDate}" default="未登録" /></dd></div>
+          <div><dt class="text-base-content/70">性別</dt><dd><c:out value="${p.gender}" default="未登録" /></dd></div>
+          <div><dt class="text-base-content/70">学校メールアドレス</dt><dd class="break-all"><c:out value="${p.email}" /></dd></div>
+          <div><dt class="text-base-content/70">連絡用メールアドレス</dt><dd class="break-all"><c:out value="${p.contactEmail}" default="未登録" /></dd></div>
+          <div><dt class="text-base-content/70">電話番号</dt><dd><c:out value="${p.phone}" default="未登録" /></dd></div>
+          <div><dt class="text-base-content/70">現住所</dt><dd><c:if test="${not empty p.postalCode}">〒<c:out value="${p.postalCode}" /> </c:if><c:out value="${p.address}" default="未登録" /></dd><c:if test="${not empty p.addressKana}"><dd class="text-xs text-base-content/70"><c:out value="${p.addressKana}" /></dd></c:if></div>
+        </dl>
+        <c:if test="${fn:startsWith(p.photoKey,'demo/')}">
+          <details class="mt-3 text-xs text-base-content/70" hx-boost="false"><summary class="cursor-pointer">写真の出典</summary>
+            <p class="mt-1"><a class="link" href="https://huggingface.co/datasets/lambdaWalker/ds.photo_id">ds.photo_id</a> · lambdawarker@isdavid.com · 縮小・JPEG変換 · <a class="link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+          </details>
+        </c:if>
       </div>
-      <div class="bg-base-100 rounded-box p-3 border border-base-300 space-y-1">
-        <p class="text-xs font-bold">生年月日 / 性別</p>
-        <p class="text-xs">[生年月日] / [性別]</p>
-      </div>
-      <div class="bg-base-100 rounded-box p-3 border border-base-300 space-y-1">
-        <p class="text-xs font-bold">登録連絡先（電話番号）</p>
-        <p class="text-xs">[電話番号]</p>
-      </div>
-      <div class="bg-base-100 rounded-box p-3 border border-base-300 space-y-1">
-        <p class="text-xs font-bold">登録現住所</p>
-        <p class="text-xs">[郵便番号] [住所]</p>
-      </div>
-    </div>
+    </details>
   </div>
-
-  <%-- 2. ステータス指標エリア（daisyUI stats ベース） --%>
-  <div class="stats stats-vertical lg:stats-horizontal bg-base-200 shadow-sm w-full">
-    <div class="stat">
-      <div class="stat-title text-xs font-bold text-base-content">認定出席ペース</div>
-      <div class="stat-desc text-xs text-base-content/80">（通常授業）</div>
-      <div class="stat-value text-2xl text-primary">100.0 %</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-title text-xs font-bold text-base-content">資格取得状況（確定合格）</div>
-      <div class="stat-value text-2xl text-base-content">0 件合格</div>
-    </div>
-
-    <div class="stat">
-      <div class="stat-title text-xs font-bold text-base-content">履修科目・公開評価平均</div>
-      <div class="stat-value text-2xl text-base-content">10科目 / 100.0点</div>
-      <div class="stat-desc text-xs text-base-content/80">公開済 ○科目（HR・未公開科目除く）</div>
-    </div>
-  </div>
-
-  <%-- 3. 4タブ切替＋コンテンツ表示エリア --%>
-  <div class="bg-base-200 p-4 rounded-box">
-    <div class="tabs tabs-border">
-      <input
-        type="radio"
-        name="student_overview_tabs"
-        class="tab font-medium"
-        aria-label="①出欠履歴"
-        checked="checked"
-      />
-      <div class="tab-content border-base-300 bg-base-100 p-4 rounded-box">
-        <p class="text-sm opacity-80"><%@ include file="me-content-attendance.jspf" %></p>
-      </div>
-
-      <input
-        type="radio"
-        name="student_overview_tabs"
-        class="tab font-medium"
-        aria-label="②科目別コマ数"
-      />
-      <div class="tab-content border-base-300 bg-base-100 p-4 rounded-box">
-        <p class="text-sm opacity-80"><%@ include file="me-content-attendance-subject.jspf" %></p>
-      </div>
-
-      <input
-        type="radio"
-        name="student_overview_tabs"
-        class="tab font-medium"
-        aria-label="③履修科目・成績"
-      />
-      <div class="tab-content border-base-300 bg-base-100 p-4 rounded-box">
-        <p class="text-sm opacity-80"><%@ include file="me-content-grades.jspf" %></p>
-      </div>
-
-      <input
-        type="radio"
-        name="student_overview_tabs"
-        class="tab font-medium"
-        aria-label="④資格取得一覧"
-      />
-      <div class="tab-content border-base-300 bg-base-100 p-4 rounded-box">
-        <p class="text-sm opacity-80"><%@ include file="me-content-qualification.jspf" %></p>
-      </div>
-    </div>
-  </div>
-</div>
+</article>

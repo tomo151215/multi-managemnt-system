@@ -10,7 +10,7 @@ public class PasswordHashCli {
     public static void main(String[] args) {
         if (Arrays.equals(args, new String[]{"--demo-accounts"})) {
             BcryptPasswordHasher hasher = new BcryptPasswordHasher();
-            printDemoHashes(hasher, "student", 1000);
+            printDemoHashes(hasher, "student", 100);
             printDemoHashes(hasher, "staff", 10);
             return;
         }

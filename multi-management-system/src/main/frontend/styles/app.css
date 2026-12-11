@@ -2,6 +2,7 @@
 @import "tailwindcss" source(none);
 @import "./login.css";
 @import "./dashboard.css";
+@import "./student-info.css";
 
 /* CSSクラスを調べる対象 */
 @source "../../webapp/WEB-INF/views";

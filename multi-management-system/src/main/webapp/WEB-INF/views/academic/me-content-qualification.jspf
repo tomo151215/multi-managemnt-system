@@ -1,28 +1,33 @@
 <%@ page pageEncoding="UTF-8" %>
-
-<div class="space-y-3">
-  <h4 class="text-sm font-bold">資格取得実績一覧</h4>
-
-  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>受験日</th>
-          <th>資格名称</th>
-          <th>結果</th>
-          <th>取得日</th>
-          <th>有効期限・状態</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="hover:bg-base-300">
-          <td>[受験日]</td>
-          <td>[資格名]</td>
-          <td>[合否区分]</td>
-          <td>[資格取得日]</td>
-          <td>[有効期限日]（[有効期限区分]）</td>
-        </tr>
-      </tbody>
-    </table>
+<article class="card border border-base-300 bg-base-100">
+  <div class="card-body gap-4">
+    <h2 class="card-title">資格取得一覧</h2>
+    <c:choose>
+      <c:when test="${empty record.qualifications}"><p class="rounded-xl bg-base-200/60 p-5 text-sm">この年度の受験履歴はありません。</p></c:when>
+      <c:otherwise><ul class="divide-y divide-base-300">
+        <c:forEach var="q" items="${record.qualifications}">
+          <li class="py-4 first:pt-0 last:pb-0">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-semibold"><c:out value="${q.name}" /> <span class="text-sm font-normal text-base-content/70">第${q.attempt}回</span></h3>
+              <span class="badge" data-tone="${q.result == 'PASSED' ? 'positive' : q.result == 'PENDING' ? 'warning' : 'negative'}">${q.result == 'PASSED' ? '合格' : q.result == 'PENDING' ? '結果待ち' : '不合格'}</span>
+            </div>
+            <dl class="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+              <div><dt class="text-xs text-base-content/70">受験日</dt><dd>${q.examDate}</dd></div>
+              <c:if test="${q.result == 'PASSED'}">
+                <div><dt class="text-xs text-base-content/70">取得日</dt><dd>${q.acquired}</dd></div>
+                <div><dt class="text-xs text-base-content/70">有効期限</dt><dd><c:choose>
+                  <c:when test="${q.expiry == 'UNLIMITED'}">無期限（有効）</c:when>
+                  <c:when test="${q.expires != null}">${q.expires} <strong class="${q.isExpiredOn(record.today) ? 'text-error' : 'text-success'}">${q.isExpiredOn(record.today) ? '失効' : '有効'}</strong></c:when>
+                </c:choose></dd></div>
+              </c:if>
+              <c:if test="${q.result == 'PENDING' and not empty q.expiry}">
+                <div><dt class="text-xs text-base-content/70">登録された期限区分</dt><dd>${q.expiry == 'LIMITED' ? '有期限' : '無期限'} <c:out value="${q.expires}" /></dd></div>
+              </c:if>
+              <c:if test="${not empty q.remarks}"><div class="sm:col-span-3"><dt class="text-xs text-base-content/70">備考</dt><dd class="whitespace-pre-line break-words"><c:out value="${q.remarks}" /></dd></div></c:if>
+            </dl>
+          </li>
+        </c:forEach>
+      </ul></c:otherwise>
+    </c:choose>
   </div>
-</div>
+</article>

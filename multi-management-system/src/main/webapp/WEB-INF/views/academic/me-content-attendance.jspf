@@ -1,139 +1,23 @@
 <%@ page pageEncoding="UTF-8" %>
-
-<div class="space-y-4">
-<h4 class="text-sm font-bold">出欠履歴</h4>
-  <%-- 絞り込み条件（学期・出欠区分） --%>
-  <div class="flex flex-wrap items-end gap-4">
-    <div class="space-y-1">
-      <span class="block text-xs font-bold">学期</span>
-      <div class="dropdown">
-        <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-48">
-          <span>[学期]</span>
-          <span aria-hidden="true">⌄</span>
-        </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-52 p-2 shadow-sm border border-base-200">
-          <li><a>[学期名]</a></li>
-          <li><a>[学期名]</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <div class="space-y-1">
-      <span class="block text-xs font-bold">出欠区分</span>
-      <div class="dropdown">
-        <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-48">
-          <span>[出欠区分]</span>
-          <span aria-hidden="true">⌄</span>
-        </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-20 w-52 p-2 shadow-sm border border-base-200">
-          <li><a>出席</a></li>
-          <li><a>公欠</a></li>
-          <li><a>遅刻</a></li>
-          <li><a>欠席</a></li>
-          <li><a>早退</a></li>
-        </ul>
-      </div>
-    </div>
+<article class="card border border-base-300 bg-base-100">
+  <div class="card-body">
+    <h2 class="card-title">出欠履歴</h2>
+    <form method="get" action="${meUrl}" hx-get="${meUrl}" hx-target="#student-results" hx-trigger="change, submit" class="my-2 flex flex-wrap items-end gap-3">
+      <input type="hidden" name="tab" value="attendance"><input type="hidden" name="year" value="${record.year}">
+      <label class="fieldset"><span class="fieldset-label">学期</span><select class="select select-sm w-auto" name="term">
+        <c:forEach var="i" begin="0" end="2"><option value="${i}" ${filters.term == i ? 'selected' : ''}>${periods[i]}</option></c:forEach>
+      </select></label>
+      <label class="fieldset"><span class="fieldset-label">出欠区分</span><select class="select select-sm w-auto" name="status">
+        <option value="all">すべて</option>
+        <c:forEach var="code" items="${['PRESENT','EXCUSED','LATE','EARLY','ABSENT','UNCONFIRMED']}">
+          <option value="${code}" ${filters.attendance == code ? 'selected' : ''}>${statusLabels[code]}</option>
+        </c:forEach>
+      </select></label>
+      <label class="fieldset"><span class="fieldset-label">授業日</span><input class="input input-sm w-auto" type="date" name="date" value="${filters.date}" min="${record.year}-04-01" max="${record.year + 1}-03-31"></label>
+      <button class="btn btn-sm btn-primary">絞り込む</button>
+      <c:url var="resetHistory" value="/app/academic/me"><c:param name="year" value="${record.year}" /></c:url>
+      <a hx-target="#student-tabs" href="<c:out value='${resetHistory}' />" class="btn btn-sm btn-ghost">解除</a>
+    </form>
+    <jsp:include page="me-results.jsp" />
   </div>
-
-  <%-- 出欠区分ごとの認定コマ集計カード --%>
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
-    <div class="bg-base-100 border border-base-300 rounded-box p-3 flex items-center justify-between gap-2">
-      <div>
-        <p class="text-xs font-bold">出席</p>
-        <p class="text-xs opacity-80">認定1コマ</p>
-      </div>
-      <span class="text-sm font-semibold">[件数]</span>
-    </div>
-
-    <div class="bg-base-100 border border-base-300 rounded-box p-3 flex items-center justify-between gap-2">
-      <div>
-        <p class="text-xs font-bold">公欠</p>
-        <p class="text-xs opacity-80">認定1コマ</p>
-      </div>
-      <span class="text-sm font-semibold">[件数]</span>
-    </div>
-
-    <div class="bg-base-100 border border-base-300 rounded-box p-3 flex items-center justify-between gap-2">
-      <div>
-        <p class="text-xs font-bold">遅刻</p>
-        <p class="text-xs opacity-80">認定0コマ</p>
-      </div>
-      <span class="text-sm font-semibold">[件数]</span>
-    </div>
-
-    <div class="bg-base-100 border border-base-300 rounded-box p-3 flex items-center justify-between gap-2">
-      <div>
-        <p class="text-xs font-bold">欠席</p>
-        <p class="text-xs opacity-80">認定0コマ</p>
-      </div>
-      <span class="text-sm font-semibold">[件数]</span>
-    </div>
-
-    <div class="bg-base-100 border border-base-300 rounded-box p-3 flex items-center justify-between gap-2">
-      <div>
-        <p class="text-xs font-bold">早退</p>
-        <p class="text-xs opacity-80">認定0コマ</p>
-      </div>
-      <span class="text-sm font-semibold">[件数]</span>
-    </div>
-  </div>
-
-  <%-- 授業コマ出欠履歴（日別）ヘッダー＋日付指定 --%>
-  <div class="flex flex-wrap items-end justify-between gap-3 pt-1">
-    <h4 class="text-sm font-bold">授業コマ出欠履歴（日別）</h4>
-    <div class="space-y-1">
-      <label for="attendance-daily-date" class="block text-xs font-bold text-right">日付</label>
-      <input
-        id="attendance-daily-date"
-        type="date"
-        class="input input-sm input-bordered bg-base-100"
-      />
-    </div>
-  </div>
-
-  <%-- 授業コマ出欠履歴テーブル --%>
-  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>時限</th>
-          <th>科目名（行事含む）</th>
-          <th>区分</th>
-          <th>確定出欠</th>
-          <th>認定コマ</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="hover:bg-base-300">
-          <th>1限</th>
-          <td>[科目名（行事含む）]</td>
-          <td>[区分]</td>
-          <td>[確定出欠]</td>
-          <td>[認定コマ]</td>
-        </tr>
-        <tr class="hover:bg-base-300">
-          <th>2限</th>
-          <td>[科目名（行事含む）]</td>
-          <td>[区分]</td>
-          <td>[確定出欠]</td>
-          <td>[認定コマ]</td>
-        </tr>
-        <tr class="hover:bg-base-300">
-          <th>3限</th>
-          <td>[科目名（行事含む）]</td>
-          <td>[区分]</td>
-          <td>[確定出欠]</td>
-          <td>[認定コマ]</td>
-        </tr>
-        <tr class="hover:bg-base-300">
-          <th>4限</th>
-          <td>[科目名（行事含む）]</td>
-          <td>[区分]</td>
-          <td>[確定出欠]</td>
-          <td>[認定コマ]</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</div>
+</article>

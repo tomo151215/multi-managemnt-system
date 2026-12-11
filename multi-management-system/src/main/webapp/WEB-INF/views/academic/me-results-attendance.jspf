@@ -1,0 +1,41 @@
+<%@ page pageEncoding="UTF-8" %>
+    <div class="flex flex-wrap items-center gap-2 text-sm" aria-label="学期内の確定件数">
+      <span class="text-base-content/70">${periods[filters.term]}の確定件数</span>
+      <c:forEach var="code" items="${['PRESENT','EXCUSED','LATE','EARLY','ABSENT']}"><span class="badge" data-tone="${attendanceColors[code]}">${statusLabels[code]} ${a.counts[code] == null ? 0 : a.counts[code]}</span></c:forEach>
+    </div>
+    <c:choose>
+      <c:when test="${not empty a.history}">
+        <div class="mt-3 overflow-x-auto">
+          <table class="table table-zebra"><caption class="sr-only">本人の授業日別の出欠と認定コマ</caption>
+            <thead><tr><th scope="col">授業日</th><th scope="col">時限</th><th scope="col">科目・行事</th><th scope="col">出欠</th><th scope="col">認定コマ</th></tr></thead>
+            <tbody><c:forEach var="lesson" items="${a.history}">
+              <tr><td class="whitespace-nowrap">${lesson.date}</td><td class="whitespace-nowrap"><c:out value="${lesson.period}" /></td>
+                <td><strong><c:out value="${empty lesson.event ? lesson.subject : lesson.event}" /></strong>
+                  <c:if test="${not empty lesson.event}"><div class="text-xs">算入先　<c:out value="${lesson.subject}" /></div></c:if>
+                  <c:if test="${lesson.kind == 'EXAM'}"><span class="badge badge-sm">試験</span></c:if>
+                </td>
+                <td><span class="badge" data-tone="${empty lesson.status ? 'muted' : attendanceColors[lesson.status]}">${lesson.date.isAfter(record.today) ? '予定' : empty lesson.status ? '未確定' : statusLabels[lesson.status]}</span></td>
+                <td>${lesson.credit == null ? '—' : lesson.credit}</td>
+              </tr>
+            </c:forEach></tbody>
+          </table>
+        </div>
+      </c:when>
+      <c:otherwise><p class="my-3 rounded-xl bg-base-200/60 p-5 text-sm">${record.status == '履修開始前' ? '履修開始前です。' : '該当する出欠履歴はありません。'}</p></c:otherwise>
+    </c:choose>
+    <c:if test="${filters.page > 1 or a.more}">
+      <nav aria-label="出欠履歴のページ" class="mt-3 flex flex-wrap items-center justify-end gap-3">
+        <c:forEach var="direction" items="${[-1,0,1]}">
+          <c:choose><c:when test="${direction == 0}"><span class="text-sm">${filters.page} ページ</span></c:when>
+            <c:when test="${direction == -1 and filters.page > 1 or direction == 1 and a.more}">
+              <c:url var="pageUrl" value="/app/academic/me">
+                <c:param name="year" value="${record.year}" /><c:param name="tab" value="attendance" />
+                <c:param name="term" value="${filters.term}" /><c:param name="status" value="${filters.attendance}" />
+                <c:if test="${filters.date != null}"><c:param name="date" value="${filters.date}" /></c:if>
+                <c:param name="page" value="${filters.page + direction}" />
+              </c:url>
+              <a href="<c:out value='${pageUrl}' />" class="btn btn-sm btn-outline">${direction < 0 ? '前へ' : '次へ'}</a>
+            </c:when></c:choose>
+        </c:forEach>
+      </nav>
+    </c:if>

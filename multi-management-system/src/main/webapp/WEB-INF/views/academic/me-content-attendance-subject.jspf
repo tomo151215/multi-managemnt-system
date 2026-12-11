@@ -1,74 +1,17 @@
 <%@ page pageEncoding="UTF-8" %>
-
-<div class="space-y-3">
-  <h4 class="text-sm font-bold">科目別 出席コマ実績</h4>
-
-  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>科目名</th>
-          <th>実施済コマ</th>
-          <th>認定コマ</th>
-          <th>現在ペース</th>
-          <th>必要認定</th>
-          <th>残り認定</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="hover:bg-base-300">
-          <td class="p-0">
-            <a
-              href="#subject-attendance-modal"
-              class="block px-4 py-3 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              [科目名]
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#subject-attendance-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              [実施済みコマ]
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#subject-attendance-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              [認定コマ]
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#subject-attendance-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              100.0%
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#subject-attendance-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              0
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#subject-attendance-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              0
-            </a>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+<article class="card border border-base-300 bg-base-100">
+  <div class="card-body gap-4">
+    <h2 class="card-title">科目別コマ数</h2>
+    <c:if test="${empty a.subjects}"><p class="rounded-xl bg-base-200/60 p-5 text-sm">この年度の履修科目はありません。</p></c:if>
+    <c:forEach var="sub" items="${a.subjects}">
+      <details class="collapse collapse-arrow border border-base-300">
+        <summary class="collapse-title flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span class="min-w-0 flex-1 font-semibold"><c:out value="${sub.name}" /></span>
+          <span class="text-sm tabular-nums">認定 ${sub.credited} ／ ${sub.total} コマ</span>
+          <span class="badge" data-tone="${{'達成困難':'negative','年度確定・基準未満':'negative','年度確定・基準以上':'positive','見込み必要数達成':'positive','達成見込みあり':'info','設定未完了':'warning','実績なし':'muted'}[sub.getOutlook()]}"><c:out value="${sub.getOutlook()}" /></span>
+        </summary>
+        <div class="collapse-content"><%@ include file="me-content-attendance-subject-detail.jspf" %></div>
+      </details>
+    </c:forEach>
   </div>
-</div>
-
-<%@ include file="me-content-attendance-subject-detail.jspf" %>
+</article>
