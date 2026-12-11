@@ -1,0 +1,190 @@
+<%@ page pageEncoding="UTF-8" %>
+<%--
+    【実装場所：就職活動】
+    生徒別就職進捗詳細モーダル（エントリー企業・選考ステップ）
+--%>
+
+<input type="checkbox" id="career-student-modal" class="modal-toggle" />
+<div class="modal" role="dialog" aria-labelledby="career-modal-title">
+    <div class="modal-box max-w-5xl w-11/12 p-0 overflow-hidden bg-base-100 border border-base-300">
+
+        <%-- モーダルヘッダー（閉じるボタン） --%>
+        <div class="flex items-center justify-between px-6 py-3 border-b border-base-300 bg-base-200/60">
+            <span id="career-modal-title" class="text-sm font-semibold text-base-content/70">
+                就職活動詳細
+            </span>
+            <label for="career-student-modal"
+                   class="btn btn-sm btn-circle btn-ghost"
+                   aria-label="モーダルを閉じる">
+                ✕
+            </label>
+        </div>
+
+        <%-- 2カラム本体 --%>
+        <div class="grid grid-cols-1 lg:grid-cols-12 max-h-[80vh]">
+
+            <%-- 左カラム：対象生徒・エントリー企業一覧 --%>
+            <aside class="lg:col-span-4 border-b lg:border-b-0 lg:border-r border-base-300 bg-base-200/40 p-5 overflow-y-auto">
+
+                <%-- 対象生徒 --%>
+                <div class="mb-5">
+                    <div class="text-sm font-bold text-base-content">
+                        [学籍番号] [姓][名]
+                    </div>
+                </div>
+
+                <%-- エントリー企業一覧 --%>
+                <div>
+                    <h3 class="font-bold text-sm mb-3">エントリー企業一覧</h3>
+
+                    <div class="flex flex-col gap-2.5">
+
+                        <%-- 選択中のエントリー企業 --%>
+                        <button type="button"
+                                class="w-full text-left rounded-lg border border-primary bg-primary/15 px-3.5 py-2.5 transition hover:bg-primary/20 cursor-pointer">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-semibold">
+                                    1: [企業名]
+                                </span>
+                                <span class="badge badge-primary badge-sm whitespace-nowrap">
+                                    [進捗区分]
+                                </span>
+                            </div>
+                        </button>
+
+                        <%-- 他のエントリー企業 --%>
+                        <button type="button"
+                                class="w-full text-left rounded-lg border border-base-300 bg-base-100 px-3.5 py-2.5 transition hover:bg-base-200 cursor-pointer">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-semibold">
+                                    2: [企業名]
+                                </span>
+                                <span class="badge badge-ghost badge-sm whitespace-nowrap">
+                                    [進捗区分]
+                                </span>
+                            </div>
+                        </button>
+
+                        <button type="button"
+                                class="w-full text-left rounded-lg border border-base-300 bg-base-100 px-3.5 py-2.5 transition hover:bg-base-200 cursor-pointer">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-semibold">
+                                    3: [企業名]
+                                </span>
+                                <span class="badge badge-ghost badge-sm whitespace-nowrap">
+                                    [進捗区分]
+                                </span>
+                            </div>
+                        </button>
+
+                    </div>
+                </div>
+
+            </aside>
+
+            <%-- 右カラム：企業情報・選考ステップ進捗一覧 --%>
+            <div class="lg:col-span-8 p-6 overflow-y-auto space-y-5">
+
+                <%-- 企業ヘッダ情報 --%>
+                <div class="border-b border-base-300 pb-4 space-y-2">
+                    <p class="text-xs text-base-content/60">
+                        [企業名ふりがな]
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <h4 class="text-xl font-bold">
+                            [企業名]
+                        </h4>
+                        <span class="badge badge-primary badge-sm">
+                            [進捗区分]
+                        </span>
+                    </div>
+
+                    <div class="flex flex-wrap gap-x-6 gap-y-1 text-xs text-base-content/70 pt-1">
+                        <span>所在地：[都道府県名][住所]</span>
+                        <span>Web：[企業URL]</span>
+                        <span>最終更新日時：[進捗確定日時]</span>
+                    </div>
+                </div>
+
+                <%-- 選考ステップ進捗一覧 --%>
+                <div>
+                    <h3 class="font-bold text-sm mb-3">選考ステップ進捗一覧</h3>
+
+                    <div class="space-y-3">
+
+                        <%-- ステップカード 1 --%>
+                        <div class="card bg-base-100 border border-base-300 p-4 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-bold text-sm">
+                                    STEP 1: [選考種別名]
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="badge badge-outline badge-sm">
+                                        [実施状況]
+                                    </span>
+                                    <span class="badge badge-success badge-sm">
+                                        [選考結果区分]
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="text-xs text-base-content/70">
+                                日時：[開始日時] ～ [終了日時] ／ 会場：[会場区分]
+                            </div>
+
+                            <div class="rounded-lg bg-base-200/70 p-3 text-sm space-y-1">
+                                <p class="font-medium">
+                                    <span class="font-bold text-primary mr-1">Q.</span>
+                                    [質問内容]
+                                </p>
+                                <p class="text-base-content/85">
+                                    <span class="font-bold mr-1">A.</span>
+                                    [回答内容]
+                                </p>
+                            </div>
+                        </div>
+
+                        <%-- ステップカード 2 --%>
+                        <div class="card bg-base-100 border border-base-300 p-4 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="font-bold text-sm">
+                                    STEP 2: [選考種別名]
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="badge badge-outline badge-sm">
+                                        [実施状況]
+                                    </span>
+                                    <span class="badge badge-info badge-sm">
+                                        [選考結果区分]
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="text-xs text-base-content/70">
+                                日時：[開始日時] ～ [終了日時] ／ 会場：[会場区分]
+                            </div>
+
+                            <div class="rounded-lg bg-base-200/70 p-3 text-sm border border-primary/40 space-y-1">
+                                <p class="font-medium">
+                                    <span class="font-bold text-primary mr-1">Q.</span>
+                                    [質問内容]
+                                </p>
+                                <p class="text-base-content/85">
+                                    <span class="font-bold mr-1">A.</span>
+                                    [回答内容]
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+
+    <%-- 背景クリックで閉じる --%>
+    <label class="modal-backdrop" for="career-student-modal">閉じる</label>
+</div>
