@@ -24,13 +24,15 @@
         box.id = "navigation-error";
         box.className = "alert alert-error mb-4";
         box.setAttribute("role", "alert");
-        box.textContent = message;
+        box.textContent = window.dashboardI18n
+            ? window.dashboardI18n.translate(message)
+            : message;
         main.prepend(box);
     }
     function sync(focus) {
         const page = document.getElementById("dashboard-page");
         if (!page) return;
-        document.title = page.dataset.pageTitle + " | Campus One";
+        document.title = page.dataset.pageTitle;
         document.querySelectorAll("#dashboard-menu a[data-menu-key]").forEach(function (link) {
             if (link.dataset.menuKey === page.dataset.activeMenu) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");

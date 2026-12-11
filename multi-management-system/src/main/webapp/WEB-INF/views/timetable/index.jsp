@@ -10,7 +10,6 @@ HTTP応答可能な本文JSP。全体表示時にもこの同じJSPをincludeし
 >
     <header class="foundation-heading">
         <div>
-            <p class="text-sm text-base-content/60">Campus One</p>
             <h1 tabindex="-1" data-page-heading class="mt-2 text-2xl font-bold">
                 <c:out value="${pageTitle}" />
             </h1>

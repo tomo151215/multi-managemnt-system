@@ -28,7 +28,6 @@
     --menu-active-bg: #e0e7ff;
     --menu-active-color: #3730a3;
     --menu-active-hover-bg: #c7d2fe;
-    --menu-active-indicator: #6366f1;
 
     --logout-color: #b91c1c;
     --logout-bg: #fff7f7;
@@ -54,7 +53,6 @@ html[data-theme="dark"] .dashboard-shell {
     --menu-active-bg: #3730a3;
     --menu-active-color: #ffffff;
     --menu-active-hover-bg: #4338ca;
-    --menu-active-indicator: #a5b4fc;
 
     --logout-color: #fda4af;
     --logout-bg: #30202b;
@@ -113,7 +111,7 @@ html[data-theme="dark"] .dashboard-shell {
     flex-direction: column;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
+    overflow: visible;
 
     color: var(--sidebar-text);
     background-color: var(--sidebar-bg);
@@ -144,16 +142,147 @@ html[data-theme="dark"] .dashboard-shell {
         color 160ms ease;
 }
 
-.dashboard-open-icon {
-    display: none;
-}
-
-.dashboard-shell.is-collapsed .dashboard-open-icon {
+.dashboard-menu-icon {
     display: block;
+    width: 52px;
+    height: 35px;
+    overflow: visible;
 }
 
-.dashboard-shell.is-collapsed .dashboard-close-icon {
-    display: none;
+.dashboard-menu-logo-group {
+    opacity: 1;
+    pointer-events: none;
+    transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dashboard-menu-trigger:hover .dashboard-menu-logo-group,
+.dashboard-menu-trigger:focus-visible .dashboard-menu-logo-group,
+.dashboard-menu-trigger.is-open .dashboard-menu-logo-group {
+    opacity: 0;
+}
+
+.dashboard-menu-logo-frame {
+    fill: var(--color-base-content);
+    stroke-linejoin: round;
+    transition:
+        fill 350ms cubic-bezier(0.4, 0, 0.2, 1),
+        transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dashboard-menu-logo-left,
+.dashboard-menu-logo-right {
+    transform-box: view-box;
+    transform-origin: 60px 40px;
+}
+
+.dashboard-menu-logo-left {
+    transform: translate(0, 0);
+}
+
+.dashboard-menu-trigger:hover .dashboard-menu-logo-left,
+.dashboard-menu-trigger:focus-visible .dashboard-menu-logo-left,
+.dashboard-menu-trigger.is-open .dashboard-menu-logo-left {
+    transform: translate(-6px, -3px);
+}
+
+.dashboard-menu-logo-right {
+    transform: translate(0, 0);
+}
+
+.dashboard-menu-trigger:hover .dashboard-menu-logo-right,
+.dashboard-menu-trigger:focus-visible .dashboard-menu-logo-right,
+.dashboard-menu-trigger.is-open .dashboard-menu-logo-right {
+    transform: translate(6px, 3px);
+}
+
+.dashboard-menu-logo-core {
+    fill: var(--focus-ring-color);
+    stroke-linejoin: round;
+    opacity: 1;
+    animation: dashboard-menu-core-pulse 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    transition:
+        fill 350ms cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dashboard-menu-trigger:hover .dashboard-menu-logo-core,
+.dashboard-menu-trigger:focus-visible .dashboard-menu-logo-core,
+.dashboard-menu-trigger.is-open .dashboard-menu-logo-core {
+    animation-play-state: paused;
+    opacity: 0;
+}
+
+@keyframes dashboard-menu-core-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.72;
+    }
+}
+
+.dashboard-menu-lines {
+    opacity: 0;
+    transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dashboard-menu-trigger:hover .dashboard-menu-lines,
+.dashboard-menu-trigger:focus-visible .dashboard-menu-lines,
+.dashboard-menu-trigger.is-open .dashboard-menu-lines {
+    opacity: 1;
+}
+
+.dashboard-menu-line {
+    stroke: var(--color-base-content);
+    stroke-width: 4.2;
+    stroke-linecap: round;
+    stroke-dasharray: 52;
+    stroke-dashoffset: 52;
+    transform-box: view-box;
+    transform-origin: 60px 40px;
+    transition:
+        stroke-dashoffset 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 380ms cubic-bezier(0.22, 1, 0.36, 1),
+        stroke 350ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dashboard-menu-trigger:not(.is-open):hover .dashboard-menu-line-top,
+.dashboard-menu-trigger:not(.is-open):focus-visible .dashboard-menu-line-top {
+    stroke-dashoffset: 0;
+    transition-delay: 40ms;
+}
+
+.dashboard-menu-trigger:not(.is-open):hover .dashboard-menu-line-mid,
+.dashboard-menu-trigger:not(.is-open):focus-visible .dashboard-menu-line-mid {
+    stroke-dashoffset: 0;
+    transition-delay: 90ms;
+}
+
+.dashboard-menu-trigger:not(.is-open):hover .dashboard-menu-line-bottom,
+.dashboard-menu-trigger:not(.is-open):focus-visible .dashboard-menu-line-bottom {
+    stroke-dashoffset: 0;
+    transition-delay: 140ms;
+}
+
+.dashboard-menu-trigger.is-open .dashboard-menu-line-top {
+    stroke-dashoffset: 0;
+    transform: translateY(13px) rotate(45deg) scaleX(0.84);
+    transition-delay: 0s;
+}
+
+.dashboard-menu-trigger.is-open .dashboard-menu-line-mid {
+    stroke-dashoffset: 52;
+    opacity: 0;
+    transition-delay: 0s;
+}
+
+.dashboard-menu-trigger.is-open .dashboard-menu-line-bottom {
+    stroke-dashoffset: 0;
+    transform: translateY(-13px) rotate(-45deg) scaleX(0.84);
+    transition-delay: 0s;
 }
 
 
@@ -175,13 +304,26 @@ html[data-theme="dark"] .dashboard-shell {
     flex-direction: column;
     gap: 4px;
 
+    width: 100%;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
+.dashboard-shell.is-collapsed .dashboard-menu {
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-shell.is-collapsed .dashboard-menu ul {
+    margin-block: auto;
+    margin-inline: 0;
+}
+
 .dashboard-menu li > a,
-.dashboard-menu li > button {
+.dashboard-menu li > button,
+.dashboard-menu .dashboard-menu-group-row > a,
+.dashboard-sidebar .sidebar-logout-button {
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -212,22 +354,139 @@ html[data-theme="dark"] .dashboard-shell {
         box-shadow 160ms ease;
 }
 
+.dashboard-menu .dashboard-menu-group-row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.dashboard-menu .dashboard-menu-group-row > a {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    padding-right: 50px;
+}
+
+.dashboard-menu .dashboard-submenu {
+    position: relative;
+    overflow: visible;
+    border-radius: 0;
+}
+
+.dashboard-menu .dashboard-submenu-toggle.collapse-title {
+    position: absolute;
+    z-index: 1;
+    top: -44px;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    color: inherit;
+    background-color: transparent;
+    box-shadow: none;
+    font: inherit;
+    cursor: pointer;
+    list-style: none;
+}
+
+.dashboard-menu .dashboard-submenu-toggle.collapse-title::after {
+    right: 14px;
+}
+
+.dashboard-menu .dashboard-submenu-toggle.collapse-title::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-menu .dashboard-submenu > summary {
+    list-style: none;
+}
+
+.dashboard-menu .dashboard-submenu-toggle:hover {
+    color: inherit;
+    background-color: transparent;
+}
+
+.dashboard-menu .dashboard-submenu-content.collapse-content {
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.dashboard-menu .dashboard-submenu-list {
+    width: calc(100% - 18px);
+    gap: 2px;
+    margin: 4px 0 8px 18px;
+    padding: 2px 0 2px 12px;
+    border-left: 1px solid var(--layout-border);
+}
+
+.dashboard-menu .dashboard-submenu-list > li > span {
+    display: block;
+    min-height: 32px;
+    padding: 7px 8px;
+    border-radius: 6px;
+    color: var(--sidebar-text);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: normal;
+}
+
+.dashboard-shell.is-collapsed .dashboard-menu .dashboard-submenu {
+    display: none;
+}
+
+.dashboard-shell.is-collapsed .dashboard-menu .dashboard-menu-group-row > a {
+    padding-right: 14px;
+}
+
 .dashboard-menu li > a:hover,
-.dashboard-menu li > button:not(:disabled):hover {
+.dashboard-menu li > button:not(:disabled):hover,
+.dashboard-menu .dashboard-menu-group-row > a:hover,
+.dashboard-sidebar .sidebar-logout-button:hover {
     background-color: var(--menu-hover-bg);
     color: var(--menu-hover-color);
 }
 
-.dashboard-menu li > a[aria-current="page"] {
+.dashboard-menu li > a[aria-current="page"],
+.dashboard-menu .dashboard-menu-group-row > a[aria-current="page"] {
     color: var(--menu-active-color);
     background-color: var(--menu-active-bg);
     font-weight: 700;
-    box-shadow: inset 3px 0 0 var(--menu-active-indicator);
+    box-shadow: none;
 }
 
-.dashboard-menu li > a[aria-current="page"]:hover {
+.dashboard-menu li > a[aria-current="page"]:hover,
+.dashboard-menu .dashboard-menu-group-row > a[aria-current="page"]:hover {
     background-color: var(--menu-active-hover-bg);
     color: var(--menu-active-color);
+}
+
+.sidebar-logout-form {
+    flex: 0 0 auto;
+    margin: auto 4px 12px;
+}
+
+.dashboard-sidebar .sidebar-logout-button {
+    color: var(--logout-color);
+}
+
+.dashboard-sidebar .sidebar-logout-button:hover,
+.dashboard-sidebar .sidebar-logout-button:active {
+    color: var(--logout-hover-color);
+}
+
+.dashboard-sidebar .sidebar-logout-button svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
 }
 
 .dashboard-menu svg {
@@ -262,51 +521,51 @@ html[data-theme="dark"] .dashboard-shell {
 
 
 /* ========================================
-   アカウント操作の共通デザイン（Navbar / Sidebar）
+   Navbarアカウント操作
    ======================================== */
 
-.dashboard-shell .navbar-account > .avatar,
-.dashboard-shell .sidebar-account-avatar > .avatar {
+.dashboard-shell .navbar-account .avatar {
     display: inline-flex;
     flex: 0 0 var(--account-avatar-size);
 }
 
-.dashboard-shell .navbar-account > .avatar > div,
-.dashboard-shell .sidebar-account-avatar > .avatar > div {
+.dashboard-shell .navbar-account .avatar > div {
     width: var(--account-avatar-size);
     height: var(--account-avatar-size);
     border-radius: 50%;
 }
 
-.dashboard-shell .navbar-account > .avatar > div {
+.dashboard-shell .navbar-account .navbar-account-profile-avatar > div {
+    width: 48px;
+    height: 48px;
+}
+
+.dashboard-shell .navbar-account .avatar > div {
     --tw-ring-offset-color: var(--navbar-bg);
 }
 
-.dashboard-shell .sidebar-account-avatar .avatar > div {
-    --tw-ring-offset-color: var(--sidebar-bg);
-}
-
-.dashboard-shell .navbar-account > .avatar img,
-.dashboard-shell .sidebar-account-avatar > .avatar img {
+.dashboard-shell .navbar-account .avatar img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
 }
 
-.dashboard-shell .navbar-account form,
-.dashboard-shell .sidebar-account-form {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-
-    min-width: 0;
-    margin: 0;
-    padding: 0;
+.dashboard-shell .account-menu-trigger {
+    cursor: pointer;
+    list-style: none;
 }
 
-.dashboard-shell .navbar-logout,
-.dashboard-shell .sidebar-account-logout {
+.dashboard-shell .account-menu-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.dashboard-shell .account-menu-trigger:focus-visible {
+    outline: 2px solid var(--focus-ring-color);
+    outline-offset: 4px;
+}
+
+.dashboard-shell .navbar-logout {
     position: relative;
     inset: auto;
 
@@ -355,16 +614,14 @@ html[data-theme="dark"] .dashboard-shell {
         gap var(--sidebar-duration) var(--sidebar-easing);
 }
 
-.dashboard-shell .navbar-logout:hover,
-.dashboard-shell .sidebar-account-logout:hover {
+.dashboard-shell .navbar-logout:hover {
     color: var(--logout-hover-color);
     background: var(--logout-hover-bg);
     border-color: var(--logout-hover-border);
     box-shadow: var(--logout-hover-shadow);
 }
 
-.dashboard-shell .navbar-logout:active,
-.dashboard-shell .sidebar-account-logout:active {
+.dashboard-shell .navbar-logout:active {
     color: var(--logout-hover-color);
     background: var(--logout-pressed-bg);
     border-color: var(--logout-hover-border);
@@ -375,8 +632,7 @@ html[data-theme="dark"] .dashboard-shell {
     scale: none;
 }
 
-.dashboard-shell .navbar-logout svg,
-.dashboard-shell .sidebar-account-logout svg {
+.dashboard-shell .navbar-logout svg {
     position: static;
     order: -1;
 
@@ -392,99 +648,14 @@ html[data-theme="dark"] .dashboard-shell {
 }
 
 @media (hover: hover) {
-    .dashboard-shell .navbar-logout:hover svg,
-    .dashboard-shell .sidebar-account-logout:hover svg {
+    .dashboard-shell .navbar-logout:hover svg {
         transform: translateX(3px);
     }
 }
 
-.dashboard-shell .navbar-logout:focus-visible svg,
-.dashboard-shell .sidebar-account-logout:focus-visible svg {
+.dashboard-shell .navbar-logout:focus-visible svg {
     transform: translateX(3px);
 }
-
-
-/* ========================================
-   サイドバー下部
-   ======================================== */
-
-.sidebar-account {
-    display: grid;
-    grid-template-columns: var(--account-avatar-size) minmax(0, 1fr);
-    align-items: center;
-    column-gap: var(--account-gap);
-    flex-shrink: 0;
-
-    height: 72px;
-    min-height: 72px;
-    padding: 0 12px;
-
-    border-top: 1px solid var(--layout-border);
-
-    transition:
-        grid-template-columns var(--sidebar-duration) var(--sidebar-easing),
-        column-gap var(--sidebar-duration) var(--sidebar-easing),
-        padding var(--sidebar-duration) var(--sidebar-easing);
-}
-
-.sidebar-account-avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    width: var(--account-avatar-size);
-    min-width: 0;
-    overflow: visible;
-
-    opacity: 1;
-    visibility: visible;
-
-    transition:
-        opacity 140ms ease,
-        visibility 140ms ease;
-}
-
-.sidebar-account-label {
-    position: static;
-    display: inline-block;
-    flex: 0 1 auto;
-
-    max-width: 6em;
-    min-width: 0;
-    overflow: hidden;
-
-    white-space: nowrap;
-    opacity: 1;
-    transform: none;
-
-    transition:
-        max-width var(--sidebar-duration) var(--sidebar-easing),
-        opacity 140ms ease;
-}
-
-/* サイドバー折りたたみ時 */
-.dashboard-shell.is-collapsed .sidebar-account {
-    grid-template-columns: 0 minmax(0, 1fr);
-    column-gap: 0;
-    padding-inline: 6px;
-}
-
-.dashboard-shell.is-collapsed .sidebar-account-avatar {
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
-}
-
-.dashboard-shell.is-collapsed .sidebar-account-logout {
-    gap: 0;
-    padding-inline: 13px;
-}
-
-.dashboard-shell.is-collapsed .sidebar-account-label {
-    max-width: 0;
-    opacity: 0;
-}
-
 
 /* ========================================
    Navbar
@@ -498,14 +669,73 @@ html[data-theme="dark"] .dashboard-shell {
 
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: space-between;
+    gap: 16px;
 
     min-width: 0;
     padding: 0 20px;
 
-    background-color: var(--navbar-bg);
-    border-bottom: 1px solid var(--layout-border);
+    background-color: transparent;
+    border-bottom: 1px solid transparent;
     box-shadow: 0 2px 6px rgb(0 0 0 / 4%);
+}
+
+.dashboard-brand {
+    flex: 0 0 auto;
+    width: clamp(80px, 18vw, 140px);
+    height: 40px;
+    overflow: hidden;
+}
+
+.dashboard-brand img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+.dashboard-brand-dark {
+    display: none;
+}
+
+html[data-theme="dark"] .dashboard-brand-light {
+    display: none;
+}
+
+html[data-theme="dark"] .dashboard-brand-dark {
+    display: block;
+}
+
+.dashboard-current-datetime {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-left: auto;
+    margin-right: 0;
+
+    color: var(--color-base-content);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.dashboard-current-date {
+    min-width: 0;
+    overflow: hidden;
+    opacity: 0.72;
+    text-overflow: ellipsis;
+}
+
+.dashboard-current-datetime-separator {
+    flex-shrink: 0;
+    opacity: 0.45;
+}
+
+.dashboard-current-time {
+    flex-shrink: 0;
 }
 
 .dashboard-navbar-actions {
@@ -525,8 +755,105 @@ html[data-theme="dark"] .dashboard-shell {
     gap: 4px;
 }
 
+.language-switcher {
+    position: relative;
+    flex-shrink: 0;
+}
+
+.language-switcher > summary {
+    list-style: none;
+}
+
+.language-switcher > summary::-webkit-details-marker {
+    display: none;
+}
+
+.language-switcher .language-switcher-arrow {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 12px;
+    height: 12px;
+    padding: 2px;
+    border-radius: 50%;
+    background-color: var(--color-base-100);
+}
+
+.language-switcher [aria-pressed="true"] {
+    color: var(--color-base-content);
+    background-color: var(--color-base-200);
+}
+
 .navbar-account {
     gap: var(--account-gap);
+}
+
+.dashboard-shell .navbar-account-theme-choice[aria-pressed="true"] {
+    color: var(--color-base-content);
+    background-color: var(--color-base-200);
+}
+
+.dashboard-shell .navbar-account-theme-choice[aria-pressed="true"]:hover {
+    background-color: var(--color-base-300);
+}
+
+.navbar-account-menu .navbar-account-theme-item {
+    position: relative;
+}
+
+.navbar-account-menu .navbar-account-theme-trigger {
+    cursor: default;
+    background-image: none;
+}
+
+.navbar-account-menu .navbar-account-theme-submenu {
+    position: absolute;
+    top: 0;
+    right: 100%;
+    display: none;
+    margin: 0;
+    background-image: none;
+}
+
+.navbar-account-menu .navbar-account-theme-submenu::before {
+    display: none;
+}
+
+.navbar-account-menu .navbar-account-theme-item:hover > .navbar-account-theme-submenu,
+.navbar-account-menu .navbar-account-theme-item:focus-within > .navbar-account-theme-submenu {
+    display: flex;
+}
+
+.navbar-account-theme-choice .navbar-account-theme-check {
+    visibility: hidden;
+}
+
+.navbar-account-menu .navbar-account-theme-choice {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    width: 100%;
+    background-image: none;
+}
+
+.navbar-account-theme-choice[aria-pressed="true"] .navbar-account-theme-check {
+    visibility: visible;
+}
+
+.navbar-account-menu .navbar-account-logout {
+    color: var(--color-error);
+    background-color: color-mix(in srgb, var(--color-error) 8%, transparent);
+}
+
+.navbar-account-menu .navbar-account-logout:hover {
+    color: var(--color-error);
+    background-color: color-mix(in srgb, var(--color-error) 16%, transparent);
+}
+
+.navbar-account-menu .navbar-account-logout:active {
+    color: var(--color-error);
+    background-color: color-mix(in srgb, var(--color-error) 24%, transparent);
 }
 
 .navbar-separator {
@@ -628,12 +955,13 @@ html[data-theme="dark"] .dashboard-shell {
    ======================================== */
 
 .dashboard-menu a:focus-visible,
-.dashboard-menu button:focus-visible {
+.dashboard-menu button:focus-visible,
+.dashboard-menu summary:focus-visible,
+.dashboard-sidebar .sidebar-logout-button:focus-visible {
     outline: 2px solid var(--focus-ring-color);
     outline-offset: -2px;
 }
 
-.dashboard-shell .sidebar-account-logout:focus-visible,
 .dashboard-shell .navbar-logout:focus-visible,
 .dashboard-shell .navbar-icon-button:focus-visible,
 .dashboard-shell .navbar-icon-button:has(input:focus-visible),
@@ -650,6 +978,11 @@ html[data-theme="dark"] .dashboard-shell {
 @media (max-width: 639px) {
     .dashboard-navbar {
         padding: 0 8px;
+    }
+
+    .dashboard-current-datetime {
+        gap: 4px;
+        font-size: 12px;
     }
 
     .dashboard-navbar-actions {
@@ -683,22 +1016,30 @@ html[data-theme="dark"] .dashboard-shell {
     .dashboard-shell,
     .dashboard-menu li > a,
     .dashboard-menu li > button,
+    .dashboard-menu .dashboard-menu-group-row > a,
+    .dashboard-menu .dashboard-submenu-toggle,
     .dashboard-menu-label,
-    .sidebar-account,
-    .sidebar-account-avatar,
-    .sidebar-account-label,
-    .dashboard-shell .sidebar-account-logout,
+    .dashboard-sidebar .sidebar-logout-button,
     .dashboard-shell .navbar-logout,
     .dashboard-shell .navbar-logout svg,
-    .dashboard-shell .sidebar-account-logout svg,
     .dashboard-shell .navbar-icon-button,
     .dashboard-shell #dashboard-menu-toggle,
+    .dashboard-menu-trigger .dashboard-menu-icon,
+    .dashboard-menu-trigger .dashboard-menu-logo-group,
+    .dashboard-menu-trigger .dashboard-menu-logo-frame,
+    .dashboard-menu-trigger .dashboard-menu-logo-core,
+    .dashboard-menu-trigger .dashboard-menu-lines,
+    .dashboard-menu-trigger .dashboard-menu-line,
     .foundation-page {
         transition: none;
     }
 
+    .dashboard-menu-trigger .dashboard-menu-logo-core {
+        animation: none;
+    }
+
     .dashboard-shell .navbar-logout svg,
-    .dashboard-shell .sidebar-account-logout svg {
+    .dashboard-sidebar .sidebar-logout-button svg {
         transform: none;
     }
 }

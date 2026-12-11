@@ -3,6 +3,51 @@
 
     const shell = document.getElementById("dashboard-shell");
     const button = document.getElementById("dashboard-menu-toggle");
+    const currentDate = document.getElementById("dashboard-current-date");
+    const currentTime = document.getElementById("dashboard-current-time");
+
+    if (currentDate !== null && currentTime !== null) {
+        let formatterLocale = null;
+        let dateFormatter = null;
+        let timeFormatter = null;
+
+        function updateClock() {
+            const now = new Date();
+            const pad = function (value) {
+                return String(value).padStart(2, "0");
+            };
+            const locale = document.documentElement.lang === "en" ? "en-US" : "ja-JP";
+
+            if (locale !== formatterLocale) {
+                dateFormatter = new Intl.DateTimeFormat(locale, {
+                    year: "numeric",
+                    month: "2-digit",
+                    day: "2-digit",
+                    weekday: "short"
+                });
+                timeFormatter = new Intl.DateTimeFormat(locale, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hourCycle: "h23"
+                });
+                formatterLocale = locale;
+            }
+
+            currentDate.dateTime = [
+                now.getFullYear(),
+                pad(now.getMonth() + 1),
+                pad(now.getDate())
+            ].join("-");
+            currentDate.textContent = dateFormatter.format(now);
+
+            currentTime.dateTime = pad(now.getHours()) + ":" + pad(now.getMinutes());
+            currentTime.textContent = timeFormatter.format(now);
+        }
+
+        updateClock();
+        window.setInterval(updateClock, 15000);
+        window.addEventListener("campus:languagechange", updateClock);
+    }
 
     if (shell === null || button === null) {
         return;
@@ -32,6 +77,7 @@
 
     function applyState() {
         shell.classList.toggle("is-collapsed", collapsed);
+        button.classList.toggle("is-open", !collapsed);
         button.setAttribute("aria-expanded", String(!collapsed));
 
         if (collapsed) {
