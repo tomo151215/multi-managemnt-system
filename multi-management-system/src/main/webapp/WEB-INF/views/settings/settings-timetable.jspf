@@ -1,0 +1,340 @@
+<%@ page pageEncoding="UTF-8" %>
+
+    <%-- ===================================================================== --%>
+    <%-- 【3】「時間割・出欠」タブ（currentTab == 'timetable'）                --%>
+    <%-- ===================================================================== --%>
+
+<%-- URLパラメータ(rows)から現在の行数を取得（未指定なら7行） --%>
+<c:set var="currentRows" value="${empty param.rows ? (empty periodCount ? 7 : periodCount) : param.rows}" />
+
+<%-- ①時間割テンプレートの設定（メイン画面） --%>
+<div class="bg-base-200 p-6 rounded-t-lg w-full">
+    <%-- 1段目：タイトル & 現在適用中テキスト --%>
+    <table width="100%" class="mb-4">
+        <tr>
+            <td><h2 class="font-bold text-2xl">時間割テンプレートの設定</h2></td>
+            <td align="right" class="text-sm font-bold">
+                現在適用中：<c:out value="${empty appliedVersion ? '新版予約済み（2026 - 12 - 04 ～運用予定）' : appliedVersion}" />
+            </td>
+        </tr>
+    </table>
+
+    <%-- 2段目：確認ボタン・プルダウン・テンプレートを保存するボタン --%>
+    <table width="100%" class="mb-5">
+        <tr>
+            <td>
+                <label for="applied_template_modal" class="btn btn-md bg-primary/30 text-base-content border-none cursor-pointer px-5">
+                    現在の適用テンプレートを確認する
+                </label>
+                &nbsp;&nbsp;&nbsp;
+                <select name="targetClass" class="select select-md select-bordered bg-base-100 min-w-[16rem] font-bold">
+                    <option value="">[学年][学科名][コース名]</option>
+                    <c:forEach var="course" items="${courseList}">
+                        <option value="${course.id}">
+                            <c:out value="${course.departmentName}" /> / <c:out value="${course.courseName}" />
+                        </option>
+                    </c:forEach>
+                </select>
+            </td>
+            <td align="right">
+                <form action="${pageContext.request.contextPath}/app/settings/timetable/save" method="post" class="inline">
+                    <button type="submit" class="btn btn-md bg-primary/30 text-base-content border-none px-6 font-bold">
+                        テンプレートを保存する
+                    </button>
+                </form>
+            </td>
+        </tr>
+    </table>
+
+    <%-- 3段目：大型時間割テーブル（currentRows行 × 月～日） --%>
+    <div class="overflow-x-auto w-full">
+        <table class="w-full min-w-[1100px] border-collapse border-2 border-primary text-center text-sm">
+            <thead>
+                <tr class="bg-base-100">
+                    <th class="border border-base-content/40 py-4 w-[13%] text-base">時限</th>
+                    <th class="border border-base-content/40 py-4 w-[15%] text-base">[曜日番号]</th>
+                    <th class="border border-base-content/40 py-4 w-[15%] text-base">[曜日番号]</th>
+                    <th class="border border-base-content/40 py-4 w-[15%] text-base">[曜日番号]</th>
+                    <th class="border border-base-content/40 py-4 w-[15%] text-base">[曜日番号]</th>
+                    <th class="border border-base-content/40 py-4 w-[15%] text-base">[曜日番号]</th>
+                    <th class="border border-base-content/40 py-4 w-[6%] text-info text-sm">[曜日番号]</th>
+                    <th class="border border-base-content/40 py-4 w-[6%] text-error text-sm">[曜日番号]</th>
+                </tr>
+            </thead>
+            <tbody>
+                <c:forEach var="period" begin="1" end="${currentRows}">
+                    <tr class="bg-primary/20">
+                        <td class="border border-base-content/40 p-3 bg-base-200/80 hover:bg-base-300">
+                            <label for="period_time_modal_${period}" class="flex flex-col justify-center items-center w-full min-h-[4.8rem] cursor-pointer">
+                                <div class="font-bold">[時限番号]：</div>
+                                <div class="mt-1">[開始時刻]～[終了時刻]</div>
+                            </label>
+                        </td>
+
+                        <c:forEach var="day" items="${['月曜日','火曜日','水曜日','木曜日','金曜日']}" varStatus="st">
+                            <td class="border border-base-content/40 p-3 hover:bg-primary/30">
+                                <label for="slot_modal_${period}_${st.index}" class="flex flex-col justify-center items-center w-full min-h-[4.8rem] cursor-pointer">
+                                    <div class="font-bold">[科目名]</div>
+                                    <div class="mt-1">[教室名]担当教職員</div>
+                                </label>
+                            </td>
+                        </c:forEach>
+
+                        <td class="border border-base-content/40 p-2 hover:bg-primary/30">
+                            <label for="slot_modal_${period}_5" class="block w-full min-h-[4.8rem] cursor-pointer"></label>
+                        </td>
+                        <td class="border border-base-content/40 p-2 hover:bg-primary/30">
+                            <label for="slot_modal_${period}_6" class="block w-full min-h-[4.8rem] cursor-pointer"></label>
+                        </td>
+                    </tr>
+                </c:forEach>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%-- 4段目（下部）：JSPだけで行を追加・削除 ＋ 遅刻判定基準 --%>
+<table width="100%" cellspacing="0" cellpadding="0">
+    <tr>
+        <td valign="middle" class="bg-base-200 px-6 pb-6 pt-3 rounded-b-lg whitespace-nowrap">
+            <div class="flex flex-nowrap items-center gap-3">
+                <a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable&rows=${currentRows < 12 ? currentRows + 1 : 12}"
+                   class="btn btn-md bg-base-content/60 text-base-100 border-none px-5 whitespace-nowrap">
+                    ＋ 時限（行）を追加
+                </a>
+                <a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable&rows=${currentRows > 1 ? currentRows - 1 : 1}"
+                   class="btn btn-md btn-outline btn-error bg-base-100 px-5 whitespace-nowrap">
+                    － 最終時限を削除
+                </a>
+            </div>
+        </td>
+
+        <td class="w-4"></td>
+
+        <td valign="middle" class="pt-3">
+            <div class="bg-base-200 px-6 py-4 rounded-lg">
+                <div class="font-bold text-base mb-2" style="white-space: nowrap;">遅刻判定基準（授業開始からの経過分数）</div>
+                <form action="${pageContext.request.contextPath}/app/settings/timetable/late-threshold" method="post"
+                      class="flex flex-nowrap items-center gap-3 m-0">
+                    <input type="number" name="lateMinutes" value="${lateMinutes}" min="1"
+                           style="width: 5rem; min-width: 5rem; max-width: 5rem;"
+                           class="input input-md input-bordered shrink-0 bg-base-100 text-center font-bold" />
+                    <span class="text-sm font-bold" style="white-space: nowrap;">
+                        分以上で「遅刻」（認定コマ：<c:out value="${empty lateSlotCount ? 0 : lateSlotCount}" />コマ）
+                    </span>
+                    <button type="submit" class="btn btn-md bg-primary/30 text-base-content border-none px-6 ml-auto shrink-0 font-bold" style="white-space: nowrap;">
+                        保存する
+                    </button>
+                </form>
+            </div>
+        </td>
+    </tr>
+</table>
+
+<%-- モーダル①：【授業コマの設定】 --%>
+<c:forEach var="period" begin="1" end="${currentRows}">
+    <c:forEach var="dayName" items="${['月曜日','火曜日','水曜日','木曜日','金曜日','土曜日','日曜日']}" varStatus="st">
+        <input type="checkbox" id="slot_modal_${period}_${st.index}" class="modal-toggle hidden" />
+        <div class="modal" role="dialog">
+            <div class="modal-box max-w-3xl border-2 border-base-content/80 rounded-xl bg-base-100 p-6">
+                <h3 class="font-bold text-xl">授業コマの設定</h3>
+                <p class="text-base font-bold mt-2 pb-4 border-b border-base-300">
+                    1年 / ITビジネス科 / AIプログラマコース ｜ ${dayName} ${period}限
+                </p>
+
+                <form action="${pageContext.request.contextPath}/app/settings/timetable/slot/save" method="post" class="mt-5">
+                    <input type="hidden" name="period" value="${period}" />
+                    <input type="hidden" name="dayOfWeek" value="${st.index}" />
+
+                    <div class="bg-base-300/70 p-5 rounded-lg mb-6">
+                        <div class="mb-5">
+                            <label class="block text-sm font-bold mb-2">授業の種類</label>
+                            <div class="flex gap-4">
+                                <label class="flex items-center gap-2 bg-base-100 px-4 py-2 rounded border border-base-300 cursor-pointer text-sm">
+                                    <input type="radio" name="slotType" value="NORMAL" checked class="radio radio-sm radio-primary" />
+                                    <span>通常授業</span>
+                                </label>
+                                <label class="flex items-center gap-2 bg-base-100 px-4 py-2 rounded border border-base-300 cursor-pointer text-sm">
+                                    <input type="radio" name="slotType" value="HR" class="radio radio-sm radio-primary" />
+                                    <span>HR</span>
+                                </label>
+                                <label class="flex items-center gap-2 bg-base-100 px-4 py-2 rounded border border-base-300 cursor-pointer text-sm">
+                                    <input type="radio" name="slotType" value="SPARE" class="radio radio-sm radio-primary" />
+                                    <span>予備時間</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-1.5">科目名</label>
+                            <select name="subjectId" class="select select-md select-bordered w-full max-w-md bg-base-100">
+                                <option value="">【科目名】</option>
+                                <c:forEach var="subject" items="${subjectList}">
+                                    <option value="${subject.id}"><c:out value="${subject.subjectName}" /></option>
+                                </c:forEach>
+                            </select>
+                        </div>
+
+                        <table width="100%" class="mb-4">
+                            <tr>
+                                <td width="50%" class="pr-4">
+                                    <label class="block text-sm font-bold mb-1.5">担当教員（主）</label>
+                                    <select name="teacherId" class="select select-md select-bordered w-full bg-base-100">
+                                        <option value="">【教員名（主）】</option>
+                                        <c:forEach var="teacher" items="${teacherList}">
+                                            <option value="${teacher.id}"><c:out value="${teacher.name}" /></option>
+                                        </c:forEach>
+                                    </select>
+                                </td>
+                                <td width="50%">
+                                    <label class="block text-sm font-bold mb-1.5">教室</label>
+                                    <select name="roomId" class="select select-md select-bordered w-full bg-base-100">
+                                        <option value="">【教室名】</option>
+                                        <c:forEach var="room" items="${roomList}">
+                                            <option value="${room.id}"><c:out value="${room.name}" /></option>
+                                        </c:forEach>
+                                    </select>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5">使用教室名</label>
+                            <select name="subRoomId" class="select select-md select-bordered w-full max-w-md bg-base-100">
+                                <option value="">【教室名】</option>
+                                <c:forEach var="room" items="${roomList}">
+                                    <option value="${room.id}"><c:out value="${room.name}" /></option>
+                                </c:forEach>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-4">
+                        <label for="slot_modal_${period}_${st.index}"
+                               class="btn btn-md btn-outline bg-base-100 px-8 cursor-pointer">
+                            キャンセル
+                        </label>
+                        <button type="submit" class="btn btn-md btn-primary px-8">
+                            この内容で確定
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <label class="modal-backdrop" for="slot_modal_${period}_${st.index}">Close</label>
+        </div>
+    </c:forEach>
+</c:forEach>
+
+<%-- モーダル②：【時限の時刻設定】 --%>
+<c:forEach var="period" begin="1" end="${currentRows}">
+    <input type="checkbox" id="period_time_modal_${period}" class="modal-toggle hidden" />
+    <div class="modal" role="dialog">
+        <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-xl bg-base-100 p-6">
+            <h3 class="font-bold text-xl">時限の時刻設定</h3>
+            <p class="text-sm text-base-content/70 mt-1 pb-4 border-b border-base-300">
+                学校共通の時限（開始時刻・終了時刻）を設定します。
+            </p>
+
+            <form action="${pageContext.request.contextPath}/app/settings/timetable/period/save" method="post" class="mt-5">
+                <input type="hidden" name="period" value="${period}" />
+
+                <div class="bg-base-300/70 p-5 rounded-lg mb-6">
+                    <p class="text-sm font-bold mb-4">${period}限の開始・終了時刻</p>
+                    <table width="100%">
+                        <tr>
+                            <td width="45%">
+                                <label class="block text-sm font-bold mb-1.5">開始時刻</label>
+                                <input type="time" name="startTime" value="09:00" required
+                                       class="input input-md input-bordered w-full bg-base-100" />
+                            </td>
+                            <td width="10%" align="center" class="pt-7 text-lg">～</td>
+                            <td width="45%">
+                                <label class="block text-sm font-bold mb-1.5">終了時刻</label>
+                                <input type="time" name="endTime" value="10:30" required
+                                       class="input input-md input-bordered w-full bg-base-100" />
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+
+                <table width="100%">
+                    <tr>
+                        <td>
+                            <a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable&rows=${currentRows > 1 ? currentRows - 1 : 1}"
+                               class="btn btn-md btn-error text-white px-5">
+                                この時限を削除
+                            </a>
+                        </td>
+                        <td align="right">
+                            <label for="period_time_modal_${period}"
+                                   class="btn btn-md btn-outline bg-base-100 px-6 cursor-pointer">
+                                キャンセル
+                            </label>
+                            &nbsp;&nbsp;
+                            <button type="submit" class="btn btn-md btn-primary px-6">
+                                時刻を反映
+                            </button>
+                        </td>
+                    </tr>
+                </table>
+            </form>
+        </div>
+        <label class="modal-backdrop" for="period_time_modal_${period}">Close</label>
+    </div>
+</c:forEach>
+
+<%-- モーダル③：【現在の適用テンプレート】 --%>
+<input type="checkbox" id="applied_template_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-6xl border-2 border-base-content/80 rounded-xl bg-base-100 p-6">
+        <h3 class="font-bold text-xl">現在の適用テンプレート</h3>
+        <div class="text-center my-3">
+            <div class="font-bold text-base">1年 / ITビジネス科 / AIプログラマコース</div>
+            <div class="text-sm text-base-content/70 mt-1">
+                適用状況：<c:out value="${empty appliedVersion ? '第1版（2026-10-01～適用中）' : appliedVersion}" />
+            </div>
+        </div>
+
+        <div class="overflow-x-auto mt-4 mb-6">
+            <table class="w-full border-collapse border border-base-content/40 text-center text-sm">
+                <thead>
+                    <tr class="bg-base-200">
+                        <th class="border border-base-content/40 py-3.5 w-[13%]">時限</th>
+                        <th class="border border-base-content/40 py-3.5 w-[15%]">[曜日番号]</th>
+                        <th class="border border-base-content/40 py-3.5 w-[15%]">[曜日番号]</th>
+                        <th class="border border-base-content/40 py-3.5 w-[15%]">[曜日番号]</th>
+                        <th class="border border-base-content/40 py-3.5 w-[15%]">[曜日番号]</th>
+                        <th class="border border-base-content/40 py-3.5 w-[15%]">[曜日番号]</th>
+                        <th class="border border-base-content/40 py-3.5 w-[6%] text-info">[曜日番号]</th>
+                        <th class="border border-base-content/40 py-3.5 w-[6%] text-error">[曜日番号]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <c:forEach var="period" begin="1" end="${currentRows}">
+                        <tr class="bg-base-100">
+                            <td class="border border-base-content/40 p-3 bg-base-200/50">
+                                <div class="font-bold">[時限番号]：</div>
+                                <div class="mt-1">[開始時刻]～[終了時刻]</div>
+                            </td>
+                            <c:forEach begin="1" end="5">
+                                <td class="border border-base-content/40 p-3">
+                                    <div class="font-bold">[科目名]</div>
+                                    <div class="mt-1">[教室名]担当教職員</div>
+                                </td>
+                            </c:forEach>
+                            <td class="border border-base-content/40 p-3"></td>
+                            <td class="border border-base-content/40 p-3"></td>
+                        </tr>
+                    </c:forEach>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="flex justify-end">
+            <label for="applied_template_modal" class="btn btn-md px-10 cursor-pointer">
+                閉じる
+            </label>
+        </div>
+    </div>
+    <label class="modal-backdrop" for="applied_template_modal">Close</label>
+</div>

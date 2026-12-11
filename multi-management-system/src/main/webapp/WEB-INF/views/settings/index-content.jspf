@@ -1,11 +1,39 @@
 <%@ page pageEncoding="UTF-8" %>
-<%--
-    【実装場所：設定】
-    本文をここへ実装します。URL /app/settings/index とActionは維持できます。
-    表示データはAction→Service→DAOで取得し、DTOとしてrequestへ渡します。
-    JavaScriptのscriptタグや共通ヘッダは本文へ追加しません。
-    POST機能を追加する場合は別のPostActionとCSRF検証が必要です。
---%>
-<h2 class="text-xl font-bold">設定の表示領域</h2>
-<p class="mt-3 leading-7 text-base-content/70">要件で確定した設定項目を管理します。</p>
-<p class="mt-4 text-sm text-base-content/60">この本文はダミーです。データの取得・保存はまだ行いません。</p>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+
+<c:set var="currentTab" value="${empty param.tab ? 'index' : param.tab}" />
+
+<%-- タブ --%>
+<%@ include file="settings-tabs.jspf" %>
+
+<c:choose>
+    <%-- 【1】「学校・年度」タブ（作成済み） --%>
+    <c:when test="${currentTab == 'index'}">
+        <%@ include file="settings-index.jspf" %>
+    </c:when>
+
+    <%-- 【2】「課程・評価」タブ --%>
+    <c:when test="${currentTab == 'curriculum'}">
+        <%@ include file="settings-curriculum.jspf" %>
+    </c:when>
+
+    <%-- 【3】「時間割・出欠」タブ --%>
+    <c:when test="${currentTab == 'timetable'}">
+        <%@ include file="settings-timetable.jspf" %>
+    </c:when>
+
+    <%-- 【4】「教室・座席」タブ --%>
+    <c:when test="${currentTab == 'classroom'}">
+        <%@ include file="settings-classroom.jspf" %>
+    </c:when>
+
+    <%-- 【5】「アカウント・人」タブ --%>
+    <c:when test="${currentTab == 'account'}">
+        <%@ include file="settings-account.jspf" %>
+    </c:when>
+
+    <%-- 【6】「証明書・資格」タブ --%>
+    <c:when test="${currentTab == 'certificate'}">
+        <%@ include file="settings-certificate.jspf" %>
+    </c:when>
+</c:choose>

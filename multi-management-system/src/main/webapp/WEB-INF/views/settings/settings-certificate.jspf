@@ -1,0 +1,186 @@
+<%@ page pageEncoding="UTF-8" %>
+
+    <%-- ===================================================================== --%>
+    <%-- 【6】「証明書・資格」タブ（currentTab == 'certificate'）              --%>
+    <%-- ===================================================================== --%>
+<%
+    request.setCharacterEncoding("UTF-8");
+
+    java.util.List<java.util.Map<String, String>> qualList =
+        (java.util.List<java.util.Map<String, String>>) session.getAttribute("sessionQualificationList");
+
+    if (qualList == null) {
+        qualList = new java.util.ArrayList<>();
+        session.setAttribute("sessionQualificationList", qualList);
+    }
+
+    String qualAction = request.getParameter("qualAction");
+    if ("add".equals(qualAction)) {
+        String newName = request.getParameter("newQualName");
+        if (newName != null && !newName.trim().isEmpty()) {
+            java.util.Map<String, String> newItem = new java.util.HashMap<>();
+            newItem.put("id", java.util.UUID.randomUUID().toString());
+            newItem.put("name", newName.trim());
+            qualList.add(newItem);
+        }
+    } else if ("delete".equals(qualAction)) {
+        String targetId = request.getParameter("targetId");
+        if (targetId != null) {
+            java.util.Iterator<java.util.Map<String, String>> it = qualList.iterator();
+            while (it.hasNext()) {
+                if (targetId.equals(it.next().get("id"))) {
+                    it.remove();
+                    break;
+                }
+            }
+        }
+    }
+    request.setAttribute("activeQualificationList", qualList);
+%>
+
+<%-- 左右2カラムレイアウト --%>
+<table width="100%" cellspacing="0" cellpadding="0" style="table-layout: fixed; width: 100%;">
+    <tr>
+        <%-- 左カラム：証明書申請の担当者・メール文面設定 --%>
+        <td width="48%" valign="top" class="pr-4" style="width: 48%;">
+            <form action="${pageContext.request.contextPath}/app/settings/certificate/save" method="post"
+                  style="display: block; width: 100%;" class="m-0">
+
+                <div class="bg-base-200 p-5 rounded-xl mb-5 w-full">
+                    <h2 class="font-bold text-lg mb-4">証明書申請の担当者・メール文面設定</h2>
+
+                    <div class="text-sm font-bold mb-1.5">証明書申請 受付担当教員</div>
+                    <select name="receptionTeacherId"
+                            style="display: block; width: 100%; max-width: none;"
+                            class="select select-md select-bordered bg-base-100 w-full">
+                        <option value="">選択してください</option>
+                        <c:forEach var="teacher" items="${teacherList}">
+                            <option value="${teacher.id}" <c:if test="${teacher.id == receptionTeacherId}">selected</c:if>>
+                                <c:out value="${teacher.name}" />
+                            </option>
+                        </c:forEach>
+                    </select>
+                </div>
+
+                <div class="bg-base-200 p-5 rounded-xl w-full">
+                    <div class="mb-4">
+                        <div class="text-sm font-bold mb-1.5">証明書申請 件名フォーマット</div>
+                        <input type="text" name="subjectFormat" value="${subjectFormat}"
+                               style="display: block; width: 100%; max-width: none;"
+                               class="input input-md input-bordered bg-base-100 w-full" />
+                    </div>
+
+                    <div class="mb-5">
+                        <div class="text-sm font-bold mb-1.5">証明書申請 本文フォーマット</div>
+                        <textarea name="bodyFormat" rows="10"
+                                  style="display: block; width: 100%; max-width: none; box-sizing: border-box;"
+                                  class="textarea textarea-bordered bg-base-100 text-sm w-full"><c:out value="${bodyFormat}" /></textarea>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit"
+                                class="btn btn-md bg-primary/30 text-base-content border-none px-7 font-bold">
+                            証明書設定を保存
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </td>
+
+        <%-- 右カラム：資格情報の登録 --%>
+        <td width="52%" valign="top" class="pl-4" style="width: 52%;">
+            <div class="bg-base-200 p-5 rounded-xl h-full">
+                <h2 class="font-bold text-lg mb-3">資格情報の登録</h2>
+
+                <div class="flex justify-end mb-3">
+                    <label for="qualification_create_modal"
+                           class="btn btn-sm bg-primary/30 text-base-content border-none cursor-pointer px-4 font-bold">
+                        ＋資格新規登録
+                    </label>
+                </div>
+
+                <table width="100%" cellspacing="0" cellpadding="0" class="text-sm">
+                    <thead>
+                        <tr>
+                            <th align="center" class="pb-2 font-bold">資格名称</th>
+                            <th align="center" class="pb-2 font-bold w-36">基準有効期間区分</th>
+                            <th align="center" class="pb-2 font-bold w-24">削除</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <c:forEach var="qual" items="${activeQualificationList}">
+                            <tr class="bg-base-100 border-b-4 border-base-200">
+                                <td align="center" class="py-2.5 px-3 font-bold">
+                                    <c:out value="${qual.name}" />
+                                </td>
+                                <td align="center" class="py-2.5 px-3 text-base-content/80">
+                                    無期限
+                                </td>
+                                <td align="center" class="py-2.5 px-2">
+                                    <a href="?tab=certificate&qualAction=delete&targetId=${qual.id}"
+                                       class="btn btn-xs btn-outline btn-error px-3 font-bold">
+                                        削除
+                                    </a>
+                                </td>
+                            </tr>
+                        </c:forEach>
+                    </tbody>
+                </table>
+
+                <div class="text-center font-bold text-base-content/60 mt-3">⋮</div>
+            </div>
+        </td>
+    </tr>
+</table>
+
+<%-- モーダル：【資格情報の新規登録】 --%>
+<input type="checkbox" id="qualification_create_modal" class="modal-toggle hidden" />
+<div class="modal" role="dialog">
+    <div class="modal-box max-w-2xl border-2 border-base-content/80 rounded-2xl bg-base-100 p-6">
+        <h3 class="font-bold text-xl mb-5">資格情報の新規登録</h3>
+
+        <form method="get" class="m-0">
+            <input type="hidden" name="tab" value="certificate" />
+            <input type="hidden" name="qualAction" value="add" />
+
+            <table width="100%" cellspacing="0" cellpadding="0" class="mb-6">
+                <tr>
+                    <td width="48%" valign="top" class="pb-4 pr-3">
+                        <div class="text-sm font-bold mb-1.5">資格名</div>
+                        <input type="text" name="newQualName" required
+                               style="display: block; width: 100%; max-width: none;"
+                               class="input input-md input-bordered bg-base-100" />
+                    </td>
+                    <td width="52%" valign="top" class="pb-4 pl-3">
+                        <div class="text-sm font-bold mb-1.5">資格名ふりがな</div>
+                        <input type="text" name="newQualKana"
+                               style="display: block; width: 100%; max-width: none;"
+                               class="input input-md input-bordered bg-base-100" />
+                    </td>
+                </tr>
+                <tr>
+                    <td width="48%" valign="top" class="pr-3">
+                        <div class="text-sm font-bold mb-1.5">主催団体名</div>
+                        <input type="text" name="newQualOrganizer"
+                               style="display: block; width: 100%; max-width: none;"
+                               class="input input-md input-bordered bg-base-100" />
+                    </td>
+                    <td></td>
+                </tr>
+            </table>
+
+            <div class="flex justify-end items-center gap-3">
+                <label for="qualification_create_modal"
+                       class="btn btn-md btn-outline bg-base-100 px-8 cursor-pointer">
+                    キャンセル
+                </label>
+                <button type="submit"
+                        class="btn btn-md bg-primary/30 text-base-content border border-primary/50 px-8 font-bold">
+                    保存する
+                </button>
+            </div>
+        </form>
+    </div>
+    <label class="modal-backdrop" for="qualification_create_modal">Close</label>
+</div>

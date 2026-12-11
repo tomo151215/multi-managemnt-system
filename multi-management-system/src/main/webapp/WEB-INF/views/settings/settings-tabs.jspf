@@ -1,0 +1,87 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+
+<%-- 設定画面 共通タブナビゲーション --%>
+<nav class="mb-4">
+    <table>
+        <tr>
+            <td>
+                <c:choose>
+                    <c:when test="${currentTab == 'index'}">
+                        <table>
+                            <tr><td><a href="${pageContext.request.contextPath}/app/settings/index?tab=index" class="btn btn-sm btn-active">学校・年度</a></td></tr>
+                        </table>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=index" class="btn btn-sm">学校・年度</a>
+                    </c:otherwise>
+                </c:choose>
+            </td>
+            <td>&nbsp;</td>
+            <td>
+                <c:choose>
+                    <c:when test="${currentTab == 'curriculum'}">
+                        <table>
+                            <tr><td><a href="${pageContext.request.contextPath}/app/settings/index?tab=curriculum" class="btn btn-sm btn-active">課程・評価</a></td></tr>
+                        </table>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=curriculum" class="btn btn-sm">課程・評価</a>
+                    </c:otherwise>
+                </c:choose>
+            </td>
+            <td>&nbsp;</td>
+            <td>
+                <c:choose>
+                    <c:when test="${currentTab == 'timetable'}">
+                        <table>
+                            <tr><td><a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable" class="btn btn-sm btn-active">時間割・出欠</a></td></tr>
+                        </table>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=timetable" class="btn btn-sm">時間割・出欠</a>
+                    </c:otherwise>
+                </c:choose>
+            </td>
+            <td>&nbsp;</td>
+            <td>
+                <c:choose>
+                    <c:when test="${currentTab == 'classroom'}">
+                        <table>
+                            <tr><td><a href="${pageContext.request.contextPath}/app/settings/index?tab=classroom" class="btn btn-sm btn-active">教室・座席</a></td></tr>
+                        </table>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=classroom" class="btn btn-sm">教室・座席</a>
+                    </c:otherwise>
+                </c:choose>
+            </td>
+            <td>&nbsp;</td>
+            <td>
+                <c:choose>
+                    <c:when test="${currentTab == 'account'}">
+                        <table>
+                            <tr><td><a href="${pageContext.request.contextPath}/app/settings/index?tab=account" class="btn btn-sm btn-active">アカウント・人</a></td></tr>
+                        </table>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=account" class="btn btn-sm">アカウント・人</a>
+                    </c:otherwise>
+                </c:choose>
+            </td>
+            <td>&nbsp;</td>
+            <td>
+                <c:choose>
+                    <c:when test="${currentTab == 'certificate'}">
+                        <table>
+                            <tr><td><a href="${pageContext.request.contextPath}/app/settings/index?tab=certificate" class="btn btn-sm btn-active">証明書・資格</a></td></tr>
+                        </table>
+                    </c:when>
+                    <c:otherwise>
+                        <a href="${pageContext.request.contextPath}/app/settings/index?tab=certificate" class="btn btn-sm">証明書・資格</a>
+                    </c:otherwise>
+                </c:choose>
+            </td>
+        </tr>
+    </table>
+</nav>
