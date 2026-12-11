@@ -1,96 +1,1002 @@
+
 <%@ page pageEncoding="UTF-8" %>
 
-<div class="space-y-3">
-    <%-- タブ切替ボタン --%>
-    <div role="tablist" class="tabs tabs-box tabs-sm w-fit">
-        <button type="button" role="tab" class="tab tab-active" aria-selected="true">
-            週間別時間割
-        </button>
-        <button type="button" role="tab" class="tab" aria-selected="false">
-            年間日程カレンダー管理
-        </button>
-    </div>
+<%-- ====================================== --%>
+<%-- 時間割画面 --%>
+<%-- ====================================== --%>
 
-    <%-- 週間別時間割エリア --%>
-    <div class="rounded-box border border-base-300 bg-base-100 p-3 space-y-3">
-        <%-- 上部：対象絞り込み・週移動・操作ボタン --%>
-        < class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-                <select class="select select-xs select-bordered" aria-label="学年">
-                    <option selected>1年</option>
-                    <option selected>2年</option>
-                </select>
-                <select class="select select-xs select-bordered" aria-label="学科">
-                    <option selected>CG科</option>
-                    <option selected>IT科</option>
-                    <option selected>Web科</option>
-                </select>
-                <select class="select select-xs select-bordered" aria-label="コース">
-                    <option selected>プログラマコース</option>
-                    <option selected>ゲームコース</option>
-                    <option selected>デザインコース</option>
-                    <option selected>AIコース</option>
-                    <option selected>3Dプリンタコース</option>
-                    <option selected>アプリ作成コース</option>
-                </select>
-                <div class="join">
-                    <button type="button" class="btn btn-xs join-item" aria-label="前週">&lt;前週</button>
-                    <span class="btn btn-xs btn-ghost join-item pointer-events-none">2026/12/07～2026/12/11</span>
-                    <button type="button" class="btn btn-xs join-item" aria-label="翌週">&gt;翌週</button>
+<div class="space-y-3">
+
+    <%-- ====================================== --%>
+    <%-- タブ切り替え --%>
+    <%-- ====================================== --%>
+
+    <div class="tabs tabs-border">
+
+        <%-- タブ1：週別時間割 --%>
+        <input type="radio" name="my_tabs_3" class="tab"
+               aria-label="週別時間割" checked="checked" />
+
+        <div class="tab-content border-base-300 bg-base-100 p-4">
+
+            <div class="rounded-xl border border-base-200 bg-base-100 p-4 shadow-md space-y-3">
+
+                <%-- 見出し --%>
+                <div class="flex items-center justify-between border-b border-base-200 pb-3">
+                    <h2 class="font-bold text-base">週別時間割</h2>
                 </div>
+
+                <%-- 検索条件 --%>
+                <div class="flex flex-wrap items-end gap-3">
+
+                    <label class="form-control">
+                        <span class="label-text text-xs mb-1">学期</span>
+                        <select class="select select-bordered select-xs w-28">
+                            <option>学期名</option>
+                            <option>前期</option>
+                            <option>後期</option>
+                        </select>
+                    </label>
+
+                    <label class="form-control">
+                        <span class="label-text text-xs mb-1">学科</span>
+                        <select class="select select-bordered select-xs w-28">
+                            <option>学科名</option>
+                            <option>CG科</option>
+                            <option>IT科</option>
+                            <option>Web科</option>
+                        </select>
+                    </label>
+
+                    <label class="form-control">
+                        <span class="label-text text-xs mb-1">コース</span>
+                        <select class="select select-bordered select-xs w-36">
+                            <option>コース名</option>
+                            <option>プログラマコース</option>
+                            <option>ゲームコース</option>
+                            <option>デザインコース</option>
+                        </select>
+                    </label>
+
+                    <label class="form-control">
+                        <span class="label-text text-xs mb-1">学年</span>
+                        <select class="select select-bordered select-xs w-24">
+                            <option>学年</option>
+                            <option>1年</option>
+                            <option>2年</option>
+                            <option>3年</option>
+                        </select>
+                    </label>
+
+                    <button type="button" class="btn btn-xs bg-[#3b28cc] text-white">
+                        検索する
+                    </button>
+
+                </div>
+
+                <%-- 週切り替え・テンプレート --%>
+                <div class="flex flex-wrap items-center justify-between gap-2">
+
+                    <div class="join">
+
+                        <button type="button" class="btn btn-xs join-item">
+                            先週
+                        </button>
+
+                        <span class="btn btn-xs join-item btn-ghost pointer-events-none">
+                            2026年12月07日 ～ 2026年12月13日
+                        </span>
+
+                        <button type="button" class="btn btn-xs join-item">
+                            翌週
+                        </button>
+
+                    </div>
+
+                    <label for="template_confirm_modal"
+                           class="btn btn-xs bg-[#3b28cc] text-white">
+                        時間割テンプレートの確認
+                    </label>
+
+                </div>
+
+                <%-- ====================================== --%>
+                <%-- 週間時間割テーブル --%>
+                <%-- ====================================== --%>
+
+                <div class="overflow-x-auto rounded-lg border border-base-300">
+
+                    <table class="table table-xs table-fixed w-full text-center">
+
+                        <thead>
+
+                            <%-- 曜日と日付を同じ見出しセルに配置 --%>
+                            <tr class="bg-base-200">
+
+                                <th class="w-24 border-r border-base-300">
+                                    時限
+                                </th>
+
+                                <th class="border-r border-base-300">
+                                    月
+                                    <div class="font-normal text-xs">12/07</div>
+                                </th>
+
+                                <th class="border-r border-base-300">
+                                    火
+                                    <div class="font-normal text-xs">12/08</div>
+                                </th>
+
+                                <th class="border-r border-base-300">
+                                    水
+                                    <div class="font-normal text-xs">12/09</div>
+                                </th>
+
+                                <th class="border-r border-base-300">
+                                    木
+                                    <div class="font-normal text-xs">12/10</div>
+                                </th>
+
+                                <th class="border-r border-base-300">
+                                    金
+                                    <div class="font-normal text-xs">12/11</div>
+                                </th>
+
+                                <th class="border-r border-base-300">
+                                    土
+                                    <div class="font-normal text-xs">12/12</div>
+                                </th>
+
+                                <th>
+                                    日
+                                    <div class="font-normal text-xs">12/13</div>
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <%-- 1限 --%>
+                            <tr>
+
+                                <th class="bg-base-200/40 border-r border-base-300">
+                                    1限
+                                    <div class="text-xs font-normal">
+                                        09:00～09:50
+                                    </div>
+                                </th>
+
+                                <% for(int i = 0; i < 7; i++) { %>
+
+                                <td class="border-r border-base-300 p-1">
+
+                                    <label for="slot_setting_modal"
+                                           class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
+                                        科目名
+                                        <br/>
+                                        <span class="text-xs">
+                                            教室名・担当教員
+                                        </span>
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 2限 --%>
+                            <tr>
+
+                                <th class="bg-base-200/40 border-r border-base-300">
+                                    2限
+                                    <div class="text-xs font-normal">
+                                        10:00～10:50
+                                    </div>
+                                </th>
+
+                                <% for(int i = 0; i < 7; i++) { %>
+
+                                <td class="border-r border-base-300 p-1">
+
+                                    <label for="slot_setting_modal"
+                                           class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
+                                        科目名
+                                        <br/>
+                                        <span class="text-xs">
+                                            教室名・担当教員
+                                        </span>
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 3限 --%>
+                            <tr>
+
+                                <th class="bg-base-200/40 border-r border-base-300">
+                                    3限
+                                    <div class="text-xs font-normal">
+                                        11:00～11:50
+                                    </div>
+                                </th>
+
+                                <% for(int i = 0; i < 7; i++) { %>
+
+                                <td class="border-r border-base-300 p-1">
+
+                                    <label for="slot_setting_modal"
+                                           class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
+                                        科目名
+                                        <br/>
+                                        <span class="text-xs">
+                                            教室名・担当教員
+                                        </span>
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 4限 --%>
+                            <tr>
+
+                                <th class="bg-base-200/40 border-r border-base-300">
+                                    4限
+                                    <div class="text-xs font-normal">
+                                        12:00～12:50
+                                    </div>
+                                </th>
+
+                                <% for(int i = 0; i < 7; i++) { %>
+
+                                <td class="border-r border-base-300 p-1">
+
+                                    <label for="slot_setting_modal"
+                                           class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
+                                        科目名
+                                        <br/>
+                                        <span class="text-xs">
+                                            教室名・担当教員
+                                        </span>
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 5限 --%>
+                            <tr>
+
+                                <th class="bg-base-200/40 border-r border-base-300">
+                                    5限
+                                    <div class="text-xs font-normal">
+                                        13:00～13:50
+                                    </div>
+                                </th>
+
+                                <% for(int i = 0; i < 7; i++) { %>
+
+                                <td class="border-r border-base-300 p-1">
+
+                                    <label for="slot_setting_modal"
+                                           class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
+                                        科目名
+                                        <br/>
+                                        <span class="text-xs">
+                                            教室名・担当教員
+                                        </span>
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 6限 --%>
+                            <tr>
+
+                                <th class="bg-base-200/40 border-r border-base-300">
+                                    6限
+                                    <div class="text-xs font-normal">
+                                        14:00～14:50
+                                    </div>
+                                </th>
+
+                                <% for(int i = 0; i < 7; i++) { %>
+
+                                <td class="border-r border-base-300 p-1">
+
+                                    <label for="slot_setting_modal"
+                                           class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
+                                        科目名
+                                        <br/>
+                                        <span class="text-xs">
+                                            教室名・担当教員
+                                        </span>
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
             </div>
-                <button type="button" class="btn btn-xs btn-outline">テンプレート確認</button>
-                <button type="button" class="btn btn-xs btn-primary">授業コマの設定</button>
+
         </div>
 
-        <%-- 中央：曜日×時限の時間割表 --%>
-        <div class="overflow-x-auto rounded-box border border-base-300">
-            <table class="table table-xs text-center">
+
+        <%-- ====================================== --%>
+        <%-- タブ2：年間日程カレンダー管理 --%>
+        <%-- ====================================== --%>
+
+        <input type="radio" name="my_tabs_3" class="tab"
+               aria-label="年間日程カレンダー管理" />
+
+        <div class="tab-content border-base-300 bg-base-100 p-4">
+
+            <div class="rounded-xl border border-base-200 bg-base-100 p-4 shadow-md space-y-3">
+
+                <h2 class="font-bold text-base border-b border-base-200 pb-3">
+                    年間日程カレンダー管理
+                </h2>
+
+                <%-- 検索条件 --%>
+                <div class="flex flex-wrap items-end gap-3">
+
+                    <label class="form-control">
+                        <span class="label-text text-xs mb-1">学期</span>
+                        <select class="select select-bordered select-xs w-28">
+                            <option>学期名</option>
+                            <option>前期</option>
+                            <option>後期</option>
+                        </select>
+                    </label>
+
+                    <label class="form-control">
+                        <span class="label-text text-xs mb-1">コース</span>
+                        <select class="select select-bordered select-xs w-36">
+                            <option>コース名</option>
+                            <option>プログラマコース</option>
+                            <option>ゲームコース</option>
+                            <option>デザインコース</option>
+                        </select>
+                    </label>
+
+                    <label class="form-control">
+                        <span class="label-text text-xs mb-1">学年</span>
+                        <select class="select select-bordered select-xs w-24">
+                            <option>学年</option>
+                            <option>1年</option>
+                            <option>2年</option>
+                            <option>3年</option>
+                        </select>
+                    </label>
+
+                    <button type="button" class="btn btn-xs bg-[#3b28cc] text-white">
+                        検索する
+                    </button>
+
+                </div>
+
+                <%-- 月切り替え --%>
+                <div class="flex items-center justify-between">
+
+                    <div class="join">
+
+                        <button type="button" class="btn btn-xs join-item">
+                            先月
+                        </button>
+
+                        <span class="btn btn-xs join-item btn-ghost pointer-events-none">
+                            2026年11月
+                        </span>
+
+                        <button type="button" class="btn btn-xs join-item">
+                            翌月
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <%-- 年間日程カレンダー --%>
+                <div class="overflow-x-auto rounded-lg border border-base-300">
+
+                    <table class="table table-fixed table-xs w-full text-center">
+
+                        <thead>
+
+                            <tr class="bg-base-200">
+
+                                <th class="border-r border-base-300">月</th>
+                                <th class="border-r border-base-300">火</th>
+                                <th class="border-r border-base-300">水</th>
+                                <th class="border-r border-base-300">木</th>
+                                <th class="border-r border-base-300">金</th>
+                                <th class="border-r border-base-300">土</th>
+                                <th>日</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            <%-- 1週目 --%>
+                            <tr>
+
+                                <% for(int i = 1; i <= 7; i++) { %>
+
+                                <td class="h-24 border border-base-300 align-top p-1">
+
+                                    <label for="calendar_setting_modal"
+                                           class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                        <span><%= i %></span>
+
+                                        <span class="text-xs font-normal">
+                                            予定区分・予定名
+                                        </span>
+
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 2週目 --%>
+                            <tr>
+
+                                <% for(int i = 8; i <= 14; i++) { %>
+
+                                <td class="h-24 border border-base-300 align-top p-1">
+
+                                    <label for="calendar_setting_modal"
+                                           class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                        <span><%= i %></span>
+
+                                        <span class="text-xs font-normal">
+                                            予定区分・予定名
+                                        </span>
+
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 3週目 --%>
+                            <tr>
+
+                                <% for(int i = 15; i <= 21; i++) { %>
+
+                                <td class="h-24 border border-base-300 align-top p-1">
+
+                                    <label for="calendar_setting_modal"
+                                           class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                        <span><%= i %></span>
+
+                                        <span class="text-xs font-normal">
+                                            予定区分・予定名
+                                        </span>
+
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 4週目 --%>
+                            <tr>
+
+                                <% for(int i = 22; i <= 28; i++) { %>
+
+                                <td class="h-24 border border-base-300 align-top p-1">
+
+                                    <label for="calendar_setting_modal"
+                                           class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                        <span><%= i %></span>
+
+                                        <span class="text-xs font-normal">
+                                            予定区分・予定名
+                                        </span>
+
+                                    </label>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                            <%-- 5週目 --%>
+                            <tr>
+
+                                <% for(int i = 29; i <= 35; i++) { %>
+
+                                <td class="h-24 border border-base-300 align-top p-1">
+
+                                    <% if(i <= 30) { %>
+
+                                    <label for="calendar_setting_modal"
+                                           class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                        <span><%= i %></span>
+
+                                        <span class="text-xs font-normal">
+                                            予定区分・予定名
+                                        </span>
+
+                                    </label>
+
+                                    <% } %>
+
+                                </td>
+
+                                <% } %>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<%-- ====================================== --%>
+<%-- モーダル1：授業コマの設定 --%>
+<%-- ====================================== --%>
+
+<input type="checkbox" id="slot_setting_modal" class="modal-toggle" />
+
+<div class="modal" role="dialog">
+
+    <div class="modal-box max-w-xl">
+
+        <h3 class="font-bold text-base border-b border-base-300 pb-3">
+            授業コマの設定（週別時間割）
+        </h3>
+
+        <p class="text-xs text-base-content/70 py-3">
+            学期名 / 学科名 / コース名 / 学年 / 曜日 / 時限
+        </p>
+
+        <%-- 授業の種類 --%>
+        <div class="space-y-2">
+
+            <p class="font-semibold text-sm">
+                授業の種類
+            </p>
+
+            <div class="tabs tabs-border">
+
+                <%-- 科目区分 --%>
+                <input type="radio" name="lesson_type"
+                       class="tab" aria-label="科目区分" checked="checked" />
+
+                <div class="tab-content border-base-300 bg-base-100 p-4 space-y-3">
+
+                    <label class="form-control">
+
+                        <span class="label-text text-sm">
+                            科目名
+                        </span>
+
+                        <select class="select select-bordered select-sm w-full">
+                            <option>科目名を選択</option>
+                            <option>プログラミング</option>
+                            <option>Webデザイン</option>
+                            <option>データベース</option>
+                        </select>
+
+                    </label>
+
+                    <label class="form-control">
+
+                        <span class="label-text text-sm">
+                            担当教職員（1名）
+                        </span>
+
+                        <select class="select select-bordered select-sm w-full">
+                            <option>担当教員を選択</option>
+                            <option>教員A</option>
+                            <option>教員B</option>
+                        </select>
+
+                    </label>
+
+                    <label class="form-control">
+
+                        <span class="label-text text-sm">
+                            教室
+                        </span>
+
+                        <select class="select select-bordered select-sm w-full">
+                            <option>教室を選択</option>
+                            <option>PC教室1</option>
+                            <option>PC教室2</option>
+                        </select>
+
+                    </label>
+
+                </div>
+
+                <%-- HR --%>
+                <input type="radio" name="lesson_type"
+                       class="tab" aria-label="HR" />
+
+                <div class="tab-content border-base-300 bg-base-100 p-4 space-y-3">
+
+                    <p class="text-sm">
+                        HRを設定します。
+                    </p>
+
+                    <label class="form-control">
+
+                        <span class="label-text text-sm">
+                            担当教職員（1名）
+                        </span>
+
+                        <select class="select select-bordered select-sm w-full">
+                            <option>担当教員を選択</option>
+                            <option>教員A</option>
+                            <option>教員B</option>
+                        </select>
+
+                    </label>
+
+                    <label class="form-control">
+
+                        <span class="label-text text-sm">
+                            教室
+                        </span>
+
+                        <select class="select select-bordered select-sm w-full">
+                            <option>教室を選択</option>
+                            <option>教室A</option>
+                            <option>教室B</option>
+                        </select>
+
+                    </label>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <%-- ボタン --%>
+        <div class="modal-action flex justify-between">
+
+            <button type="button" class="btn btn-xs btn-error text-white">
+                この授業コマを削除する
+            </button>
+
+            <div class="flex gap-2">
+
+                <label for="slot_setting_modal" class="btn btn-xs">
+                    キャンセル
+                </label>
+
+                <label for="slot_setting_modal"
+                       class="btn btn-xs bg-[#3b28cc] text-white">
+                    保存
+                </label>
+
+            </div>
+
+        </div>
+
+        <%-- ×ボタン --%>
+        <label for="slot_setting_modal"
+               class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+            ×
+        </label>
+
+    </div>
+
+    <label class="modal-backdrop" for="slot_setting_modal">
+        閉じる
+    </label>
+
+</div>
+
+
+<%-- ====================================== --%>
+<%-- モーダル2：予定内容の確認 --%>
+<%-- ====================================== --%>
+
+<input type="checkbox" id="calendar_setting_modal" class="modal-toggle" />
+
+<div class="modal" role="dialog">
+
+    <div class="modal-box max-w-2xl">
+
+        <h3 class="font-bold text-base border-b border-base-300 pb-3">
+            予定内容の確認（年間日程カレンダー管理）
+        </h3>
+
+        <p class="text-center font-semibold py-3">
+            ○○年○○月○○日の予定内容の登録
+        </p>
+
+        <%-- 日付・時刻・予定区分 --%>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+
+            <%-- 日付 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    日付
+                </span>
+
+                <input type="date"
+                       class="input input-bordered input-sm w-full" />
+
+            </label>
+
+            <%-- 開始時刻 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    開始時刻
+                </span>
+
+                <input type="time"
+                       class="input input-bordered input-sm w-full" />
+
+            </label>
+
+            <%-- 終了時刻 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    終了時刻
+                </span>
+
+                <input type="time"
+                       class="input input-bordered input-sm w-full" />
+
+            </label>
+
+            <%-- 予定区分 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    予定区分
+                </span>
+
+                <select class="select select-bordered select-sm w-full">
+                    <option>予定区分</option>
+                    <option>学校行事</option>
+                    <option>休校日</option>
+                    <option>試験</option>
+                    <option>その他</option>
+                </select>
+
+            </label>
+
+        </div>
+
+        <%-- 予定名の追加 --%>
+        <div class="space-y-2 py-3">
+
+            <p class="text-sm font-semibold">
+                予定名を入力する
+            </p>
+
+            <div class="join w-full">
+
+                <input type="text"
+                       class="input input-bordered input-sm join-item w-full"
+                       placeholder="予定名を入力" />
+
+                <button type="button"
+                        class="btn btn-sm join-item bg-[#3b28cc] text-white">
+                    予定を追加
+                </button>
+
+            </div>
+
+        </div>
+
+        <%-- 登録済み予定 --%>
+        <div class="space-y-2 border border-dashed border-base-300 p-3 rounded-lg">
+
+            <% for(int i = 0; i < 3; i++) { %>
+
+            <div class="flex items-center gap-2 rounded-lg border border-base-200 p-2">
+
+                <div class="flex-1 text-sm">
+
+                    <p class="font-semibold">
+                        09:00～10:00　予定区分
+                    </p>
+
+                    <p class="text-xs text-base-content/70">
+                        予定名
+                    </p>
+
+                </div>
+
+                <button type="button" class="btn btn-xs btn-error text-white">
+                    削除
+                </button>
+
+            </div>
+
+            <% } %>
+
+        </div>
+
+        <%-- 保存・キャンセル --%>
+        <div class="modal-action">
+
+            <label for="calendar_setting_modal" class="btn btn-sm">
+                キャンセル
+            </label>
+
+            <label for="calendar_setting_modal"
+                   class="btn btn-sm bg-[#3b28cc] text-white">
+                保存
+            </label>
+
+        </div>
+
+        <%-- ×ボタン --%>
+        <label for="calendar_setting_modal"
+               class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+            ×
+        </label>
+
+    </div>
+
+    <label class="modal-backdrop" for="calendar_setting_modal">
+        閉じる
+    </label>
+
+</div>
+
+
+<%-- ====================================== --%>
+<%-- モーダル3：時間割テンプレートの確認 --%>
+<%-- ====================================== --%>
+
+<input type="checkbox" id="template_confirm_modal" class="modal-toggle" />
+
+<div class="modal" role="dialog">
+
+    <div class="modal-box max-w-5xl">
+
+        <h3 class="font-bold text-base border-b border-base-300 pb-3">
+            時間割テンプレートの確認（週別時間割）
+        </h3>
+
+        <p class="text-sm py-3">
+            学期名 / 学科名 / コース名 / 学年 の時間割テンプレート
+        </p>
+
+        <%-- テンプレート時間割 --%>
+        <div class="overflow-x-auto border border-base-300 rounded-lg">
+
+            <table class="table table-xs table-fixed w-full text-center">
+
                 <thead>
-                    <tr class="bg-base-200/70">
-                        <th class="w-16">時限</th>
+
+                    <tr class="bg-base-200">
+
+                        <th class="w-24">時限</th>
+
                         <th>月</th>
                         <th>火</th>
                         <th>水</th>
                         <th>木</th>
                         <th>金</th>
+                        <th>土</th>
+                        <th>日</th>
+
                     </tr>
+
                 </thead>
+
                 <tbody>
+
+                    <% for(int i = 1; i <= 6; i++) { %>
+
                     <tr>
-                        <th class="bg-base-200/40">1限</th>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
+
+                        <th class="bg-base-200/40">
+                            <%= i %>限
+                            <div class="text-xs font-normal">
+                                開始時刻～終了時刻
+                            </div>
+                        </th>
+
+                        <% for(int j = 0; j < 7; j++) { %>
+
+                        <td class="border border-base-300 whitespace-normal">
+
+                            <p class="font-semibold">
+                                科目名
+                            </p>
+
+                            <p class="text-xs">
+                                教室名
+                            </p>
+
+                            <p class="text-xs">
+                                担当教職員
+                            </p>
+
+                        </td>
+
+                        <% } %>
+
                     </tr>
-                    <tr>
-                        <th class="bg-base-200/40">2限</th>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                    </tr>
-                    <tr>
-                        <th class="bg-base-200/40">3限</th>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                    </tr>
-                    <tr>
-                        <th class="bg-base-200/40">4限</th>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                        <td><button type="button" class="btn btn-xs btn-ghost w-full font-normal">[コマ]</button></td>
-                    </tr>
+
+                    <% } %>
+
                 </tbody>
+
             </table>
+
         </div>
+
+        <%-- 閉じる --%>
+        <div class="modal-action">
+
+            <label for="template_confirm_modal" class="btn btn-sm">
+                閉じる
+            </label>
+
+        </div>
+
+        <%-- ×ボタン --%>
+        <label for="template_confirm_modal"
+               class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+            ×
+        </label>
+
     </div>
+
+    <label class="modal-backdrop" for="template_confirm_modal">
+        閉じる
+    </label>
+
 </div>

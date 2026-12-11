@@ -9,9 +9,13 @@ HTTP応答可能な本文JSP。全体表示時にもこの同じJSPをincludeし
     hx-history="false"
 >
     <header class="foundation-heading">
-        <h1 tabindex="-1" data-page-heading class="text-xl font-bold">
-            <c:out value="${pageTitle}" />
-        </h1>
+        <div>
+            <p class="text-sm text-base-content/60">Campus One</p>
+            <h1 tabindex="-1" data-page-heading class="mt-2 text-2xl font-bold">
+                <c:out value="${pageTitle}" />
+            </h1>
+        </div>
+        <span class="badge badge-outline">準備中</span>
     </header>
-    <div class="foundation-panel"><%@ include file="index-content.jspf" %></div>
+    <div><%@ include file="index-content.jspf" %></div>
 </section>
