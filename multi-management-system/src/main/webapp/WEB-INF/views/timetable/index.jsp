@@ -6,7 +6,6 @@
          hx-history="false">
     <header class="foundation-heading">
         <div>
-            <p class="text-sm text-base-content/60">Campus One</p>
             <h1 tabindex="-1" data-page-heading class="mt-2 text-2xl font-bold"><c:out value="${pageTitle}" /></h1>
         </div>
         <span class="badge badge-outline">準備中</span>

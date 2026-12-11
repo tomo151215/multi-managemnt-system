@@ -4,3 +4,4 @@
 <script src="<c:url value='/assets/js/common/dashboard.js' />" defer></script>
 <script src="<c:url value='/assets/js/common/gmail.js' />" defer></script>
 <script src="<c:url value='/assets/js/common/dashboard-navigation.js' />" defer></script>
+<script src="<c:url value='/assets/js/common/i18n.js' />" defer></script>

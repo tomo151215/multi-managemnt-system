@@ -5,6 +5,12 @@
     var="profileImageUrl"
     value="/assets/images/profile/blue.svg" />
 <c:url
+    var="lightLogoUrl"
+    value="/assets/images/profile/Image_20261211_105647_716.png" />
+<c:url
+    var="darkLogoUrl"
+    value="/assets/images/profile/Image_20261211_105647_688.png" />
+<c:url
     var="logoutUrl"
     value="/app/auth/logout" />
 
@@ -22,45 +28,39 @@
     <aside id="dashboard-sidebar" class="dashboard-sidebar">
 
         <!-- サイドバー開閉 -->
-        <div class="dashboard-sidebar-top flex items-center justify-between">
-            <div class="flex items-center gap-2 min-w-0">
-                <span class="font-semibold truncate text-base-content">Campus One</span>
-            </div>
+        <div class="dashboard-sidebar-top flex items-center justify-end">
             <button
                 id="dashboard-menu-toggle"
                 type="button"
-                class="btn btn-ghost btn-square btn-sm"
+                class="btn btn-ghost btn-square btn-sm dashboard-menu-trigger"
                 aria-label="メニューを折りたたむ"
                 aria-expanded="true"
                 aria-controls="dashboard-menu">
-
-                <!-- 展開時：閉じる -->
                 <svg
-                    class="dashboard-close-icon size-5"
+                    class="dashboard-menu-icon"
                     xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
+                    viewBox="0 0 120 80"
+                    width="52"
+                    height="35"
                     aria-hidden="true">
-                    <path d="m6 6 12 12"></path>
-                    <path d="M18 6 6 18"></path>
-                </svg>
-
-                <!-- 折りたたみ時：開く -->
-                <svg
-                    class="dashboard-open-icon size-5"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    aria-hidden="true">
-                    <path d="M4 6h16"></path>
-                    <path d="M4 12h16"></path>
-                    <path d="M4 18h16"></path>
+                    <g class="dashboard-menu-lines">
+                        <line class="dashboard-menu-line dashboard-menu-line-top" x1="34" y1="27" x2="86" y2="27"></line>
+                        <line class="dashboard-menu-line dashboard-menu-line-mid" x1="34" y1="40" x2="86" y2="40"></line>
+                        <line class="dashboard-menu-line dashboard-menu-line-bottom" x1="34" y1="53" x2="86" y2="53"></line>
+                    </g>
+                    <g class="dashboard-menu-logo-group">
+                        <path
+                            class="dashboard-menu-logo-frame dashboard-menu-logo-left"
+                            fill-rule="evenodd"
+                            d="M60 12 72 18 64.5 21.75 60 19.5 48.5 25.25 48.5 54.75 51 56 43.5 59.75 24 50C16 46 16 34 24 30Z M41 29 27.5 35.75C24 37.5 24 42.5 27.5 44.25L41 51Z"></path>
+                        <path
+                            class="dashboard-menu-logo-frame dashboard-menu-logo-right"
+                            fill-rule="evenodd"
+                            d="M60 68 48 62 55.5 58.25 60 60.5 71.5 54.75 71.5 25.25 69 24 76.5 20.25 96 30C104 34 104 46 96 50Z M79 51 92.5 44.25C96 42.5 96 37.5 92.5 35.75L79 29Z"></path>
+                        <polygon
+                            class="dashboard-menu-logo-core"
+                            points="60,26.5 68,30.5 68,49.5 60,53.5 52,49.5 52,30.5"></polygon>
+                    </g>
                 </svg>
             </button>
         </div>
@@ -129,6 +129,17 @@
 
     <!-- 上部Navbar -->
     <header class="dashboard-navbar">
+        <div class="dashboard-brand" role="img" aria-label="アプリロゴ">
+            <img
+                class="dashboard-brand-light"
+                src="<c:out value='${lightLogoUrl}' />"
+                alt="">
+            <img
+                class="dashboard-brand-dark"
+                src="<c:out value='${darkLogoUrl}' />"
+                alt="">
+        </div>
+
         <div class="dashboard-current-datetime" role="group" aria-label="現在の日付と時刻">
             <time id="dashboard-current-date" class="dashboard-current-date"></time>
             <span class="dashboard-current-datetime-separator" aria-hidden="true">・</span>
@@ -166,6 +177,53 @@
                     </svg>
                 </a>
             </div>
+
+            <details class="dropdown dropdown-end language-switcher">
+                <summary
+                    class="btn btn-ghost btn-circle navbar-icon-button"
+                    aria-label="言語を選択"
+                    title="言語を選択">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <path d="M2 12h20"></path>
+                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"></path>
+                    </svg>
+                    <svg
+                        class="language-switcher-arrow size-3"
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true">
+                        <path d="m6 9 6 6 6-6"></path>
+                    </svg>
+                </summary>
+                <ul class="dropdown-content menu menu-sm z-30 mt-2 w-36 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                    <li>
+                        <button
+                            type="button"
+                            data-language-choice="ja"
+                            aria-pressed="true">日本語</button>
+                    </li>
+                    <li>
+                        <button
+                            type="button"
+                            data-language-choice="en"
+                            aria-pressed="false">English</button>
+                    </li>
+                </ul>
+            </details>
 
             <span class="navbar-separator" aria-hidden="true"></span>
 
