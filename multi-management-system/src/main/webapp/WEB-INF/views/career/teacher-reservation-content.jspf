@@ -1,0 +1,233 @@
+<%@ page pageEncoding="UTF-8" %>
+<%--
+    【実装場所：就職活動】
+    校内会場予約画面
+--%>
+
+<div class="bg-base-100 border-base-300 p-8">
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <%-- 左カラム：教室予約の登録 --%>
+        <div class="lg:col-span-5 career-reservation-form-panel bg-base-200 p-4 rounded-lg">
+
+            <h2 class="font-bold mb-4">教室予約の登録</h2>
+
+            <div class="flex flex-col gap-4">
+
+                <%-- 選考種別名 --%>
+                <div class="flex flex-col gap-2">
+                    <label for="selection-type" class="font-semibold text-sm">
+                        選考種別名
+                    </label>
+                    <select id="selection-type" class="select select-bordered bg-base-100 w-full">
+                        <option value="" selected>選考種別を選択</option>
+                        <option value="interview">面接練習</option>
+                        <option value="exam">筆記・適性検査</option>
+                        <option value="online-interview">オンライン面接</option>
+                    </select>
+                </div>
+
+                <%-- 代理予約対象生徒 --%>
+                <div class="flex flex-col gap-2">
+                    <label for="proxy-student" class="font-semibold text-sm">
+                        代理予約対象生徒
+                    </label>
+                    <select id="proxy-student" class="select select-bordered bg-base-100 w-full">
+                        <option value="" selected>対象生徒を選択</option>
+                        <option value="S2026001">S2026001 山田 太郎</option>
+                        <option value="S2026002">S2026002 佐藤 花子</option>
+                        <option value="S2026003">S2026003 鈴木 一郎</option>
+                    </select>
+                </div>
+
+                <%-- 教室用途・選考用部屋 --%>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                    <div class="flex flex-col gap-2">
+                        <label for="room-purpose" class="font-semibold text-sm">
+                            教室用途
+                        </label>
+                        <select id="room-purpose" class="select select-bordered bg-base-100 w-full">
+                            <option value="" selected>用途を選択</option>
+                            <option value="interview">面接室</option>
+                            <option value="study">自習・対策室</option>
+                            <option value="web">オンライン会場</option>
+                        </select>
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <label for="selection-room" class="font-semibold text-sm">
+                            選考用部屋
+                        </label>
+                        <select id="selection-room" class="select select-bordered bg-base-100 w-full">
+                            <option value="" selected>部屋を選択</option>
+                            <option value="room-101">101号室</option>
+                            <option value="room-202">202号室</option>
+                            <option value="room-305">305号室</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <%-- 利用日 --%>
+                <div class="flex flex-col gap-2">
+                    <label for="reservation-date" class="font-semibold text-sm">
+                        利用日
+                    </label>
+                    <input id="reservation-date"
+                           name="reservationDate"
+                           type="date"
+                           class="input input-bordered bg-base-100 w-full" />
+                </div>
+
+                <%-- 開始時刻・終了時刻 --%>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                    <div class="flex flex-col gap-2">
+                        <label for="start-time" class="font-semibold text-sm">
+                            開始時刻
+                        </label>
+                        <input id="start-time"
+                               name="startTime"
+                               type="time"
+                               class="input input-bordered bg-base-100 w-full" />
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <label for="end-time" class="font-semibold text-sm">
+                            終了時刻
+                        </label>
+                        <input id="end-time"
+                               name="endTime"
+                               type="time"
+                               class="input input-bordered bg-base-100 w-full" />
+                    </div>
+
+                </div>
+
+                <%-- 登録ボタン --%>
+                <div class="pt-2">
+                    <button type="button" class="btn btn-primary w-full">
+                        校内会場を予約する
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <%-- 右カラム：使用状況 & 予約の確認・取り消し --%>
+        <div class="lg:col-span-7 flex flex-col gap-5">
+
+            <%-- 選考用部屋 使用状況 --%>
+            <div class="career-room-status-panel bg-base-200 p-4 rounded-lg">
+
+                <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
+                    <h2 class="font-bold">選考用部屋 使用状況</h2>
+
+                    <div class="flex items-center gap-2">
+                        <label for="status-target-date" class="text-sm font-semibold whitespace-nowrap">
+                            利用日
+                        </label>
+                        <input id="status-target-date"
+                               name="statusDate"
+                               type="date"
+                               class="input input-bordered input-sm bg-base-100 w-44" />
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>教室名</th>
+                                <th>利用時間帯</th>
+                                <th>現在の状況</th>
+                                <th>空き状況</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="font-semibold">[教室名]</td>
+                                <td>[開始日時][終了日時]</td>
+                                <td>使用中</td>
+                                <td>
+                                    <span class="badge badge-success badge-sm whitespace-nowrap">
+                                        [開始日時][終了日時] 空き
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="font-semibold">[教室名]</td>
+                                <td>[開始日時][終了日時]</td>
+                                <td>使用中</td>
+                                <td>
+                                    <span class="badge badge-success badge-sm whitespace-nowrap">
+                                        [開始日時][終了日時] 空き
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <%-- 教室予約の確認・取り消し --%>
+            <div class="career-reservation-manage-panel bg-base-200 p-4 rounded-lg">
+
+                <h2 class="font-bold mb-3">教室予約の確認・取り消し</h2>
+
+                <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>教室・用途・対象選考</th>
+                                <th>利用日時</th>
+                                <th class="text-right">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <div class="font-semibold">[教室名]（[教室用途]）</div>
+                                    <div class="text-xs text-base-content/60">対象選考：[選考種別名]</div>
+                                </td>
+                                <td>[開始日時][終了日時]</td>
+                                <td class="text-right">
+                                    <button type="button" class="btn btn-error btn-sm whitespace-nowrap">
+                                        予約取り消し・再予約
+                                    </button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="font-semibold">[教室名]（[教室用途]）</div>
+                                    <div class="text-xs text-base-content/60">対象選考：[選考種別名]</div>
+                                </td>
+                                <td>[開始日時][終了日時]</td>
+                                <td class="text-right">
+                                    <button type="button" class="btn btn-error btn-sm whitespace-nowrap">
+                                        予約取り消し・再予約
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <%-- ページング --%>
+                <div class="flex justify-center mt-4">
+                    <div class="join">
+                        <button type="button" class="join-item btn btn-sm" aria-label="前のページ">«</button>
+                        <button type="button" class="join-item btn btn-sm btn-active" aria-current="page">１</button>
+                        <button type="button" class="join-item btn btn-sm" aria-label="次のページ">»</button>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
