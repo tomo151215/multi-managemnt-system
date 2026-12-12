@@ -49,10 +49,10 @@ port=$Port
     # create_features.sql is the schema master file. It uses SOURCE commands
     # and must be executed by the mysql client, not as an ordinary SQL file.
     $baseFiles = @(
-        'create_profile_image_table.sql',
-        'create_account_table.sql',
-        'create_student_table.sql',
-        'create_staff_table.sql'
+        'tables/create_profile_image_table.sql',
+        'tables/create_account_table.sql',
+        'tables/create_student_table.sql',
+        'tables/create_staff_table.sql'
     )
     foreach ($name in $baseFiles) {
         $file = Join-Path $ddlRoot $name

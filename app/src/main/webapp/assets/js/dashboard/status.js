@@ -1,0 +1,116 @@
+import { createWeatherStore } from "../weather/forecast.js";
+import { renderWeather } from "../weather/view.js";
+
+const status = document.getElementById("dashboard-status");
+const content = status.querySelector(".status-content");
+const steps = status.querySelectorAll(".status-steps > span");
+const weather = createWeatherStore(status.dataset.weatherUrl);
+const timeZone = "Asia/Tokyo";
+const dates = {
+    ja: new Intl.DateTimeFormat("ja-JP", { timeZone, dateStyle: "full" }),
+    en: new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", year: "numeric", month: "short", day: "numeric" })
+};
+const clock = new Intl.DateTimeFormat("en-GB", { timeZone, timeStyle: "medium", hourCycle: "h23" });
+const paths = [
+    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18M8 14h2m4 0h2M8 17h2"/>',
+    '<circle cx="12" cy="12" r="9.5"/>' +
+        '<path class="clock-hour" d="M12 12V7.8" stroke-width="2.2"/>' +
+        '<path class="clock-minute" d="M12 12V5" stroke-width="1.5"/>'
+];
+let mode = 0;
+let dayKey;
+let timer;
+let loading = false;
+
+function updateClockHands(value) {
+    // デジタル表示と同じ日本時間から、12時を起点に時計回りの角度を求める。
+    const [hour, minute, second] = value.split(":").map(Number);
+    const minutes = minute + second / 60;
+    const hourAngle = (hour % 12 + minutes / 60) * 30;
+    content.querySelector(".clock-hour").setAttribute("transform", "rotate(" + hourAngle + " 12 12)");
+    content.querySelector(".clock-minute").setAttribute("transform", "rotate(" + minutes * 6 + " 12 12)");
+}
+
+function updateClockDigits(time, value) {
+    if (!time.firstChild) {
+        time.innerHTML = '<span></span><span class="clock-seconds"></span><span class="clock-seconds"></span>';
+    }
+    const prefix = value.slice(0, -2);
+    if (time.firstChild.textContent !== prefix) time.firstChild.textContent = prefix;
+    // 桁ごとに前の数字を残し、変化した桁だけを下から送り出す。
+    for (let i = 0; i < 2; i++) {
+        const slot = time.children[i + 1];
+        const digit = value.at(i - 2);
+        if (slot.textContent === digit) continue;
+        const next = document.createElement("span");
+        if (slot.textContent) next.dataset.previous = slot.textContent;
+        next.textContent = digit;
+        slot.replaceChildren(next);
+    }
+}
+
+function renderTime(now, language) {
+    if (!content.querySelector("time")) {
+        content.innerHTML = '<svg class="status-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+            paths[mode] + '</svg><time></time>';
+    }
+    const time = content.querySelector("time");
+    const value = mode === 0 ? dates[language].format(now) : clock.format(now);
+    if (time.textContent !== value) {
+        time.dateTime = now.toISOString();
+        if (mode === 1) {
+            updateClockHands(value);
+            updateClockDigits(time, value);
+        } else {
+            time.textContent = value;
+        }
+    }
+    return value;
+}
+
+function render() {
+    const now = new Date();
+    const language = document.documentElement.lang === "en" ? "en" : "ja";
+    const en = language === "en";
+    dayKey = dates.ja.format(now);
+    const label = mode < 2
+        ? renderTime(now, language)
+        : renderWeather(content, weather.value, now, mode === 3, en);
+    const next = en ? ["Time", "Today's weather", "3-day forecast", "Date"]
+        : ["時刻", "今日の天気", "3日間の天気", "日付"];
+    status.title = (en ? "Show " : "次の表示　") + next[mode];
+    status.setAttribute("aria-label", label + " · " + status.title);
+    if (mode >= 2 && weather.expired && !loading) {
+        loading = true;
+        weather.fetch().then(() => {
+            loading = false;
+            if (mode >= 2) render();
+        });
+    }
+}
+
+function tick() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    if (mode === 1 || dates.ja.format(new Date()) !== dayKey || (mode >= 2 && weather.expired && !loading)) {
+        render();
+    }
+    timer = setTimeout(tick, 1000 - Date.now() % 1000 + 10);
+}
+
+function showMode() {
+    content.replaceChildren();
+    status.dataset.mode = ["date", "time", "today", "forecast"][mode];
+    steps.forEach((step, index) => step.classList.toggle("current", index === mode));
+    render();
+}
+
+status.addEventListener("click", () => {
+    mode = (mode + 1) % steps.length;
+    showMode();
+});
+window.addEventListener("campus:languagechange", render);
+document.addEventListener("visibilitychange", tick);
+window.addEventListener("pageshow", tick);
+showMode();
+tick();

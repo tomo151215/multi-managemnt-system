@@ -7,7 +7,7 @@ Add-Type -AssemblyName System.Net.Http,System.Drawing
 $revision = '9181896a62ee223c29bd284818a1b970103c204c'
 $dataset = 'lambdaWalker/ds.photo_id'
 $viewer = 'https://datasets-server.huggingface.co'
-$root = Join-Path $PSScriptRoot '../../multi-management-system/src/main/webapp/WEB-INF/student-photos'
+$root = Join-Path $PSScriptRoot '../../app/src/main/webapp/WEB-INF/student-photos'
 $dest = [IO.Directory]::CreateDirectory((Join-Path $root 'demo')).FullName
 $client = [Net.Http.HttpClient]::new()
 $client.Timeout = [TimeSpan]::FromSeconds(60)

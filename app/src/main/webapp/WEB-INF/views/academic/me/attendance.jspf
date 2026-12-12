@@ -1,0 +1,23 @@
+<%@ page pageEncoding="UTF-8" %>
+<article class="card border border-base-300 bg-base-100">
+  <div class="card-body">
+    <h2 class="card-title">出欠履歴</h2>
+    <form method="get" action="${meUrl}" hx-get="${meUrl}" hx-target="#student-results" hx-trigger="change, submit" class="my-2 flex flex-wrap items-end gap-3">
+      <input type="hidden" name="tab" value="attendance"><input type="hidden" name="year" value="${record.year}">
+      <label class="fieldset"><span class="fieldset-label">学期</span><select class="select select-sm w-auto" name="term">
+        <c:forEach var="i" begin="0" end="2"><option value="${i}" ${filters.term == i ? 'selected' : ''}>${periods[i]}</option></c:forEach>
+      </select></label>
+      <label class="fieldset"><span class="fieldset-label">出欠区分</span><select class="select select-sm w-auto" name="status">
+        <option value="all">すべて</option>
+        <c:forEach var="code" items="${['PRESENT','EXCUSED','LATE','EARLY','ABSENT','UNCONFIRMED']}">
+          <option value="${code}" ${filters.attendance == code ? 'selected' : ''}>${statusLabels[code]}</option>
+        </c:forEach>
+      </select></label>
+      <label class="fieldset"><span class="fieldset-label">授業日</span><input class="input input-sm w-auto" type="date" name="date" value="${filters.date}" min="${record.year}-04-01" max="${record.year + 1}-03-31"></label>
+      <button class="btn btn-sm btn-primary">絞り込む</button>
+      <c:url var="resetHistory" value="/app/academic/me"><c:param name="year" value="${record.year}" /></c:url>
+      <a hx-target="#student-tabs" href="<c:out value='${resetHistory}' />" class="btn btn-sm btn-ghost">解除</a>
+    </form>
+    <jsp:include page="results.jsp" />
+  </div>
+</article>

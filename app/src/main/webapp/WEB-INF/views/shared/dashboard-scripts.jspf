@@ -1,0 +1,8 @@
+<%@ page pageEncoding="UTF-8" %>
+<script type="module" src="<c:url value='/assets/js/dashboard/status.js' />"></script>
+<script src="<c:url value='/assets/js/dashboard/sidebar.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/navbar.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/gmail.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/navigation.js' />" defer></script>
+<script src="<c:url value='/assets/js/i18n/translations.js' />" defer></script>
+<script src="<c:url value='/assets/js/i18n/i18n.js' />" defer></script>

@@ -25,19 +25,19 @@ hs_err_pid*
 replay_pid*
 
 # ビルドで生成するCSS
-/multi-management-system/src/main/webapp/assets/css/app.css
+/app/src/main/webapp/assets/css/app.css
 
 # ==========================================
 # Maven
 # ==========================================
 
-/multi-management-system/target/
+/app/target/
 
 # ==========================================
 # Node.js
 # ==========================================
 
-/multi-management-system/node_modules/
+/app/node_modules/
 
 # package.json・package-lock.jsonはGitで管理する
 
@@ -45,7 +45,12 @@ replay_pid*
 # DB関連
 # ==========================================
 
+# 移行前の生成物とローカル設定も保護する
+/multi-management-system/target/
+/multi-management-system/node_modules/
+/multi-management-system/src/main/webapp/assets/css/app.css
 /multi-management-system/config/DB_Connection.properties
+/app/config/DB_Connection.properties
 *.dbdiagram
 
 # DB_Connection.properties.exampleはGitで管理する
