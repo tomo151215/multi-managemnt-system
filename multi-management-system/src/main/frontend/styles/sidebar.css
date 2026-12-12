@@ -1,0 +1,180 @@
+.dashboard-sidebar {
+    grid-area: 1 / 1 / -1 / 2;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--shell-tint);
+    border-right: 1px solid var(--shell-line);
+    overflow: clip;
+}
+
+.dashboard-sidebar-top {
+    flex: 0 0 var(--navbar-height);
+    padding: 10px 6px;
+    border-bottom: 1px solid var(--shell-line);
+}
+
+.dashboard-menu-trigger.btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 12px;
+    translate: none;
+}
+
+.dashboard-menu-icon {
+    flex: none;
+    width: 48px;
+    height: 32px;
+    fill: currentColor;
+    transition: transform 180ms ease;
+}
+
+.dashboard-menu-logo-core { fill: var(--color-primary); }
+
+.dashboard-menu-bars, .dashboard-menu-close {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5.5;
+    stroke-linecap: round;
+}
+
+.dashboard-menu-icon > * {
+    transform-origin: center;
+    transition: opacity 160ms ease, transform 200ms ease;
+}
+
+.dashboard-menu-trigger[aria-expanded="true"] .dashboard-menu-logo-group,
+.dashboard-menu-trigger[aria-expanded="false"] .dashboard-menu-close,
+.dashboard-menu-bars {
+    opacity: 0;
+    transform: scale(.75);
+}
+
+.dashboard-menu-trigger:is(:hover, :focus-visible) .dashboard-menu-logo-group {
+    opacity: 0;
+    transform: scale(.85);
+}
+
+.dashboard-menu-trigger[aria-expanded="false"]:is(:hover, :focus-visible) .dashboard-menu-bars {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.dashboard-menu-trigger:hover .dashboard-menu-icon { transform: scale(1.08); }
+
+.dashboard-menu {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden auto;
+    padding: 12px 5px;
+    overflow-anchor: none;
+}
+
+.dashboard-menu > ul {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+}
+
+.dashboard-menu a, .sidebar-logout-button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    width: 100%;
+    padding: 10px 13px;
+    border-radius: 10px;
+    white-space: nowrap;
+    font-size: .875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 160ms, color 160ms;
+}
+
+.dashboard-menu a:hover { background: var(--color-base-100); }
+
+.dashboard-menu a[aria-current="page"] {
+    color: var(--shell-ink);
+    background: var(--shell-selected);
+}
+
+.dashboard-menu a[aria-expanded]::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin: -3px 3px 0 auto;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    transition: transform 180ms;
+}
+
+.dashboard-menu a[aria-expanded="true"]::after {
+    transform: translateY(3px) rotate(225deg);
+}
+
+.dashboard-menu a svg, .sidebar-logout-button svg {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    transition: transform 160ms;
+}
+
+
+.dashboard-submenu.menu {
+    width: auto;
+    margin: 4px 0 8px 22px;
+    padding: 0 0 0 8px;
+    border-inline-start: 1px solid var(--shell-line);
+    color: color-mix(in srgb, var(--color-base-content) 75%, transparent);
+}
+
+.dashboard-submenu.menu li span {
+    line-height: 1.5;
+    padding: 6px 8px;
+    cursor: default;
+    background: transparent;
+}
+
+.dashboard-submenu[hidden],
+.is-collapsed .dashboard-menu-label,
+.is-collapsed .dashboard-menu a[aria-expanded]::after { display: none; }
+
+.sidebar-logout-form {
+    margin: 8px 5px 12px;
+    flex: none;
+}
+
+.sidebar-logout-button {
+    color: color-mix(in srgb, var(--color-error) 65%, var(--color-base-content));
+}
+
+.sidebar-logout-button:is(:hover, :focus-visible), .account-logout.btn:hover {
+    color: white;
+    background: #bc233d;
+}
+
+
+.dashboard-sidebar :is(button, a):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+}
+
+@media (max-width: 767px) {
+    .dashboard-sidebar {
+        z-index: 21;
+        width: min(80vw, var(--sidebar-width));
+    }
+    .dashboard-sidebar-top { flex-basis: 56px; padding-block: 6px; }
+    .is-collapsed .dashboard-sidebar {
+        width: var(--rail-width);
+        height: 56px;
+        background: transparent;
+        border: 0;
+    }
+    .is-collapsed .dashboard-sidebar-top { border: 0; }
+    .is-collapsed :is(.dashboard-menu, .sidebar-logout-form) { display: none; }
+}

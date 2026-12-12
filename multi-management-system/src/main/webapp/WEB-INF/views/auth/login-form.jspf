@@ -1,0 +1,108 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty errorMessage}">
+    <div id="login-error"
+         class="alert alert-error alert-soft mb-6 text-sm shadow-sm"
+         role="alert"
+         aria-live="assertive">
+        <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+        </svg>
+        <span><c:out value="${errorMessage}" /></span>
+    </div>
+</c:if>
+
+<c:if test="${not empty noticeMessage}">
+    <div class="alert alert-success alert-soft mb-6 text-sm shadow-sm"
+         role="status"
+         aria-live="polite">
+        <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+        </svg>
+        <span><c:out value="${noticeMessage}" /></span>
+    </div>
+</c:if>
+
+<!-- ログインフォーム -->
+<form id="login-form"
+      method="post"
+      action="<c:url value='/app/auth/login' />"
+      class="space-y-5">
+    <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+
+    <!-- メールアドレス入力 -->
+    <div class="space-y-1">
+        <label for="schoolEmail" class="mb-1.5 flex items-center justify-between text-sm font-medium">
+            <span>学校用メールアドレス</span>
+        </label>
+        <input id="schoolEmail"
+               name="schoolEmail"
+               type="email"
+               inputmode="email"
+               autocapitalize="none"
+               autocorrect="off"
+               spellcheck="false"
+               class="input validator h-12 w-full rounded-xl transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+               value="<c:out value='${schoolEmail}' />"
+               autocomplete="username"
+               maxlength="254"
+               required
+               placeholder="example@student.multi-m.ac.jp"
+               aria-describedby="school-email-hint">
+        <p id="school-email-hint" class="validator-hint mt-1 hidden text-xs">
+            学校用メールアドレスを正しい形式（例: example@student.multi-m.ac.jp）で入力してください。
+        </p>
+    </div>
+
+    <!-- パスワード入力 -->
+    <div class="space-y-1">
+        <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+            <label for="password" class="text-sm font-medium">パスワード</label>
+            <button type="button"
+                    id="open-forgot-password-modal"
+                    class="link link-hover text-xs font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    aria-haspopup="dialog"
+                    aria-controls="forgot-password-modal">
+                パスワードをお忘れですか？
+            </button>
+        </div>
+
+        <div class="relative">
+            <input id="password"
+                   name="password"
+                   type="password"
+                   class="input validator h-12 w-full rounded-xl pr-11 transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                   placeholder="••••••••"
+                   autocomplete="current-password"
+                   maxlength="72"
+                   required
+                   aria-describedby="password-hint">
+
+            <!-- パスワード表示切替トリガー（login.jsでtype="text/password"を切替） -->
+            <button type="button"
+                    id="toggle-password-visibility"
+                    class="btn btn-ghost btn-sm btn-circle absolute top-1/2 right-2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+                    aria-label="パスワードを表示する"
+                    aria-pressed="false"
+                    data-target="password">
+                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                </svg>
+            </button>
+        </div>
+        <p id="password-hint" class="validator-hint mt-1 hidden text-xs">
+            パスワードを入力してください。
+        </p>
+    </div>
+
+    <!-- 送信ボタン（二重送信防止・ローディング対応） -->
+    <div class="pt-2">
+        <button type="submit"
+                id="login-submit-btn"
+                class="btn btn-primary h-12 w-full rounded-xl text-base font-semibold tracking-wide">
+            <span id="login-submit-spinner" class="loading loading-spinner loading-xs hidden" aria-hidden="true"></span>
+            <span id="login-submit-text">ログイン</span>
+            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+    </div>
+</form>

@@ -1,19 +1,38 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- HTTP応答可能な本文JSP。全体表示時にもこの同じJSPをincludeします。 --%>
-<section id="dashboard-page" class="foundation-page foundation-settings"
-         data-active-menu="settings" data-page-title="<c:out value='${pageTitle}' />"
-         hx-history="false">
-    <header class="foundation-heading">
-        <div>
-            <h1 tabindex="-1" data-page-heading class="mt-2 text-2xl font-bold"><c:out value="${pageTitle}" /></h1>
-        </div>
-        <span class="badge badge-outline">準備中</span>
-    </header>
-    <div class="foundation-panel">
-        <%@ include file="index-content.jspf" %>
-    </div>
-    <span class="badge badge-outline">準備中</span>
-  </header>
-  <div class="foundation-panel"><%@ include file="index-content.jspf" %></div>
-</section>
+<c:set var="currentTab" value="${empty param.tab ? 'index' : param.tab}" />
+
+<%-- タブ --%>
+<%@ include file="settings-tabs.jspf" %>
+
+<c:choose>
+    <%-- 【1】「学校・年度」タブ（作成済み） --%>
+    <c:when test="${currentTab == 'index'}">
+        <%@ include file="settings-index.jspf" %>
+    </c:when>
+
+    <%-- 【2】「課程・評価」タブ --%>
+    <c:when test="${currentTab == 'curriculum'}">
+        <%@ include file="settings-curriculum.jspf" %>
+    </c:when>
+
+    <%-- 【3】「時間割・出欠」タブ --%>
+    <c:when test="${currentTab == 'timetable'}">
+        <%@ include file="settings-timetable.jspf" %>
+    </c:when>
+
+    <%-- 【4】「教室・座席」タブ --%>
+    <c:when test="${currentTab == 'classroom'}">
+        <%@ include file="settings-classroom.jspf" %>
+    </c:when>
+
+    <%-- 【5】「アカウント・人」タブ --%>
+    <c:when test="${currentTab == 'account'}">
+        <%@ include file="settings-account.jspf" %>
+    </c:when>
+
+    <%-- 【6】「証明書・資格」タブ --%>
+    <c:when test="${currentTab == 'certificate'}">
+        <%@ include file="settings-certificate.jspf" %>
+    </c:when>
+</c:choose>

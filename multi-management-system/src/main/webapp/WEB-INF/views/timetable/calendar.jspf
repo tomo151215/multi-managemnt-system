@@ -1,0 +1,231 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- ====================================== --%>
+<%-- タブ2：年間日程カレンダー管理 --%>
+<%-- ====================================== --%>
+
+<input type="radio" name="my_tabs_3" class="tab"
+       aria-label="年間日程カレンダー管理" />
+
+<div class="tab-content border-base-300 bg-base-100 p-4">
+
+    <div class="rounded-xl border border-base-200 bg-base-100 p-4 shadow-md space-y-3">
+
+        <h2 class="font-bold text-base border-b border-base-200 pb-3">
+            年間日程カレンダー管理
+        </h2>
+
+        <%-- 検索条件 --%>
+        <div class="flex flex-wrap items-end gap-3">
+
+            <label class="form-control">
+                <span class="label-text text-xs mb-1">学期</span>
+                <select class="select select-bordered select-xs w-28">
+                    <option>学期名</option>
+                    <option>前期</option>
+                    <option>後期</option>
+                </select>
+            </label>
+
+            <label class="form-control">
+                <span class="label-text text-xs mb-1">コース</span>
+                <select class="select select-bordered select-xs w-36">
+                    <option>コース名</option>
+                    <option>プログラマコース</option>
+                    <option>ゲームコース</option>
+                    <option>デザインコース</option>
+                </select>
+            </label>
+
+            <label class="form-control">
+                <span class="label-text text-xs mb-1">学年</span>
+                <select class="select select-bordered select-xs w-24">
+                    <option>学年</option>
+                    <option>1年</option>
+                    <option>2年</option>
+                    <option>3年</option>
+                </select>
+            </label>
+
+            <button type="button" class="btn btn-xs bg-[#3b28cc] text-white">
+                検索する
+            </button>
+
+        </div>
+
+        <%-- 月切り替え --%>
+        <div class="flex items-center justify-between">
+
+            <div class="join">
+
+                <button type="button" class="btn btn-xs join-item">
+                    先月
+                </button>
+
+                <span class="btn btn-xs join-item btn-ghost pointer-events-none">
+                    2026年11月
+                </span>
+
+                <button type="button" class="btn btn-xs join-item">
+                    翌月
+                </button>
+
+            </div>
+
+        </div>
+
+        <%-- 年間日程カレンダー --%>
+        <div class="overflow-x-auto rounded-lg border border-base-300">
+
+            <table class="table table-fixed table-xs w-full text-center">
+
+                <thead>
+
+                    <tr class="bg-base-200">
+
+                        <th class="border-r border-base-300">月</th>
+                        <th class="border-r border-base-300">火</th>
+                        <th class="border-r border-base-300">水</th>
+                        <th class="border-r border-base-300">木</th>
+                        <th class="border-r border-base-300">金</th>
+                        <th class="border-r border-base-300">土</th>
+                        <th>日</th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    <%-- 1週目 --%>
+                    <tr>
+
+                        <% for(int i = 1; i <= 7; i++) { %>
+
+                        <td class="h-24 border border-base-300 align-top p-1">
+
+                            <label for="calendar_setting_modal"
+                                   class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                <span><%= i %></span>
+
+                                <span class="text-xs font-normal">
+                                    予定区分・予定名
+                                </span>
+
+                            </label>
+
+                        </td>
+
+                        <% } %>
+
+                    </tr>
+
+                    <%-- 2週目 --%>
+                    <tr>
+
+                        <% for(int i = 8; i <= 14; i++) { %>
+
+                        <td class="h-24 border border-base-300 align-top p-1">
+
+                            <label for="calendar_setting_modal"
+                                   class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                <span><%= i %></span>
+
+                                <span class="text-xs font-normal">
+                                    予定区分・予定名
+                                </span>
+
+                            </label>
+
+                        </td>
+
+                        <% } %>
+
+                    </tr>
+
+                    <%-- 3週目 --%>
+                    <tr>
+
+                        <% for(int i = 15; i <= 21; i++) { %>
+
+                        <td class="h-24 border border-base-300 align-top p-1">
+
+                            <label for="calendar_setting_modal"
+                                   class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                <span><%= i %></span>
+
+                                <span class="text-xs font-normal">
+                                    予定区分・予定名
+                                </span>
+
+                            </label>
+
+                        </td>
+
+                        <% } %>
+
+                    </tr>
+
+                    <%-- 4週目 --%>
+                    <tr>
+
+                        <% for(int i = 22; i <= 28; i++) { %>
+
+                        <td class="h-24 border border-base-300 align-top p-1">
+
+                            <label for="calendar_setting_modal"
+                                   class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                <span><%= i %></span>
+
+                                <span class="text-xs font-normal">
+                                    予定区分・予定名
+                                </span>
+
+                            </label>
+
+                        </td>
+
+                        <% } %>
+
+                    </tr>
+
+                    <%-- 5週目 --%>
+                    <tr>
+
+                        <% for(int i = 29; i <= 35; i++) { %>
+
+                        <td class="h-24 border border-base-300 align-top p-1">
+
+                            <% if(i <= 30) { %>
+
+                            <label for="calendar_setting_modal"
+                                   class="btn btn-ghost btn-xs w-full h-full flex flex-col justify-start items-start">
+
+                                <span><%= i %></span>
+
+                                <span class="text-xs font-normal">
+                                    予定区分・予定名
+                                </span>
+
+                            </label>
+
+                            <% } %>
+
+                        </td>
+
+                        <% } %>
+
+                    </tr>
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</div>

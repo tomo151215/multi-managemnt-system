@@ -2,6 +2,10 @@
 @import "tailwindcss" source(none);
 @import "./login.css";
 @import "./dashboard.css";
+@import "./sidebar.css";
+@import "./navbar.css";
+@import "./icon-motion.css";
+@import "./dashboard-status.css";
 @import "./student-info.css";
 
 /* CSSクラスを調べる対象 */
@@ -21,12 +25,26 @@
     }
 }
 
-/* 必要になったら、自作の共通スタイルをここへ追加する */
-@layer components {
-    .page-container {
-        width: min(100% - 2rem, 72rem);
-        margin-inline: auto;
-    }
+@font-face {
+    font-family: "Space Grotesk";
+    font-display: swap;
+    font-weight: 300 700;
+    src: url("../vendor/space-grotesk.woff2") format("woff2");
+}
+
+@font-face {
+    font-family: "Black Ops One";
+    font-display: swap;
+    font-weight: 400;
+    src: url("../vendor/black-ops-one.woff2") format("woff2");
+}
+
+.brand-wordmark {
+    font-family: "Black Ops One", system-ui, sans-serif;
+    font-weight: 400;
+    letter-spacing: .035em;
+    line-height: 1;
+    white-space: nowrap;
 }
 
 @layer components {

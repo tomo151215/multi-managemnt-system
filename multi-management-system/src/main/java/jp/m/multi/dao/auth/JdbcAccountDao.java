@@ -9,7 +9,7 @@ import jp.m.multi.dto.auth.AccountStatusDto;
 
 public class JdbcAccountDao implements AccountDao {
     private static final String COLUMNS =
-            "a.account_id, a.account_type, a.is_active AS account_active, "
+            "a.account_id, a.account_type, a.school_email, a.is_active AS account_active, "
             + "a.profile_image_id, p.image_path AS profile_image_path, "
             + "CASE a.account_type WHEN 'STUDENT' THEN s.student_id "
             + "WHEN 'STAFF' THEN t.staff_id END AS profile_id, "
@@ -62,6 +62,7 @@ public class JdbcAccountDao implements AccountDao {
         return new AccountStatusDto(result.getLong("account_id"), result.getString("account_type"),
                 result.getBoolean("account_active"), profileId,
                 result.getBoolean("profile_active"), result.getString("display_name"),
-                result.getLong("profile_image_id"), result.getString("profile_image_path"));
+                result.getString("school_email"), result.getLong("profile_image_id"),
+                result.getString("profile_image_path"));
     }
 }

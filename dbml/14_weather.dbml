@@ -1,0 +1,20 @@
+// 共通ヘッダーの天気予報。アカウントとの外部キーは持たない。
+Project weather {
+  database_type: 'MySQL'
+  Note: '宮崎市の3日分を1行で共有する。日本時間の0・6・12・18時に自動更新する。3日分に不足があれば各時間帯で全利用者共通の追加取得を1回だけ行う。'
+}
+
+Table miyazaki_weather_cache {
+  "地点ID" char(6) [pk, not null, note: 'city_id ｜ ascii_bin。宮崎の450010のみ']
+  "最終定時取得試行日時" datetime(6) [note: 'last_attempt_at ｜ Asia/Tokyo。通信開始前に更新']
+  "追加取得試行日時" datetime(6) [note: 'retry_at ｜ 各定時枠の追加取得前に記録。次の定時取得でNULLに戻す']
+  "最終取得成功日時" datetime(6) [note: 'fetched_at ｜ Asia/Tokyo。失敗時は前回値を保持']
+  "予報" json [note: 'forecasts ｜ date, telop, high, low の最大3日分。気温は摂氏、未発表はnull']
+
+  checks {
+    `地点ID = '450010'` [name: 'ck_miyazaki_weather_city']
+    `(予報 IS NULL AND 最終取得成功日時 IS NULL) OR (予報 IS NOT NULL AND 最終取得成功日時 IS NOT NULL AND 最終定時取得試行日時 IS NOT NULL AND JSON_TYPE(予報) = 'ARRAY' AND JSON_LENGTH(予報) BETWEEN 1 AND 3)` [name: 'ck_miyazaki_weather_window']
+  }
+
+  Note: '宮崎市天気予報キャッシュ'
+}

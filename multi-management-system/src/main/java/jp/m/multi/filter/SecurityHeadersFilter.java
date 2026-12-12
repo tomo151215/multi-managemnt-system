@@ -25,7 +25,6 @@ public final class SecurityHeadersFilter implements Filter {
                 .append("object-src 'none'; ")
                 .append("base-uri 'none'; ")
                 .append("frame-ancestors 'none'; ")
-                .append("frame-ancestors 'none'; ")
                 .append("form-action 'self'");
                 
         http.setHeader("Content-Security-Policy", policy.toString());

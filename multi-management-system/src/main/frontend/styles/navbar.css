@@ -1,0 +1,109 @@
+.dashboard-navbar.navbar {
+    position: relative;
+    grid-area: 1 / 2;
+    z-index: 10;
+    gap: 16px;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 clamp(12px, 2vw, 28px);
+    background: var(--color-base-100);
+    border-bottom: 1px solid var(--shell-line);
+}
+
+.dashboard-navbar .brand-wordmark {
+    margin-right: auto;
+    font-size: clamp(1rem, 1.45vw, 1.25rem);
+}
+
+.dashboard-navbar-actions {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+}
+
+.navbar-separator {
+    width: 1px;
+    height: 22px;
+    margin-inline: 6px 12px;
+    background: var(--shell-line);
+}
+
+.dashboard-navbar summary {
+    list-style: none;
+    cursor: pointer;
+}
+
+.dashboard-navbar summary::-webkit-details-marker { display: none; }
+
+.navbar-icon-button svg, .navbar-account svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.dashboard-navbar-actions svg, .account-menu-trigger {
+    transition: transform 180ms ease;
+}
+
+.account-menu-trigger:hover { transform: scale(1.08); }
+
+.dashboard-navbar .dropdown[open] > summary {
+    color: var(--shell-ink);
+    background: var(--shell-selected);
+}
+
+.navbar-account.dropdown {
+    display: flex;
+    align-items: center;
+    margin-right: 4px;
+}
+
+.account-menu-trigger {
+    border-radius: 50%;
+    outline-offset: 6px;
+}
+
+.account-panel {
+    width: min(24rem, calc(100vw - 2rem));
+    top: 100%;
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
+}
+
+.dashboard-navbar [aria-pressed="true"] {
+    background: var(--shell-selected);
+    color: var(--shell-ink);
+    font-weight: 700;
+}
+
+.navbar-account [aria-pressed="true"] { border-color: var(--color-primary); }
+.language-switcher .menu button {
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    padding: .5rem;
+}
+
+@media (max-width: 959px) {
+    .dashboard-navbar.navbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        grid-template-rows: 56px 1fr;
+        gap: 0;
+    }
+    .dashboard-navbar-actions { grid-area: 1 / 2; }
+}
+
+@media (max-width: 767px) {
+    .dashboard-navbar.navbar { grid-column: 1 / -1; }
+    .dashboard-navbar .brand-wordmark {
+        margin-left: 46px;
+        font-size: clamp(.78rem, 3.8vw, 1rem);
+    }
+    .navbar-separator { margin-inline: 3px 8px; }
+    .dashboard-navbar-actions { gap: 1px; }
+    .navbar-icon-button.btn { width: 36px; height: 36px; }
+}

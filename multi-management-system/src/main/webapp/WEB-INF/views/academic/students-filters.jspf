@@ -1,0 +1,91 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- 検索・表示条件エリア --%>
+<div class="bg-base-200 p-5 rounded-box space-y-3">
+  <h2 class="text-lg font-bold">検索・表示条件</h2>
+
+  <form method="get" action="" class="flex flex-wrap items-end gap-4">
+    <%-- 学年ドロップダウン --%>
+    <div class="form-control">
+      <span class="label py-1">
+        <span class="label-text text-xs font-medium">学年</span>
+      </span>
+      <div class="dropdown">
+        <div tabindex="0" role="button" class="btn bg-base-100 border-base-300 font-normal justify-between min-w-36">
+          <span>[学年]</span>
+          <span aria-hidden="true">⌄</span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-44 p-2 shadow-sm border border-base-200">
+          <li><a href="#grade-all">すべて</a></li>
+          <li><a href="#grade-1">1年</a></li>
+          <li><a href="#grade-2">2年</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <%-- 学科ドロップダウン --%>
+    <div class="form-control">
+      <span class="label py-1">
+        <span class="label-text text-xs font-medium">学科</span>
+      </span>
+      <div class="dropdown">
+        <div tabindex="0" role="button" class="btn bg-base-100 border-base-300 font-normal justify-between min-w-36">
+          <span>[学科名]</span>
+          <span aria-hidden="true">⌄</span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-48 p-2 shadow-sm border border-base-200">
+          <li><a href="#dept-all">すべて</a></li>
+          <li><a href="#dept-it">ITビジネス科</a></li>
+          <li><a href="#dept-web">Webクリエイター科</a></li>
+          <li><a href="#dept-cg">CGデザイン科</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <%-- コースドロップダウン --%>
+    <div class="form-control">
+      <span class="label py-1">
+        <span class="label-text text-xs font-medium">コース</span>
+      </span>
+      <div class="dropdown">
+        <div tabindex="0" role="button" class="btn bg-base-100 border-base-300 font-normal justify-between min-w-36">
+          <span>[コース名]</span>
+          <span aria-hidden="true">⌄</span>
+        </div>
+        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-56 p-2 shadow-sm border border-base-200">
+          <li><a href="#course-all">すべて</a></li>
+          <li><a href="#course-prog">プログラマコース</a></li>
+          <li><a href="#course-game">ゲームプログラマコース</a></li>
+          <li><a href="#course-movie">動画・グラフィックデザインコース</a></li>
+          <li><a href="#course-app">アプリエンジニアコース</a></li>
+          <li><a href="#course-3dcg">3DCG・VFXコース</a></li>
+          <li><a href="#course-anime">アニメ・イラストコース</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <%-- 検索ボックス ＋ 検索ボタン --%>
+    <div class="form-control">
+      <span class="label py-1">
+        <span class="label-text text-xs font-medium">生徒名</span>
+      </span>
+      <div class="flex items-center gap-2">
+        <label class="input bg-base-100 border-base-300 flex items-center gap-2">
+          <svg class="h-[1em] opacity-50 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <g
+              stroke-linejoin="round"
+              stroke-linecap="round"
+              stroke-width="2.5"
+              fill="none"
+              stroke="currentColor"
+            >
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </g>
+          </svg>
+          <input type="search" name="keyword" placeholder="生徒名を入力" aria-label="生徒名を入力" />
+        </label>
+        <button type="submit" class="btn btn-primary">検索</button>
+      </div>
+    </div>
+  </form>
+</div>

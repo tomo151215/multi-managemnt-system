@@ -1,35 +1,93 @@
-/* フッタはこの領域の下に表示します。小さな画面では縦にスクロールできます。 */
 .login-page {
+    --login-accent: #205c9f;
+    --color-primary: var(--login-accent);
+    --color-primary-content: var(--color-base-100);
+    display: grid;
+    place-items: center;
+    min-height: 100svh;
+    padding: clamp(16px, 4vw, 60px);
+    background: radial-gradient(ellipse at 15% 20%, #d6e9ff, transparent 55%),
+                linear-gradient(135deg, #edf4fa, #f7f6f4);
+}
+
+[data-theme="dark"] .login-page {
+    --login-accent: #96caff;
+    background: radial-gradient(ellipse at 15% 20%, #1a3655, transparent 60%), #0e1623;
+}
+
+.login-panel.card {
+    display: grid;
+    grid-template-columns: 1.17fr 1fr;
+    width: min(100%, 68rem);
+    background: var(--color-base-100);
+    border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+    border-radius: 28px;
+    overflow: hidden;
+    box-shadow: 0 24px 72px -24px rgb(18 49 86 / 28%);
+}
+
+.login-panel .login-poster {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    background: var(--color-base-100);
+    border-radius: 0;
+}
+
+.login-poster :is(img, canvas) {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: auto;
+    margin: auto;
+}
+
+#forgot-password-modal .modal-box {
+    background: var(--color-base-100);
+    color: var(--color-base-content);
+}
+
+.login-content {
+    min-width: 0;
+    padding: clamp(32px, 4.3vw, 60px);
+}
+
+.login-toolbar, .login-theme {
     display: flex;
-    flex-direction: column;
-    min-height: 90vh;
-    min-height: 90svh;
+    align-items: center;
 }
 
-/* colorが光の色、background-colorが光の下地の色です。 */
-/* ライトモード：青系 */
-.login-page .login-aura.aura {
-    color: #2563eb;
-    background-color: #dbeafe;
+.login-toolbar {
+    justify-content: space-between;
+    margin-bottom: 2.5rem;
 }
 
-/* ダークモード：黄色系 */
-[data-theme="dark"] .login-page .login-aura.aura {
-    color: #facc15;
-    background-color: #55451a;
+.login-toolbar .brand-wordmark {
+    font-size: clamp(1.12rem, 1.8vw, 1.45rem);
+    color: var(--login-accent);
 }
 
-@media (prefers-color-scheme: dark) {
-    :root:not([data-theme]) .login-page .login-aura.aura {
-        color: #facc15;
-        background-color: #55451a;
+.login-theme {
+    gap: .45rem;
+    min-height: 40px;
+    cursor: pointer;
+    color: var(--login-accent);
+}
+
+.login-theme:has(:checked) svg:first-child,
+.login-theme:has(:not(:checked).toggle) svg:last-child {
+    color: color-mix(in srgb, var(--color-base-content) 50%, transparent);
+}
+
+.login-content header { margin-bottom: 1.75rem; }
+
+@media (max-width: 800px) {
+    .login-panel.card {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 28rem;
+        border-radius: 22px;
     }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .login-aura,
-    .login-aura::before,
-    .login-aura::after {
-        animation: none;
-    }
+    .login-panel .login-poster { padding-top: 1rem; }
+    .login-poster :is(img, canvas) { max-width: min(100%, 42svh); }
+    .login-content { padding: 22px clamp(16px, 6vw, 32px) 30px; }
+    .login-toolbar, .login-content header { margin-bottom: 1.25rem; }
 }

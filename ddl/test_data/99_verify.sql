@@ -1,5 +1,7 @@
 -- 条件に合わない場合はCHECK制約で停止し、投入全体をロールバックする。
 INSERT INTO fixture_check VALUES
+('宮崎市の天気予報キャッシュの初期行',
+ (SELECT COUNT(*)=1 FROM miyazaki_weather_cache WHERE city_id='450010')),
 ('生徒100人・番号付きアカウント',
  (SELECT COUNT(*) FROM student s JOIN account a USING(account_id)
   WHERE s.student_id BETWEEN @fixture_base+1 AND @fixture_base+100

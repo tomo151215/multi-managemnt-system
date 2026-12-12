@@ -23,13 +23,16 @@ public final class PageView {
         response.setHeader("Cache-Control", "no-store");
         response.addHeader("Vary", "HX-Request, HX-History-Restore-Request");
 
-        boolean htmx = "true".equalsIgnoreCase(request.getHeader("HX-Request"));
-        boolean history = "true".equalsIgnoreCase(request.getHeader("HX-History-Restore-Request"));
-        if (htmx && !history) {
-            Web.view(request, response, view);
+        if (isPartialRequest(request)) {
+            Web.view(request, response, "layout/page");
         } else {
             // URL直接入力・再読込・履歴再取得は常にページ全体を返します。
             Web.view(request, response, "layout/dashboard");
         }
+    }
+
+    public static boolean isPartialRequest(HttpServletRequest request) {
+        return "true".equalsIgnoreCase(request.getHeader("HX-Request"))
+                && !"true".equalsIgnoreCase(request.getHeader("HX-History-Restore-Request"));
     }
 }

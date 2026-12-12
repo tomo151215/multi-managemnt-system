@@ -19,3 +19,14 @@ await copyFile(
     new URL("../node_modules/htmx.org/LICENSE", import.meta.url),
     new URL("htmx.LICENSE", destination)
 );
+
+// ブランドと日時用のラテン文字だけをローカル配信する。
+const font = new URL("../node_modules/@fontsource-variable/space-grotesk/", import.meta.url);
+await copyFile(new URL("files/space-grotesk-latin-wght-normal.woff2", font),
+    new URL("space-grotesk.woff2", destination));
+await copyFile(new URL("LICENSE", font), new URL("space-grotesk.LICENSE", destination));
+
+const logoFont = new URL("../node_modules/@fontsource/black-ops-one/", import.meta.url);
+await copyFile(new URL("files/black-ops-one-latin-400-normal.woff2", logoFont),
+    new URL("black-ops-one.woff2", destination));
+await copyFile(new URL("LICENSE", logoFont), new URL("black-ops-one.LICENSE", destination));

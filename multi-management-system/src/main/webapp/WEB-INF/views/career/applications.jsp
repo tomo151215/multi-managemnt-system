@@ -1,16 +1,9 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- HTTP応答可能な本文JSP。全体表示時にもこの同じJSPをincludeします。 --%>
-<section id="dashboard-page" class="foundation-page foundation-career"
-         data-active-menu="career" data-page-title="<c:out value='${pageTitle}' />"
-         hx-history="false">
-    <header class="foundation-heading">
-        <div>
-            <h1 tabindex="-1" data-page-heading class="mt-2 text-2xl font-bold"><c:out value="${pageTitle}" /></h1>
-        </div>
-        <span class="badge badge-outline">準備中</span>
-    </header>
-    <div class="foundation-panel">
-        <%@ include file="applications-content.jspf" %>
-    </div>
-</section>
+<%--
+    【実装場所：就職活動】
+    本文をここへ実装します。URL /app/career/applications とActionは維持できます。
+    表示データはAction→Service→DAOで取得し、DTOとしてrequestへ渡します。
+    JavaScriptのscriptタグや共通ヘッダは本文へ追加しません。
+    POST機能を追加する場合は別のPostActionとCSRF検証が必要です。
+--%>
+<p class="leading-7 text-base-content/70">本人の応募企業と選考予定・結果を管理します。</p>

@@ -4,7 +4,7 @@
     成績訂正画面
 --%>
 
-<div class="bg-base-100 border-base-300 p-8">
+<div class="mt-4">
 
     <%-- 絞り込み条件 --%>
     <div class="grade-correction-filter-panel bg-base-200 p-4 rounded-lg mb-5">

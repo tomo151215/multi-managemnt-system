@@ -1,0 +1,175 @@
+#dashboard-status {
+    height: 50px;
+    min-width: 148px;
+    padding: 0 14px;
+    gap: 12px;
+    border: 1px solid var(--shell-line);
+    border-radius: 14px;
+    font: 600 .9rem/1 "Space Grotesk", "Yu Gothic", sans-serif;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+.status-content {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.status-content > time, .forecast-day {
+    animation: status-enter 180ms ease-out;
+}
+
+@keyframes status-enter {
+    from { transform: translateY(3px); opacity: 0; }
+}
+
+.status-icon {
+    width: 21px;
+    fill: none;
+    stroke: var(--shell-ink);
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 180ms;
+}
+
+#dashboard-status:hover .status-icon { transform: scale(1.08); }
+#dashboard-status[data-mode="date"]:hover .status-icon { transform: rotate(-8deg) scale(1.08); }
+
+.status-steps {
+    display: grid;
+    grid-template-columns: repeat(2, 4px);
+    gap: 3px;
+}
+
+.status-steps span {
+    height: 4px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 20%, transparent);
+}
+
+.status-steps .current { background: var(--shell-ink); }
+
+#dashboard-status[data-mode="time"] time {
+    font-size: 1.125rem;
+    letter-spacing: .035em;
+}
+
+.clock-seconds {
+    display: inline-block;
+    color: var(--shell-ink);
+    vertical-align: bottom;
+    overflow: hidden;
+    text-align: center;
+    width: .69em;
+}
+
+.clock-seconds > span {
+    display: block;
+    position: relative;
+}
+
+.clock-seconds [data-previous] {
+    animation: clock-tick 280ms cubic-bezier(.25, .7, .3, 1);
+}
+
+.clock-seconds [data-previous]::before {
+    content: attr(data-previous);
+    position: absolute;
+    inset: -100% 0 auto;
+}
+
+@keyframes clock-tick {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+.forecast-day {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: 19px 19px;
+    grid-auto-flow: column;
+    column-gap: 6px;
+    align-items: center;
+    justify-items: center;
+    font-size: .875rem;
+}
+
+.forecast-day + .forecast-day {
+    border-inline-start: 1px solid var(--shell-line);
+    padding-inline-start: .6rem;
+}
+
+.forecast-label {
+    font-size: .7rem;
+    align-self: start;
+    padding-top: 1px;
+}
+
+.forecast-stale {
+    max-width: 5rem;
+    white-space: normal;
+    line-height: 1.25;
+    font-size: 11px;
+    color: var(--shell-ink);
+}
+
+.temperature { justify-self: start; }
+.temperature-high { color: #be3446; }
+.temperature-low { color: #2461b8; }
+[data-theme="dark"] .temperature-high { color: #ff98a6; }
+[data-theme="dark"] .temperature-low { color: #91caff; }
+
+.forecast-icon {
+    align-self: end;
+    width: 26px;
+    height: 26px;
+    fill: none;
+    color: #8493a9;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    animation: weather-float 3.4s ease-in-out infinite;
+}
+
+.forecast-day:nth-child(2) .forecast-icon { animation-delay: -1s; }
+.forecast-day:nth-child(3) .forecast-icon { animation-delay: -2s; }
+g.weather-sun { color: #f09817; transform-origin: center; animation: sunshine 16s linear infinite; }
+.weather-partlyCloudy { color: #9bafc7; }
+.weather-rain, .weather-sunRain { color: #3681dd; }
+.weather-storm { color: #8065ca; }
+.weather-snow, .weather-fog { color: #15a8b8; }
+.weather-drops, path.weather-snow { animation: weather-drip 1.7s ease-in infinite; }
+
+@keyframes weather-float {
+    0%, 100% { transform: translateY(.5px); }
+    50% { transform: translateY(-1.5px); }
+}
+@keyframes sunshine { to { transform: rotate(360deg); } }
+@keyframes weather-drip {
+    0% { transform: translateY(-2px); opacity: 0; }
+    40% { opacity: 1; }
+    100% { transform: translateY(2px); opacity: 0; }
+}
+
+@media (max-width: 959px) {
+    #dashboard-status {
+        grid-area: 2 / 1 / 3 / -1;
+        justify-self: center;
+        height: 46px;
+        margin-bottom: 6px;
+    }
+}
+
+@media (max-width: 415px), (min-width: 960px) and (max-width: 1030px) {
+    #dashboard-status[data-mode="forecast"] { gap: 5px; padding: 0 5px; }
+    #dashboard-status[data-mode="forecast"] .status-content { gap: 5px; }
+    .forecast-day { column-gap: 4px; font-size: .8125rem; }
+    .forecast-day + .forecast-day { padding-inline-start: 5px; }
+}
+
+@media (max-width: 359px) {
+    #dashboard-status[data-mode="forecast"] .status-steps { display: none; }
+}

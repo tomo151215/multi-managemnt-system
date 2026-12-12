@@ -7,17 +7,20 @@ public class AccountStatusDto {
     private final Long profileId;
     private final boolean profileActive;
     private final String displayName;
+    private final String schoolEmail;
     private final long profileImageId;
     private final String profileImagePath;
 
     public AccountStatusDto(long accountId, String accountType, boolean accountActive,
-            Long profileId, boolean profileActive, String displayName, long profileImageId, String profileImagePath) {
+            Long profileId, boolean profileActive, String displayName, String schoolEmail,
+            long profileImageId, String profileImagePath) {
         this.accountId = accountId;
         this.accountType = accountType;
         this.accountActive = accountActive;
         this.profileId = profileId;
         this.profileActive = profileActive;
         this.displayName = displayName;
+        this.schoolEmail = schoolEmail;
         this.profileImageId = profileImageId;
         this.profileImagePath = profileImagePath;
     }
@@ -35,6 +38,6 @@ public class AccountStatusDto {
         } else {
             return null;
         }
-        return new LoginUserDto(accountId, profileId, type, displayName, profileImageId, profileImagePath);
+        return new LoginUserDto(accountId, profileId, type, displayName, schoolEmail, profileImageId, profileImagePath);
     }
 }

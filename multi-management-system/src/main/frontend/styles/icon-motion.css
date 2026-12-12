@@ -1,0 +1,111 @@
+/* SVG の支点は 24 × 24 の viewBox 座標。静止時は元の形を保つ。 */
+.dashboard-menu a { --icon-face: var(--shell-tint); }
+.dashboard-menu a:hover { --icon-face: var(--color-base-100); }
+.dashboard-menu a[aria-current="page"] { --icon-face: var(--shell-selected); }
+
+.book-page { transform-origin: 12px 12px; }
+.home-door { transform-origin: 9px 12px; }
+.bag-lid { transform-origin: 12px 7px; }
+.calendar-sheet { transform-origin: 12px 10px; }
+.globe-meridians path { transform-origin: center; vector-effect: non-scaling-stroke; }
+.mail-flap { transform-origin: 12px 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .home-door, .bag-lid, .grade-arrow,
+    .slider-top circle, .slider-bottom circle {
+        transition: transform 360ms cubic-bezier(.2, .75, .25, 1);
+    }
+
+    .bag-lid path:last-child { transition: opacity 90ms ease 220ms; }
+
+    .dashboard-menu a:is(:hover, :focus-visible) {
+        & .home-door { transform: matrix(.43, .18, 0, .76, 0, 0); }
+        & .book-page { animation: turn-page 680ms ease-in-out; }
+        & .bag-lid { transform: scaleY(-.7); }
+        & .bag-lid path:last-child { opacity: 0; transition-delay: 0s; }
+        & .attendance-check { animation: mark-check 480ms ease-out; }
+        & .calendar-sheet { animation: flip-date 650ms ease-in-out; }
+        & .calendar-dates { animation: hide-dates 650ms step-end; }
+        & .grade-arrow { transform: translateY(-3px); }
+        & .slider-top circle { transform: translateX(6px); }
+        & .slider-bottom circle { transform: translateX(-6px); }
+        & .slider-top path { stroke-dashoffset: 11; }
+        & .slider-bottom path { stroke-dashoffset: 19; }
+    }
+
+    .slider-top path, .slider-bottom path { transition: stroke-dashoffset 360ms cubic-bezier(.2, .75, .25, 1); }
+
+    .navbar-icon-button:is(:hover, :focus-visible) {
+        & .globe-meridians path:first-child { animation: spin-globe 900ms linear; }
+        & .globe-meridians path:last-child { animation: spin-globe 900ms linear reverse; }
+    }
+}
+
+@keyframes turn-page {
+    0% { transform: skewY(0) scaleX(1); }
+    49% { transform: skewY(-24deg) scaleX(.04); }
+    51% { transform: skewY(24deg) scaleX(-.04); }
+    100% { transform: skewY(0) scaleX(-1); }
+}
+
+@keyframes mark-check {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+    15% { opacity: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+}
+
+@keyframes flip-date {
+    0%, 100% { transform: scaleY(1); }
+    48% { transform: scaleY(-.72); }
+    65% { transform: scaleY(0); }
+}
+
+@keyframes hide-dates {
+    0%, 65% { visibility: visible; }
+    23% { visibility: hidden; }
+}
+
+@keyframes spin-globe {
+    0%, 100% { transform: scaleX(1); opacity: 1; }
+    25% { transform: scaleX(2.1); opacity: 0; }
+    25.1% { transform: scaleX(-2.1); opacity: 0; }
+    50% { transform: scaleX(-1); opacity: 1; }
+    75% { transform: scaleX(0); opacity: 1; }
+}
+
+.navbar-icon-button > svg { width: 22px; height: 22px; }
+.moon-stars { opacity: 0; transform-origin: 18px 6px; }
+.crescent { transform-origin: center; }
+:is(.sidebar-logout-button, .account-logout) .icon-logout { overflow: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+    /* 戻るときは便箋を収納してから蓋を閉じる。 */
+    .mail-envelope, .mail-flap { transition: transform 270ms ease 300ms; }
+    .mail-letter { transition: transform 300ms ease-in; }
+
+    #open-gmail:is(:hover, :focus-visible) {
+        & .mail-envelope { transform: translateY(2px); transition-delay: 0s; }
+        & .mail-flap { transform: scaleY(-.82); transition-delay: 0s; }
+        & .mail-letter { transform: translateY(-14px); transition: transform 420ms ease-out 270ms; }
+    }
+
+    .logout-arrow { transition: transform 300ms ease; }
+    :is(.sidebar-logout-button, .account-logout):is(:hover, :focus-visible) .logout-arrow {
+        transform: translateX(9px);
+    }
+
+    [data-theme-choice="light"]:is(:hover, :focus-visible) .icon-sun,
+    .login-theme .icon-sun:hover {
+        animation: turn-sun 850ms ease-in-out;
+    }
+
+    .crescent, .moon-stars { transition: transform 350ms ease, opacity 240ms ease; }
+    .moon-stars { transform: scale(.25); }
+    [data-theme-choice="dark"]:is(:hover, :focus-visible),
+    .login-theme .icon-moon:hover {
+        & .crescent { transform: translate(-1px, 1px) rotate(-12deg) scale(.89); }
+        & .moon-stars { opacity: 1; transform: scale(1); transition-delay: 100ms; }
+    }
+}
+
+@keyframes turn-sun { to { transform: rotate(360deg); } }

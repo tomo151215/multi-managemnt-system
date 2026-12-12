@@ -49,4 +49,5 @@ SOURCE create_school_booking_table.sql
 SOURCE create_resume_photo_table.sql
 SOURCE create_resume_table.sql
 SOURCE create_resume_entry_table.sql
+SOURCE create_miyazaki_weather_cache_table.sql
 SOURCE business_rules.sql

@@ -1,0 +1,46 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
+<c:set var="account" value="${sessionScope.loginUser}" />
+<c:url var="profileImageUrl" value="${account.profileImagePath}" />
+<details class="dropdown dropdown-end navbar-account" name="navbar-popover">
+    <summary class="avatar account-menu-trigger" aria-label="アカウントメニュー" title="アカウントメニュー">
+        <div class="size-8 rounded-full ring-2 ring-primary/45 ring-offset-2 ring-offset-base-100">
+            <img src="<c:out value='${profileImageUrl}' />" alt="<c:out value='${account.displayName}' />" data-no-translate>
+        </div>
+    </summary>
+
+    <div class="dropdown-content account-panel mt-3 rounded-box border border-base-300 bg-base-100 p-5 shadow-xl">
+        <div class="flex items-center gap-4" data-no-translate>
+            <div class="avatar shrink-0">
+                <div class="size-14 rounded-full">
+                    <img src="<c:out value='${profileImageUrl}' />" alt="">
+                </div>
+            </div>
+            <div class="min-w-0 wrap-anywhere">
+                <p class="text-base font-bold"><c:out value="${account.displayName}" /></p>
+                <p class="mt-1 text-sm text-base-content/70"><c:out value="${account.schoolEmail}" /></p>
+            </div>
+        </div>
+
+        <fieldset class="fieldset mt-5 gap-2">
+            <legend class="fieldset-legend text-sm">テーマ</legend>
+            <div class="join grid grid-cols-2">
+                <button type="button" class="btn join-item" data-theme-choice="light" aria-pressed="false">
+                    <ui:actionIcon name="sun" />
+                    ライト
+                </button>
+                <button type="button" class="btn join-item" data-theme-choice="dark" aria-pressed="false">
+                    <ui:actionIcon name="moon" />
+                    ダーク
+                </button>
+            </div>
+        </fieldset>
+
+        <div class="mt-5 border-t border-base-300 pt-4">
+            <button type="submit" form="dashboard-logout" class="btn btn-block btn-soft btn-error account-logout">
+                <ui:actionIcon name="logout" />
+                ログアウト
+            </button>
+        </div>
+    </div>
+</details>

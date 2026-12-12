@@ -1,0 +1,155 @@
+<%@ page pageEncoding="UTF-8" %>
+<%-- ====================================== --%>
+<%-- モーダル2：予定内容の確認 --%>
+<%-- ====================================== --%>
+
+<input type="checkbox" id="calendar_setting_modal" class="modal-toggle" />
+
+<div class="modal" role="dialog">
+
+    <div class="modal-box max-w-2xl">
+
+        <h3 class="font-bold text-base border-b border-base-300 pb-3">
+            予定内容の確認（年間日程カレンダー管理）
+        </h3>
+
+        <p class="text-center font-semibold py-3">
+            ○○年○○月○○日の予定内容の登録
+        </p>
+
+        <%-- 日付・時刻・予定区分 --%>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+
+            <%-- 日付 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    日付
+                </span>
+
+                <input type="date"
+                       class="input input-bordered input-sm w-full" />
+
+            </label>
+
+            <%-- 開始時刻 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    開始時刻
+                </span>
+
+                <input type="time"
+                       class="input input-bordered input-sm w-full" />
+
+            </label>
+
+            <%-- 終了時刻 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    終了時刻
+                </span>
+
+                <input type="time"
+                       class="input input-bordered input-sm w-full" />
+
+            </label>
+
+            <%-- 予定区分 --%>
+            <label class="form-control">
+
+                <span class="label-text text-xs">
+                    予定区分
+                </span>
+
+                <select class="select select-bordered select-sm w-full">
+                    <option>予定区分</option>
+                    <option>学校行事</option>
+                    <option>休校日</option>
+                    <option>試験</option>
+                    <option>その他</option>
+                </select>
+
+            </label>
+
+        </div>
+
+        <%-- 予定名の追加 --%>
+        <div class="space-y-2 py-3">
+
+            <p class="text-sm font-semibold">
+                予定名を入力する
+            </p>
+
+            <div class="join w-full">
+
+                <input type="text"
+                       class="input input-bordered input-sm join-item w-full"
+                       placeholder="予定名を入力" />
+
+                <button type="button"
+                        class="btn btn-sm join-item bg-[#3b28cc] text-white">
+                    予定を追加
+                </button>
+
+            </div>
+
+        </div>
+
+        <%-- 登録済み予定 --%>
+        <div class="space-y-2 border border-dashed border-base-300 p-3 rounded-lg">
+
+            <% for(int i = 0; i < 3; i++) { %>
+
+            <div class="flex items-center gap-2 rounded-lg border border-base-200 p-2">
+
+                <div class="flex-1 text-sm">
+
+                    <p class="font-semibold">
+                        09:00～10:00　予定区分
+                    </p>
+
+                    <p class="text-xs text-base-content/70">
+                        予定名
+                    </p>
+
+                </div>
+
+                <button type="button" class="btn btn-xs btn-error text-white">
+                    削除
+                </button>
+
+            </div>
+
+            <% } %>
+
+        </div>
+
+        <%-- 保存・キャンセル --%>
+        <div class="modal-action">
+
+            <label for="calendar_setting_modal" class="btn btn-sm">
+                キャンセル
+            </label>
+
+            <label for="calendar_setting_modal"
+                   class="btn btn-sm bg-[#3b28cc] text-white">
+                保存
+            </label>
+
+        </div>
+
+        <%-- ×ボタン --%>
+        <label for="calendar_setting_modal"
+               class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2">
+            ×
+        </label>
+
+    </div>
+
+    <label class="modal-backdrop" for="calendar_setting_modal">
+        閉じる
+    </label>
+
+</div>

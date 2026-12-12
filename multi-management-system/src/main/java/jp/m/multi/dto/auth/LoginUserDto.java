@@ -9,17 +9,19 @@ public final class LoginUserDto implements Serializable {
     private final long profileId;
     private final AccountType accountType;
     private final String displayName;
+    private final String schoolEmail;
     private final long profileImageId;
-    private final String prifileImagePath;
+    private final String profileImagePath;
 
-    public LoginUserDto(long accountId, long profileId, AccountType accountType, String displayName, long profileImageId,
-            String prifileImagePath) {
+    public LoginUserDto(long accountId, long profileId, AccountType accountType, String displayName,
+            String schoolEmail, long profileImageId, String profileImagePath) {
         this.accountId = accountId;
         this.profileId = profileId;
         this.accountType = accountType;
         this.displayName = displayName;
+        this.schoolEmail = schoolEmail;
         this.profileImageId = profileImageId;
-        this.prifileImagePath = prifileImagePath;
+        this.profileImagePath = profileImagePath;
     }
 
     public long getAccountId() {
@@ -38,12 +40,16 @@ public final class LoginUserDto implements Serializable {
         return displayName;
     }
 
+    public String getSchoolEmail() {
+        return schoolEmail;
+    }
+
     public long getProfileImageId() {
         return profileImageId;
     }
 
     public String getProfileImagePath() {
-        return prifileImagePath;
+        return profileImagePath;
     }
 
 }

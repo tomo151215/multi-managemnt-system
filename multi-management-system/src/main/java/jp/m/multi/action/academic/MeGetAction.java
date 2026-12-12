@@ -50,6 +50,15 @@ public class MeGetAction extends Action {
             return;
         }
         response.addHeader("Vary", "HX-Target");
+        String target = request.getHeader("HX-Target");
+        if (PageView.isPartialRequest(request) && target != null
+                && Set.of("student-results", "student-tabs", "student-year").contains(target)) {
+            response.addHeader("Vary", "HX-Request, HX-History-Restore-Request");
+            request.setAttribute("partial", target);
+            Web.view(request, response, "academic/me");
+            return;
+        }
+        request.setAttribute("customPageHeading", true);
         PageView.render(request, response, "生徒情報", "academic", "academic/me");
     }
 
