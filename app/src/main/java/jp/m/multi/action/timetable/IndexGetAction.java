@@ -1,24 +1,38 @@
 package jp.m.multi.action.timetable;
 
 import java.io.IOException;
+import java.sql.SQLException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jp.m.multi.action.Action;
-import jp.m.multi.action.AccessLevel;
+import jp.m.multi.config.AppContext;
+import jp.m.multi.dto.timetable.TimetableFilter;
 import jp.m.multi.util.PageView;
+import jp.m.multi.util.Web;
 
 public class IndexGetAction extends Action {
     @Override
-    public AccessLevel getAccessLevel() {
-        return AccessLevel.STAFF_ONLY;
-    }
-
-    @Override
     public void execute(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        // TODO 実機能：入力検査 → AppContextからService取得 → 表示用DTOをrequestへ設定。
-        // SQL・業務判定をJSPへ書かない。表示できる対象はServiceでも確認する。
-        PageView.render(request, response, "時間割", "timetable", "timetable/index");
+            throws ServletException, IOException, SQLException {
+        try {
+            TimetableFilter filter = TimetableFilter.parse(request.getParameterMap());
+            var service = AppContext.from(request.getServletContext()).getTimetableService();
+            request.setAttribute("schedule", service.load(Web.getLoginUser(request), filter));
+            if (filter.tab().equals("month")) {
+                request.setAttribute("calendarNotice",request.getSession().getAttribute("calendarNotice"));
+                request.setAttribute("calendarError",request.getSession().getAttribute("calendarError"));
+                request.getSession().removeAttribute("calendarNotice");
+                request.getSession().removeAttribute("calendarError");
+            }
+        } catch (IllegalArgumentException e) {
+            Web.error(request, response, 400, e.getMessage());
+            return;
+        } catch (SecurityException e) {
+            Web.error(request, response, 403, e.getMessage());
+            return;
+        }
+        request.setAttribute("customPageHeading", true);
+        PageView.render(request, response, "時間割・年間日程", "timetable", "timetable/index");
     }
 }

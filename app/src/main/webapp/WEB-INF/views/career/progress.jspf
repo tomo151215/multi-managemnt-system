@@ -1,0 +1,125 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<c:set var="stats" value="${overview.stats}" />
+<form id="career-filter" action="${careerUrl}" method="get" class="flex flex-wrap items-end gap-3 text-sm">
+    <input name="tab" type="hidden" value="overview">
+    <c:if test="${staffView}">
+        <label class="grid max-w-full gap-2">在籍生徒
+            <select name="student" class="select w-full max-w-80" data-no-translate>
+                <option value="0">全員（過年度の案件を含む）</option>
+                <c:forEach var="s" items="${overview.students}">
+                    <option value="${s.studentId}" ${s.studentId==filters.student ? 'selected' : ''}><c:out value="${s.student}" />　応募${s.applications}・内定${s.currentOffers}</option>
+                </c:forEach>
+            </select>
+        </label>
+        <label class="grid gap-2">生徒の並び順
+            <select name="sort" class="select w-auto">
+                <option value="number">学籍番号順</option>
+                <option value="applications" ${filters.sort=='applications'?'selected':''}>応募が少ない順</option>
+                <option value="offers" ${filters.sort=='offers'?'selected':''}>内定が少ない順</option>
+            </select>
+        </label>
+    </c:if>
+    <label class="grid gap-2">統計の比較対象
+        <select class="select w-auto" name="cohort">
+            <c:forEach var="g" items="${[['course','同一コース'],['department','同一学科'],['class','同一クラス'],['level','同一学年（全学科）']]}">
+                <option value="${g[0]}" ${filters.cohort==g[0]?'selected':''}>${g[1]}</option>
+            </c:forEach>
+        </select>
+    </label>
+    <button class="btn">統計を表示</button>
+</form>
+<c:choose>
+    <c:when test="${not empty stats}">
+        <h2 class="mt-6 text-lg font-bold" data-no-translate><c:out value="${stats.student}" /></h2>
+        <p class="mt-1 text-sm text-base-content/80">在学中の全年度の実応募を集計しています。比較対象は本人を含む現在の在籍者${stats.size}人です。</p>
+        <div class="mt-3 overflow-auto">
+            <table class="table table-zebra whitespace-nowrap text-right tabular-nums">
+                <thead><tr><th class="text-left">集計項目</th><th>本人</th><th>平均</th><th>中央値</th></tr></thead>
+                <tbody>
+                <c:forEach var="pair" items="${[['応募',stats.applications],['現在の内定',stats.currentOffers],['累計内定',stats.totalOffers]]}">
+                    <tr><th class="text-left">${pair[0]}</th>
+                        <td class="font-semibold"><c:if test="${pair[1].attention}"><span class="badge badge-warning mr-2">要注意</span></c:if>${pair[1].value}件</td>
+                        <td><fmt:formatNumber value="${pair[1].average}" maxFractionDigits="2" /></td><td>${pair[1].median}</td>
+                    </tr>
+                </c:forEach>
+                </tbody>
+            </table>
+        </div>
+        <p class="mt-2 text-sm text-base-content/80">内々定も内定に含みます。累計には辞退済みの内定も含みます。</p>
+    </c:when>
+    <c:otherwise><p class="mt-4 text-sm">${staffView ? '在籍生徒を選ぶと比較統計を表示します。' : '現在の在籍情報がないため、比較統計を表示できません。'}</p></c:otherwise>
+</c:choose>
+<c:if test="${staffView}">
+    <details class="mt-4 border-t border-base-300" ${not empty param.maxApplications or not empty param.maxOffers or param.attention=='1' or param.support=='1'?'open':''}>
+        <summary class="cursor-pointer py-4 text-base font-bold">支援対象者一覧　${fn:length(support)}人</summary>
+        <p class="mb-3 text-sm leading-6">上の並び順と比較対象を使います。比較する在籍者が3人以上で、平均と中央値の両方を下回る項目に「要注意」と表示します。</p>
+        <div class="mb-3 flex flex-wrap items-end gap-3 text-sm">
+            <label class="grid gap-2">応募数の上限
+                <input form="career-filter" type="number" class="input w-32" min="0" name="maxApplications" value="<c:out value='${param.maxApplications}' />" placeholder="指定なし">
+            </label>
+            <label class="grid gap-2">現在の内定数の上限
+                <input form="career-filter" type="number" class="input w-32" min="0" name="maxOffers" value="<c:out value='${param.maxOffers}' />" placeholder="指定なし">
+            </label>
+            <label class="flex min-h-11 items-center gap-2"><input form="career-filter" type="checkbox" name="attention" class="checkbox checkbox-sm" value="1" ${param.attention=='1'?'checked':''}>要注意の生徒のみ</label>
+            <button form="career-filter" class="btn min-h-11" name="support" value="1">一覧を絞り込む</button>
+        </div>
+        <c:choose>
+            <c:when test="${empty support}"><p class="py-3 text-sm">条件を満たす在籍生徒はいません。</p></c:when>
+            <c:otherwise>
+                <div class="max-h-96 overflow-auto rounded-field border border-base-300" role="region" aria-label="支援対象者一覧" tabindex="0">
+                    <table class="table table-pin-rows whitespace-nowrap text-right tabular-nums">
+                        <thead><tr><th class="text-left">学籍番号・氏名</th><th>応募</th><th>現在の内定</th><th>累計内定</th></tr></thead>
+                        <tbody>
+                            <c:forEach var="row" items="${support}">
+                                <tr>
+                                    <th scope="row" class="text-left"><a class="link" data-no-translate href="${careerUrl}?student=${row.counts.studentId}&amp;cohort=<c:out value='${filters.cohort}' />"><c:out value="${row.counts.student}" /></a></th>
+                                    <c:forEach var="cell" items="${[[row.counts.applications,row.applicationsLow],[row.counts.currentOffers,row.offersLow],[row.counts.totalOffers,row.totalLow]]}">
+                                        <td><c:if test="${cell[1]}"><span class="badge badge-warning mr-2">要注意</span></c:if>${cell[0]}件</td>
+                                    </c:forEach>
+                                </tr>
+                            </c:forEach>
+                        </tbody>
+                    </table>
+                </div>
+            </c:otherwise>
+        </c:choose>
+    </details>
+</c:if>
+<div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-6">
+    <h2 class="text-xl font-bold">応募案件</h2>
+    <c:if test="${not staffView}"><a class="btn btn-primary" href="${careerUrl}?tab=companies">企業を選んで案件を作成</a></c:if>
+</div>
+<div class="my-4 flex flex-wrap items-end gap-3 text-sm">
+    <label class="grid max-w-full gap-2">${staffView ? '学籍番号・氏名・企業名' : '企業名'}
+        <input form="career-filter" name="q" class="input w-full" value="<c:out value='${filters.search}' />" maxlength="254">
+    </label>
+    <c:forEach var="filter" items="${[['state','進捗',progress,filters.state],['kind','選考種別',kinds,filters.kind],['result','個別結果',results,filters.result]]}">
+        <label class="grid gap-2">${filter[1]}
+            <select form="career-filter" class="select w-auto" name="${filter[0]}">
+                <option value="">すべて</option>
+                <c:forEach var="choice" items="${filter[2]}">
+                    <option value="${choice.key}" ${filter[3]==choice.key?'selected':''}>${choice.value}</option>
+                </c:forEach>
+            </select>
+        </label>
+    </c:forEach>
+    <button form="career-filter" class="btn">絞り込む</button>
+    <a class="btn btn-ghost" href="${careerUrl}">解除</a>
+</div>
+<ul class="divide-y divide-base-300 border-y border-base-300" data-no-translate>
+    <c:forEach var="a" items="${overview.applications}" end="29">
+        <li><a class="flex flex-wrap items-center justify-between gap-3 py-4 hover:bg-base-200" href="${careerUrl}?tab=overview&amp;application=${a.id}">
+            <span class="min-w-0 wrap-anywhere">
+                <strong class="link link-hover"><c:out value="${a.company}" /></strong>
+                <span class="mt-1 block text-sm text-base-content/80"><c:if test="${staffView}"><c:out value="${a.student}" />　</c:if>作成日 ${a.opened}</span>
+            </span>
+            <span class="badge">${progress[a.state]}</span>
+        </a></li>
+    </c:forEach>
+</ul>
+<c:if test="${empty overview.applications}"><p class="py-6 text-sm">該当する応募案件はありません。</p></c:if>
+<nav aria-label="応募案件のページ" class="mt-4 flex gap-3">
+    <c:if test="${filters.page>1}"><button form="career-filter" class="btn" name="page" value="${filters.page-1}">前へ</button></c:if>
+    <c:if test="${fn:length(overview.applications)>30}"><button form="career-filter" class="btn" name="page" value="${filters.page+1}">次へ</button></c:if>
+</nav>

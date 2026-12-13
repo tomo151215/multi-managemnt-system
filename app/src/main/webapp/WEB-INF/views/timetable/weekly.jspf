@@ -1,329 +1,61 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- タブ1：週別時間割 --%>
-<input type="radio" name="my_tabs_3" class="tab"
-       aria-label="週別時間割" checked="checked" />
-
-<div class="tab-content border-base-300 bg-base-100 p-4">
-
-    <div class="rounded-xl border border-base-200 bg-base-100 p-4 shadow-md space-y-3">
-
-        <%-- 見出し --%>
-        <div class="flex items-center justify-between border-b border-base-200 pb-3">
-            <h2 class="font-bold text-base">週別時間割</h2>
-        </div>
-
-        <%-- 検索条件 --%>
-        <div class="flex flex-wrap items-end gap-3">
-
-            <label class="form-control">
-                <span class="label-text text-xs mb-1">学期</span>
-                <select class="select select-bordered select-xs w-28">
-                    <option>学期名</option>
-                    <option>前期</option>
-                    <option>後期</option>
-                </select>
-            </label>
-
-            <label class="form-control">
-                <span class="label-text text-xs mb-1">学科</span>
-                <select class="select select-bordered select-xs w-28">
-                    <option>学科名</option>
-                    <option>CG科</option>
-                    <option>IT科</option>
-                    <option>Web科</option>
-                </select>
-            </label>
-
-            <label class="form-control">
-                <span class="label-text text-xs mb-1">コース</span>
-                <select class="select select-bordered select-xs w-36">
-                    <option>コース名</option>
-                    <option>プログラマコース</option>
-                    <option>ゲームコース</option>
-                    <option>デザインコース</option>
-                </select>
-            </label>
-
-            <label class="form-control">
-                <span class="label-text text-xs mb-1">学年</span>
-                <select class="select select-bordered select-xs w-24">
-                    <option>学年</option>
-                    <option>1年</option>
-                    <option>2年</option>
-                    <option>3年</option>
-                </select>
-            </label>
-
-            <button type="button" class="btn btn-xs bg-[#3b28cc] text-white">
-                検索する
-            </button>
-
-        </div>
-
-        <%-- 週切り替え・テンプレート --%>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-
-            <div class="join">
-
-                <button type="button" class="btn btn-xs join-item">
-                    先週
-                </button>
-
-                <span class="btn btn-xs join-item btn-ghost pointer-events-none">
-                    2026年12月07日 ～ 2026年12月13日
-                </span>
-
-                <button type="button" class="btn btn-xs join-item">
-                    翌週
-                </button>
-
-            </div>
-
-            <label for="template_confirm_modal"
-                   class="btn btn-xs bg-[#3b28cc] text-white">
-                時間割テンプレートの確認
-            </label>
-
-        </div>
-
-        <%-- ====================================== --%>
-        <%-- 週間時間割テーブル --%>
-        <%-- ====================================== --%>
-
-        <div class="overflow-x-auto rounded-lg border border-base-300">
-
-            <table class="table table-xs table-fixed w-full text-center">
-
-                <thead>
-
-                    <%-- 曜日と日付を同じ見出しセルに配置 --%>
-                    <tr class="bg-base-200">
-
-                        <th class="w-24 border-r border-base-300">
-                            時限
-                        </th>
-
-                        <th class="border-r border-base-300">
-                            月
-                            <div class="font-normal text-xs">12/07</div>
-                        </th>
-
-                        <th class="border-r border-base-300">
-                            火
-                            <div class="font-normal text-xs">12/08</div>
-                        </th>
-
-                        <th class="border-r border-base-300">
-                            水
-                            <div class="font-normal text-xs">12/09</div>
-                        </th>
-
-                        <th class="border-r border-base-300">
-                            木
-                            <div class="font-normal text-xs">12/10</div>
-                        </th>
-
-                        <th class="border-r border-base-300">
-                            金
-                            <div class="font-normal text-xs">12/11</div>
-                        </th>
-
-                        <th class="border-r border-base-300">
-                            土
-                            <div class="font-normal text-xs">12/12</div>
-                        </th>
-
-                        <th>
-                            日
-                            <div class="font-normal text-xs">12/13</div>
-                        </th>
-
-                    </tr>
-
-                </thead>
-
-                <tbody>
-
-                    <%-- 1限 --%>
-                    <tr>
-
-                        <th class="bg-base-200/40 border-r border-base-300">
-                            1限
-                            <div class="text-xs font-normal">
-                                09:00～09:50
-                            </div>
-                        </th>
-
-                        <% for(int i = 0; i < 7; i++) { %>
-
-                        <td class="border-r border-base-300 p-1">
-
-                            <label for="slot_setting_modal"
-                                   class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
-                                科目名
-                                <br/>
-                                <span class="text-xs">
-                                    教室名・担当教員
-                                </span>
-                            </label>
-
-                        </td>
-
-                        <% } %>
-
-                    </tr>
-
-                    <%-- 2限 --%>
-                    <tr>
-
-                        <th class="bg-base-200/40 border-r border-base-300">
-                            2限
-                            <div class="text-xs font-normal">
-                                10:00～10:50
-                            </div>
-                        </th>
-
-                        <% for(int i = 0; i < 7; i++) { %>
-
-                        <td class="border-r border-base-300 p-1">
-
-                            <label for="slot_setting_modal"
-                                   class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
-                                科目名
-                                <br/>
-                                <span class="text-xs">
-                                    教室名・担当教員
-                                </span>
-                            </label>
-
-                        </td>
-
-                        <% } %>
-
-                    </tr>
-
-                    <%-- 3限 --%>
-                    <tr>
-
-                        <th class="bg-base-200/40 border-r border-base-300">
-                            3限
-                            <div class="text-xs font-normal">
-                                11:00～11:50
-                            </div>
-                        </th>
-
-                        <% for(int i = 0; i < 7; i++) { %>
-
-                        <td class="border-r border-base-300 p-1">
-
-                            <label for="slot_setting_modal"
-                                   class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
-                                科目名
-                                <br/>
-                                <span class="text-xs">
-                                    教室名・担当教員
-                                </span>
-                            </label>
-
-                        </td>
-
-                        <% } %>
-
-                    </tr>
-
-                    <%-- 4限 --%>
-                    <tr>
-
-                        <th class="bg-base-200/40 border-r border-base-300">
-                            4限
-                            <div class="text-xs font-normal">
-                                12:00～12:50
-                            </div>
-                        </th>
-
-                        <% for(int i = 0; i < 7; i++) { %>
-
-                        <td class="border-r border-base-300 p-1">
-
-                            <label for="slot_setting_modal"
-                                   class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
-                                科目名
-                                <br/>
-                                <span class="text-xs">
-                                    教室名・担当教員
-                                </span>
-                            </label>
-
-                        </td>
-
-                        <% } %>
-
-                    </tr>
-
-                    <%-- 5限 --%>
-                    <tr>
-
-                        <th class="bg-base-200/40 border-r border-base-300">
-                            5限
-                            <div class="text-xs font-normal">
-                                13:00～13:50
-                            </div>
-                        </th>
-
-                        <% for(int i = 0; i < 7; i++) { %>
-
-                        <td class="border-r border-base-300 p-1">
-
-                            <label for="slot_setting_modal"
-                                   class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
-                                科目名
-                                <br/>
-                                <span class="text-xs">
-                                    教室名・担当教員
-                                </span>
-                            </label>
-
-                        </td>
-
-                        <% } %>
-
-                    </tr>
-
-                    <%-- 6限 --%>
-                    <tr>
-
-                        <th class="bg-base-200/40 border-r border-base-300">
-                            6限
-                            <div class="text-xs font-normal">
-                                14:00～14:50
-                            </div>
-                        </th>
-
-                        <% for(int i = 0; i < 7; i++) { %>
-
-                        <td class="border-r border-base-300 p-1">
-
-                            <label for="slot_setting_modal"
-                                   class="btn btn-xs btn-ghost w-full h-full whitespace-normal">
-                                科目名
-                                <br/>
-                                <span class="text-xs">
-                                    教室名・担当教員
-                                </span>
-                            </label>
-
-                        </td>
-
-                        <% } %>
-
-                    </tr>
-
-                </tbody>
-
-            </table>
-
-        </div>
-
-    </div>
-
+<div class="space-y-6 tabular-nums">
+  <c:forEach var="day" items="${schedule.days}">
+    <section class="border-b border-base-300" aria-labelledby="day-${day.date}">
+      <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-t-lg px-4 py-3 ${day.date == schedule.today ? 'bg-primary/10' : 'bg-base-200'}">
+        <h2 id="day-${day.date}" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-bold">
+          <c:if test="${day.date == schedule.today}"><span class="badge badge-primary badge-sm">今日</span></c:if>
+          <c:choose>
+            <c:when test="${schedule.tab == 'week'}">
+              <a href="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}" class="link link-hover">
+                <time datetime="${day.date}">${day.getDateLabel()}</time>
+              </a>
+            </c:when>
+            <c:otherwise><time datetime="${day.date}">${day.getDateLabel()}</time></c:otherwise>
+          </c:choose>
+          <span class="text-sm font-semibold">${day.getKindLabel()}</span>
+          <c:if test="${schedule.staff and day.kind == 'OPEN'}">
+            <a class="btn btn-sm min-h-10" href="<c:url value='/app/timetable/change'/>?date=${day.date}">日別変更</a>
+          </c:if>
+        </h2>
+        <c:if test="${day.kind != 'UNSET'}"><span class="text-sm text-base-content/75">${day.getSchoolYear()}年度　${day.getTermLabel()}</span></c:if>
+      </header>
+      <c:if test="${not empty day.items}">
+        <ul aria-label="学校の予定" class="flex flex-wrap gap-x-6 gap-y-2 border-b border-base-200 px-4 py-3 text-sm">
+          <c:forEach var="item" items="${day.items}">
+            <li class="break-all"><span class="mr-2 font-semibold"><c:out value="${item.kind}"/></span><c:out value="${item.name}"/></li>
+          </c:forEach>
+        </ul>
+      </c:if>
+      <c:if test="${not empty day.notice}"><p class="px-4 py-3 text-sm font-medium"><c:out value="${day.notice}"/></p></c:if>
+      <c:choose>
+        <c:when test="${not empty day.lessons}">
+          <ol class="divide-y divide-base-200">
+            <c:forEach var="lesson" items="${day.lessons}">
+              <li class="grid grid-cols-[6.5rem_1fr] items-start gap-x-3 gap-y-1 px-3 py-4 sm:grid-cols-[9rem_1fr_12rem] sm:px-4">
+                <div class="row-span-2 min-w-0 text-sm sm:row-span-1">
+                  <p class="break-all font-semibold"><c:out value="${lesson.period}" default="時限未設定"/></p>
+                  <c:if test="${not empty lesson.startsAt}"><p class="mt-1 text-base-content/75">${lesson.startsAt}〜${lesson.endsAt}</p></c:if>
+                </div>
+                <div class="min-w-0 break-all">
+                  <p class="font-bold">
+                    <c:if test="${lesson.kind == 'EXAM' || lesson.kind == 'EVENT'}"><span class="badge badge-sm badge-outline mr-1">${lesson.kind == 'EXAM' ? '試験' : '行事'}</span></c:if>
+                    <c:out value="${lesson.name}"/>
+                  </p>
+                  <c:if test="${schedule.staff}"><p class="mt-1 text-sm text-base-content/75"><c:out value="${lesson.course}"/>　<c:out value="${lesson.className}"/></p></c:if>
+                  <c:if test="${lesson.planned}"><p class="text-sm text-base-content/75">予定（実施枠未登録）</p></c:if>
+                </div>
+                <div class="min-w-0 break-all text-sm">
+                  <p class="font-semibold"><c:out value="${lesson.room}"/></p>
+                  <p class="mt-1 text-base-content/75"><c:out value="${lesson.teacher}"/></p>
+                </div>
+              </li>
+            </c:forEach>
+          </ol>
+        </c:when>
+        <c:when test="${day.kind == 'UNSET'}"><p class="px-4 py-4 text-sm">学校日程が設定されていません。</p></c:when>
+        <c:when test="${empty day.notice}"><p class="px-4 py-4 text-sm text-base-content/75">${schedule.staff and schedule.scope == 'mine' ? '担当授業' : '授業'}はありません。</p></c:when>
+      </c:choose>
+    </section>
+  </c:forEach>
 </div>

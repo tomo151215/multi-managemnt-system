@@ -1,0 +1,80 @@
+package jp.m.multi.action.career;
+
+import java.io.IOException;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Set;
+import java.util.UUID;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jp.m.multi.config.AppContext;
+import jp.m.multi.dto.auth.AccountType;
+import jp.m.multi.dto.career.Career.Filter;
+import jp.m.multi.dto.career.CareerForm;
+import jp.m.multi.util.PageView;
+import jp.m.multi.util.Web;
+
+final class CareerPage {
+    private CareerPage() { }
+
+    static void show(HttpServletRequest req, HttpServletResponse res)
+            throws SQLException, ServletException, IOException {
+        var actor=Web.getLoginUser(req);
+        boolean staff=actor.getAccountType()==AccountType.STAFF;
+        var context=AppContext.from(req.getServletContext());
+        var service=context.getCareerService();
+        var f=new CareerForm(req.getParameterMap());
+        try {
+            if (!staff && req.getParameterValues("student")!=null) throw new SecurityException();
+            String tab=f.value("tab","overview");
+            String search=f.value("q","");
+            if (tab.equals("documents") && !staff) {
+                Web.redirect(req,res,"/app/documents/index");
+                return;
+            }
+            req.setAttribute("staffView",staff);
+            req.setAttribute("careerTab",tab);
+            if (tab.equals("overview")) {
+                var filters = new Filter(search, f.value("state",""),f.value("kind",""),f.value("result",""),
+                        f.value("cohort","course"),f.value("sort","number"),Long.parseLong(f.value("student","0")),
+                        Long.parseLong(f.value("application","0")),Integer.parseInt(f.value("page","1")));
+                req.setAttribute("filters",filters);
+                var overview=service.load(actor,filters);
+                req.setAttribute("overview",overview);
+                if(staff && overview.detail()==null) {
+                    String applications=f.value("maxApplications","");
+                    String offers=f.value("maxOffers","");
+                    req.setAttribute("support",service.support(overview.students(),filters.cohort(),
+                            applications.isEmpty()?Integer.MAX_VALUE:Integer.parseInt(applications),
+                            offers.isEmpty()?Integer.MAX_VALUE:Integer.parseInt(offers),
+                            "1".equals(f.value("attention",""))));
+                }
+            } else if (tab.equals(staff ? "teacher-reservation" : "reservations")) {
+                String date=f.value("date","");
+                var rooms=context.getBookingService().load(actor,date.isEmpty() ? null : LocalDate.parse(date),search);
+                req.setAttribute("rooms",rooms);
+                long selection=Long.parseLong(f.value("selection","0"));
+                if (selection<0 || (selection==0 && req.getParameter("selection")!=null)) throw new NumberFormatException();
+                req.setAttribute("bookingSelection",selection);
+            } else if (tab.equals("companies")) {
+                req.setAttribute("master",service.companies(actor,Long.parseLong(f.value("company","0")),search));
+                req.setAttribute("requestToken",UUID.randomUUID().toString());
+            } else {
+                throw new IllegalArgumentException();
+            }
+        } catch (SecurityException e) {
+            Web.error(req,res,403,"この応募を閲覧する権限がありません。");
+            return;
+        } catch (IllegalArgumentException | DateTimeParseException e) {
+            Web.error(req,res,400,"就職活動の表示条件を確認してください。");
+            return;
+        }
+        for (String key : Set.of("careerNotice","careerError")) {
+            req.setAttribute(key, req.getSession().getAttribute(key));
+            req.getSession().removeAttribute(key);
+        }
+        PageView.render(req,res,"就職活動","career",staff ? "career/overview" : "career/applications");
+    }
+}

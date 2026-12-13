@@ -12,6 +12,7 @@
     </button>
 
     <div class="dashboard-navbar-actions">
+        <c:if test="${sessionScope.loginUser.accountType == 'STAFF'}">
         <a id="open-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1"
            target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-circle navbar-icon-button"
            aria-label="Gmailでメールを作成（別ウィンドウ）" title="Gmailでメールを作成">
@@ -34,6 +35,7 @@
                 </g>
             </svg>
         </a>
+        </c:if>
 
         <details class="dropdown dropdown-end language-switcher" name="navbar-popover">
             <summary class="btn btn-ghost btn-circle navbar-icon-button" aria-label="言語を選択" title="言語を選択">

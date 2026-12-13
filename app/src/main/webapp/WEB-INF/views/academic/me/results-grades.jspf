@@ -3,13 +3,15 @@
 <c:choose><c:when test="${empty record.grades}"><p class="rounded-xl bg-base-200/60 p-5 text-sm">該当する成績はありません。</p></c:when>
   <c:otherwise><div class="overflow-x-auto">
     <table class="table table-zebra">
-      <caption class="sr-only">本人の評価点と同じ年度・評価期間・科目の公開成績による統計</caption>
+      <caption class="sr-only">生徒の評価点と同じ年度・評価期間・科目の${staffView ? '保存済み' : '公開'}成績による統計</caption>
       <thead><tr><th>期間</th><th>科目</th><th>得点</th><th>年間評価</th><th>順位</th><th>科目平均</th><th>偏差値</th></tr></thead>
       <tbody><c:forEach var="g" items="${record.grades}">
         <tr><td class="whitespace-nowrap">${periods[g.period]}</td><td><strong><c:out value="${g.subject}" /></strong>
           <c:if test="${not empty g.requirement}"><div class="text-xs text-base-content/70">${g.requirement == 'REQUIRED' ? '必修' : '選択'}</div></c:if></td>
             <c:choose><c:when test="${g.score != null}">
-              <td class="font-semibold tabular-nums"><c:out value="${g.score.stripTrailingZeros().toPlainString()}" /></td>
+              <td class="font-semibold tabular-nums"><c:out value="${g.score.stripTrailingZeros().toPlainString()}" />
+                <c:if test="${staffView}"><div class="text-xs font-normal">${gradeStates[g.state]}</div></c:if>
+              </td>
               <td><c:choose><c:when test="${g.band == 'D'}"><span class="badge" data-tone="negative">D・要注意</span></c:when>
                 <c:when test="${not empty g.band}"><span class="badge" data-tone="${g.band == 'A' ? 'positive' : g.band == 'B' ? 'info' : 'warning'}">${g.band}</span></c:when><c:otherwise>—</c:otherwise></c:choose></td>
                   <td class="whitespace-nowrap">${g.standing}位 ／ ${g.population}人</td>

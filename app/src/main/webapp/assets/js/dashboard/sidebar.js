@@ -6,10 +6,22 @@
     const mobile = matchMedia("(max-width: 767px)");
     const storageKey = "campus-sidebar-collapsed";
 
-    function setGroup(link, open) {
-        link.setAttribute("aria-expanded", String(open));
-        document.getElementById(link.getAttribute("aria-controls")).hidden = !open;
-    }
+    // 開閉とフォーカスはネイティブの details に任せ、展開時だけ選択肢の位置を示す。
+    window.gsap?.matchMedia().add("(prefers-reduced-motion: no-preference)", context => {
+        context.add("reveal", list => {
+            window.gsap.fromTo(list, { y: -4, opacity: 0.65 }, {
+                y: 0, opacity: 1, duration: 0.16, ease: "power2.out",
+                overwrite: true, clearProps: "transform,opacity"
+            });
+        });
+        const open = event => {
+            const group = event.target.closest("details");
+            if (!group?.open || shell.classList.contains("is-collapsed")) return;
+            context.reveal(group.querySelector(".dashboard-submenu"));
+        };
+        menu.addEventListener("toggle", open, true);
+        return () => menu.removeEventListener("toggle", open, true);
+    });
 
     function updateToggleLabel() {
         const collapsed = shell.classList.contains("is-collapsed");
@@ -21,9 +33,6 @@
         shell.classList.toggle("is-collapsed", collapsed);
         button.setAttribute("aria-expanded", String(!collapsed));
         updateToggleLabel();
-        if (collapsed) {
-            menu.querySelectorAll('[aria-expanded="true"]').forEach(link => setGroup(link, false));
-        }
         // モバイルのオーバーレイを閉じるまで、背後のリンクへフォーカスを移さない。
         const overlay = mobile.matches && !collapsed;
         document.querySelector(".dashboard-navbar").inert = overlay;
@@ -62,15 +71,15 @@
         }
     });
 
-    // 通常クリックと Enter のみ開閉し、リンクの遷移は HTMX に任せる。
     menu.addEventListener("click", event => {
-        const link = event.target.closest("a[data-menu-key]");
-        if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        if (link.hasAttribute("aria-controls")) {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        const summary = event.target.closest("summary");
+        if (summary && shell.classList.contains("is-collapsed")) {
+            event.preventDefault();
             setCollapsed(false, true);
-            setGroup(link, link.getAttribute("aria-expanded") !== "true");
-        } else if (mobile.matches) {
-            setCollapsed(true);
+            summary.parentElement.open = true;
+        } else if (mobile.matches && event.target.closest("a[data-menu-key]")) {
+            closeOverlay();
         }
     });
     window.addEventListener("campus:languagechange", updateToggleLabel);

@@ -17,7 +17,22 @@ import jp.m.multi.dao.academic.JdbcStudentGradeDao;
 import jp.m.multi.dao.academic.JdbcStudentAttendanceDao;
 import jp.m.multi.dao.weather.JdbcWeatherCacheDao;
 import jp.m.multi.service.academic.StudentInfoService;
+import jp.m.multi.service.academic.EnrollmentService;
+import jp.m.multi.service.settings.SeatingService;
+import jp.m.multi.service.timetable.DayChangeService;
+import jp.m.multi.service.timetable.WeeklyService;
 import jp.m.multi.service.auth.AuthService;
+import jp.m.multi.service.timetable.TimetableService;
+import jp.m.multi.service.settings.AccountAdminService;
+import jp.m.multi.service.settings.SettingsService;
+import jp.m.multi.service.settings.MasterEditService;
+import jp.m.multi.service.settings.AcademicPlanService;
+import jp.m.multi.service.academic.RecordRemovalService;
+import jp.m.multi.service.grades.GradeService;
+import jp.m.multi.service.attendance.AttendanceService;
+import jp.m.multi.service.career.CareerService;
+import jp.m.multi.service.career.BookingService;
+import jp.m.multi.service.documents.DocumentService;
 import jp.m.multi.service.weather.MiyazakiWeatherClient;
 import jp.m.multi.service.weather.WeatherService;
 import jp.m.multi.service.weather.WeatherScheduler;
@@ -34,7 +49,8 @@ public final class AppInitializer implements ServletContextListener {
         cookie.setSecure(config.isSecureCookie());
         cookie.setAttribute("SameSite", "Lax");
         dataSource = DataSourceFactory.create(config);
-        AuthService auth = new AuthService(dataSource, new JdbcAccountDao(), new BcryptPasswordHasher());
+        var hasher = new BcryptPasswordHasher();
+        AuthService auth = new AuthService(dataSource, new JdbcAccountDao(), hasher);
         Clock clock = Clock.system(ZoneId.of("Asia/Tokyo"));
         StudentInfoService studentInfo = new StudentInfoService(dataSource, new JdbcStudentInfoDao(),
                 new JdbcStudentAttendanceDao(), new JdbcStudentGradeDao(), clock);
@@ -42,7 +58,15 @@ public final class AppInitializer implements ServletContextListener {
                 new MiyazakiWeatherClient(), clock);
         scheduler = new WeatherScheduler(weather, clock);
         event.getServletContext().setAttribute(AppContext.KEY,
-                new AppContext(auth, studentInfo, weather, config.getSessionTimeout()));
+                new AppContext(auth, studentInfo, weather, config.getSessionTimeout(),
+                        new TimetableService(dataSource, clock), new AccountAdminService(dataSource, hasher),
+                        new SettingsService(dataSource), new GradeService(dataSource, clock),
+                        new AttendanceService(dataSource, clock), new CareerService(dataSource),
+                        new BookingService(dataSource, clock), new DocumentService(dataSource, clock),
+                        new EnrollmentService(dataSource, clock), new SeatingService(dataSource, clock),
+                        new DayChangeService(dataSource, clock), new WeeklyService(dataSource, clock),
+                        new MasterEditService(dataSource), new AcademicPlanService(dataSource, clock),
+                        new RecordRemovalService(dataSource, clock)));
     }
 
     @Override

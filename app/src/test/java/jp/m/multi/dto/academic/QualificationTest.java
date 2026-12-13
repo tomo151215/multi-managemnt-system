@@ -10,8 +10,9 @@ class QualificationTest {
         LocalDate exam = LocalDate.of(2025, 3, 31);
         LocalDate acquired = exam.plusDays(1);
         LocalDate expiry = acquired.plusYears(3);
-        var passed = new Qualification("CompTIA Network+", 2, exam, "PASSED", acquired, "LIMITED", expiry, null);
-        var pending = new Qualification("簿記", 1, acquired, "PENDING", null, null, null, null);
+        var passed = new Qualification("CompTIA Network+", 2, exam, "PASSED", acquired, "LIMITED", expiry,
+                null, 1, 1, 0, true);
+        var pending = new Qualification("簿記", 1, acquired, "PENDING", null, null, null, null, 2, 2, 0, false);
         assertEquals(2024, passed.getYear());
         assertEquals(2025, pending.getYear());
         assertFalse(passed.isExpiredOn(expiry));

@@ -1,0 +1,104 @@
+package jp.m.multi.dao.career;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import jp.m.multi.dto.career.Career.*;
+import static jp.m.multi.dao.Jdbc.query;
+
+public final class BookingDao {
+    private record Hours(String display, int firstMinute, int lastMinute) { }
+
+    // 生徒には他人の選考ID、氏名、操作者、企業を返さない。
+    public Rooms rooms(Connection c, long owner, LocalDate date, String search) throws SQLException {
+        var hours = query(c, """
+                SELECT CONCAT(s.opens_at,' ～ ',s.closes_at),
+                       CEIL(TIME_TO_SEC(s.opens_at)/60),LEAST(1439,FLOOR(TIME_TO_SEC(s.closes_at)/60))
+                FROM school_day d JOIN school_setting s ON s.setting_id=1
+                WHERE d.day_date=? AND d.day_kind='OPEN' AND WEEKDAY(d.day_date)<5
+                """, r -> new Hours(r.getString(1),r.getInt(2),r.getInt(3)),date).stream().findFirst().orElse(null);
+        var slots = query(c, """
+                SELECT r.room_id,r.room_name,TIME_FORMAT(b.starts_at,'%H:%i'),TIME_FORMAT(b.ends_at,'%H:%i'),
+                    CASE WHEN ?=0 OR s.student_id=? THEN CONCAT(s.family_name,' ',s.given_name) END,
+                    CASE WHEN ?=0 THEN operator.school_email END
+                FROM room r LEFT JOIN school_booking b ON r.room_id=b.room_id AND b.day_date=?
+                LEFT JOIN selection_step d ON b.selection_id=d.selection_id
+                LEFT JOIN job_application a ON d.application_id=a.application_id
+                LEFT JOIN student s ON a.student_id=s.student_id LEFT JOIN account operator ON b.booked_by=operator.account_id
+                WHERE r.room_use='SELECTION' ORDER BY r.room_name,r.room_id,b.starts_at
+                """, r -> new Slot(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),
+                        r.getString(5),r.getString(6)),owner,owner,owner,date);
+        var choices = query(c, """
+                SELECT d.selection_id,d.row_version,c.company_name,CONCAT(s.student_number,' ',s.family_name,' ',s.given_name),
+                       d.selection_kind,d.other_name,d.starts_at,d.ends_at,r.room_name,b.day_date,
+                       TIME_FORMAT(b.starts_at,'%H:%i'),TIME_FORMAT(b.ends_at,'%H:%i'),
+                       EXISTS(SELECT 1 FROM application_progress p WHERE p.application_id=a.application_id
+                            AND p.progress_code IN ('REJECTED','WITHDRAWN','CANCELLED')) AS ended
+                FROM selection_step d JOIN job_application a USING(application_id) JOIN student s USING(student_id)
+                JOIN company c USING(company_id) LEFT JOIN school_booking b USING(selection_id) LEFT JOIN room r USING(room_id)
+                WHERE (?=0 OR a.student_id=?) AND (d.state_code='PLANNED' OR b.selection_id IS NOT NULL)
+                  AND LOCATE(?,CONCAT(s.student_number,s.family_name,s.given_name,c.company_name))>0
+                HAVING ended=0 OR b.day_date IS NOT NULL
+                ORDER BY b.day_date=? DESC,b.day_date DESC,d.starts_at,c.company_name,d.sort_no
+                """,r -> new Reservation(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),
+                        r.getObject(7,LocalDateTime.class),r.getObject(8,LocalDateTime.class),r.getString(9),
+                        r.getString(10),r.getString(11),r.getString(12),r.getBoolean(13)),owner,owner,search,date);
+        return new Rooms(date,hours==null ? null : hours.display(),slots,
+                hours==null ? List.of() : freeSlots(slots,hours.firstMinute(),hours.lastMinute()),choices);
+    }
+
+    // 同室の予約の両端から5分離す。ここは表示用で、確定時にはDBで再検査する。
+    static List<Slot> freeSlots(List<Slot> slots, int opens, int closes) {
+        List<Slot> free = new ArrayList<>();
+        Slot previous = null;
+        int start = opens;
+        for (Slot slot : slots) {
+            if (previous != null && previous.room()!=slot.room()) {
+                addFree(free,previous,start,closes);
+                start = opens;
+            }
+            if (slot.start()!=null) {
+                addFree(free,slot,start,Math.min(closes,LocalTime.parse(slot.start()).toSecondOfDay()/60-5));
+                start = Math.max(start,LocalTime.parse(slot.end()).toSecondOfDay()/60+5);
+            }
+            previous = slot;
+        }
+        if (previous!=null) addFree(free,previous,start,closes);
+        return List.copyOf(free);
+    }
+
+    private static void addFree(List<Slot> free,Slot slot,int start,int end) {
+        if (start<end) free.add(new Slot(slot.room(),slot.roomName(),time(start),time(end),null,null));
+    }
+
+    private static String time(int minutes) {
+        return String.format(Locale.ROOT,"%02d:%02d",minutes/60,minutes%60);
+    }
+
+    public void replace(Connection c, long owner, long actor, long selection, long version, Long room,
+                        LocalDate day, LocalTime start, LocalTime end, LocalDateTime from, LocalDateTime until)
+            throws SQLException {
+        var target = query(c, """
+                SELECT d.row_version FROM selection_step d JOIN job_application a USING(application_id)
+                LEFT JOIN school_booking b USING(selection_id)
+                WHERE d.selection_id=? AND (?=0 OR a.student_id=?)
+                  AND ((? IS NULL AND b.selection_id IS NOT NULL)
+                    OR (? IS NOT NULL AND (d.state_code='PLANNED' OR b.selection_id IS NOT NULL)
+                        AND NOT EXISTS(SELECT 1 FROM application_progress p WHERE p.application_id=a.application_id
+                            AND p.progress_code IN ('REJECTED','WITHDRAWN','CANCELLED'))))
+                """,r -> r.getLong(1),selection,owner,owner,day,day);
+        if (target.isEmpty()) throw new SecurityException();
+        if (version!=target.getFirst()) throw new IllegalArgumentException("選考の情報が更新されました。日程をご確認ください。");
+        // DB手続き内で操作者と選考の版をロック下で再検査し、旧予約を削除してから新しい予約を作る。
+        try (var call = c.prepareStatement("CALL replace_school_booking(?,?,?,?,?,?,?,?,?)")) {
+            Object[] args={selection,version,actor,room,day,start,end,from,until};
+            for (int i=0;i<args.length;i++) call.setObject(i+1,args[i]);
+            call.execute();
+        }
+    }
+}

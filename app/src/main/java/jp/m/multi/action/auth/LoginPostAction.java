@@ -10,6 +10,7 @@ import java.util.Arrays;
 import jp.m.multi.action.Action;
 import jp.m.multi.action.AccessLevel;
 import jp.m.multi.config.AppContext;
+import jp.m.multi.security.SessionActivity;
 import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.security.CsrfTokens;
 import jp.m.multi.service.auth.AuthService;
@@ -32,16 +33,9 @@ public class LoginPostAction extends Action {
 
         String email = Web.singleParameter(request, "schoolEmail");
         String input = Web.singleParameter(request, "password");
-        if (email == null || email.isBlank() || email.length() > 254
-                || input == null || input.isEmpty()
-                || input.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
-            showFailure(request, response, "メールアドレスとパスワードを正しく入力してください。");
-            return;
-        }
-
         AppContext context = AppContext.from(request.getServletContext());
         AuthService service = context.getAuthService();
-        char[] password = input.toCharArray();
+        char[] password = input == null ? new char[0] : input.toCharArray();
         try {
             LoginUserDto user = service.authenticate(email, password);
             if (user == null) {
@@ -51,6 +45,8 @@ public class LoginPostAction extends Action {
             HttpSession session = request.getSession();
             request.changeSessionId();
             session.setMaxInactiveInterval(context.getSessionTimeout());
+            session.setAttribute(SessionActivity.KEY,
+                    new SessionActivity(context.getSessionTimeout(), System.currentTimeMillis()));
             session.setAttribute(Web.LOGIN_USER, user);
             CsrfTokens.rotate(session);
             Web.redirectAfterLogin(request, response, user);

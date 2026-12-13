@@ -1,0 +1,25 @@
+<%@ page pageEncoding="UTF-8" %>
+<details class="my-4">
+    <summary class="cursor-pointer py-2 font-semibold">${empty step?'選考を追加':'予定を変更'}</summary>
+    <form method="post" action="${saveUrl}" class="mt-2 grid gap-4 text-sm md:grid-cols-2">
+        <%@ include file="identity.jspf" %>
+        <label class="grid gap-2">表示順<input class="input w-full" name="order" type="number" min="1" value="${step.orderNo}" required></label>
+        <label class="grid gap-2">選考種別
+            <select class="select w-full" name="kind" required>
+                <option value="">選択してください</option>
+                <c:forEach var="k" items="${kinds}"><option value="${k.key}" ${step.kind==k.key?'selected':''}>${k.value}</option></c:forEach>
+            </select>
+        </label>
+        <label class="grid gap-2 md:col-span-2">その他の場合の名称<input class="input w-full" name="other" maxlength="150" value="<c:out value='${step.other}' />"></label>
+        <label class="grid min-w-0 gap-2">開始日時（未定なら空欄）<input class="input w-full" type="datetime-local" step="any" name="starts" value="${step.start.replace(' ','T')}"></label>
+        <label class="grid min-w-0 gap-2">終了日時（未定なら空欄）<input class="input w-full" type="datetime-local" step="any" name="ends" value="${step.end.replace(' ','T')}"></label>
+        <label class="grid gap-2 md:col-span-2">日時の補足<input class="input w-full" name="note" maxlength="255" value="<c:out value='${step.note}' />"></label>
+        <label class="grid gap-2">会場
+            <select class="select w-full" name="venue">
+                <c:forEach var="v" items="${places}"><option value="${v.key}" ${step.venue==v.key or (empty step and v.key=='TBD')?'selected':''}>${v.value}</option></c:forEach>
+            </select>
+        </label>
+        <label class="grid gap-2">会場の詳細<input class="input w-full" name="location" maxlength="255" value="<c:out value='${step.location}' />"></label>
+        <button class="btn btn-primary justify-self-start" name="operation" value="step">予定を保存</button>
+    </form>
+</details>

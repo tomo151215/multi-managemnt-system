@@ -1,0 +1,3 @@
+<%@ page pageEncoding="UTF-8" %>
+<ui:menuItem url="/app/timetable/index" menuKey="timetable" label="Timetable"
+             items="${[['day','Daily Timetable'], ['week','Weekly Timetable'], ['month','Annual Calendar']]}" />

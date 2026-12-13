@@ -8,7 +8,10 @@
 <c:set var="tabNames" value="${['出欠履歴','科目別コマ数','履修科目・成績','資格取得一覧']}" />
 <nav aria-label="生徒情報の表示切替" class="tabs tabs-box grid w-full grid-cols-2 gap-1 sm:grid-cols-4">
   <c:forEach var="key" items="${tabs}" varStatus="idx">
-    <c:url var="tabUrl" value="/app/academic/me"><c:param name="year" value="${record.year}" /><c:param name="tab" value="${key}" /></c:url>
+    <c:url var="tabUrl" value="${recordPath}">
+      <c:forEach var="entry" items="${recordContext}"><c:param name="${entry.key}" value="${entry.value}" /></c:forEach>
+      <c:param name="year" value="${record.year}" /><c:param name="tab" value="${key}" />
+    </c:url>
     <a class="tab h-auto min-h-10 text-center font-semibold ${filters.tab == key ? 'tab-active' : ''}"
        href="<c:out value='${tabUrl}' />" aria-current="${filters.tab == key ? 'page' : 'false'}">${tabNames[idx.index]}</a>
   </c:forEach>

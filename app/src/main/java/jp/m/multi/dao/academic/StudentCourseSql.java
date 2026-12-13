@@ -4,21 +4,24 @@ package jp.m.multi.dao.academic;
 final class StudentCourseSql {
     private StudentCourseSql() { }
 
-    private static final String TERMS_AND_SUBJECTS = """
+    private static final String TERMS = """
             WITH terms AS (
                 SELECT n.term_no,t.term_id,t.starts_on,t.ends_on FROM (SELECT 1 term_no UNION ALL SELECT 2) n
                 LEFT JOIN school_term t ON t.term_no=n.term_no AND t.year_no=?
-            ), my_subjects AS (
+            )
+            """;
+    private static final String TERMS_AND_SUBJECTS = TERMS + """
+            , my_subjects AS (
                 SELECT DISTINCT o.subject_id FROM enrollment e JOIN subject_offering o USING(offering_id)
                 JOIN terms t ON t.term_id=e.term_id WHERE e.student_id=? AND o.subject_kind='SUBJECT'
             )
             """;
     private static final String SLOTS = """
             , slots AS (
-                SELECT p.student_id,p.subject_id,t.term_no,t.starts_on,t.ends_on,m.term_curriculum_id,
+                SELECT p.student_id,p.subject_id,t.term_no,t.starts_on,t.ends_on,m.term_curriculum_id,x.exit_on,
                        tc.timetable_ready,m.status_code,ac.subject_name,o.requirement,
                        e.offering_id AS enrolled,
-                       CASE WHEN g.published_at IS NOT NULL THEN g.score END AS public_score,
+                       %s AS visible_score,
                        CASE WHEN g.offering_id IS NULL THEN 'MISSING'
                             WHEN g.published_at IS NULL THEN 'PRIVATE' ELSE 'PUBLIC' END AS state,
                        CASE WHEN x.exit_on < t.starts_on OR m.status_code='LEAVE' THEN 1
@@ -39,15 +42,31 @@ final class StudentCourseSql {
             )
             """;
 
-    static final String FOR_COHORT = TERMS_AND_SUBJECTS + """
+    private static final String COHORT = TERMS_AND_SUBJECTS + """
             , participants AS (
                 SELECT DISTINCT e.student_id,o.subject_id FROM enrollment e
                 JOIN subject_offering o USING(offering_id) JOIN my_subjects mine USING(subject_id)
                 JOIN terms t ON t.term_id=e.term_id
             )
-            """ + SLOTS;
+            """;
 
-    static final String FOR_STUDENT = TERMS_AND_SUBJECTS + """
-            , participants AS (SELECT ? AS student_id,subject_id FROM my_subjects)
-            """ + SLOTS;
+    // 要件 8.2。順位・偏差値も閲覧者に許可された点数だけで計算する。
+    private static final String PUBLIC_SCORE = "CASE WHEN g.published_at IS NOT NULL THEN g.score END";
+    static final String FOR_COHORT = COHORT + SLOTS.formatted(PUBLIC_SCORE);
+    static final String FOR_STAFF_COHORT = COHORT + SLOTS.formatted("g.score");
+    static final String FOR_ALL_STAFF = TERMS + """
+            , participants AS (
+                SELECT DISTINCT e.student_id,o.subject_id FROM enrollment e
+                JOIN subject_offering o USING(offering_id)
+                JOIN terms t ON t.term_id=e.term_id WHERE o.subject_kind='SUBJECT'
+            )
+            """ + SLOTS.formatted("g.score");
+
+    static final String FOR_ATTENDANCE = TERMS + """
+            , participants AS (
+                SELECT DISTINCT e.student_id,o.subject_id FROM enrollment e
+                JOIN subject_offering o USING(offering_id)
+                JOIN terms t ON t.term_id=e.term_id WHERE o.subject_kind='SUBJECT' AND e.student_id IN (%s)
+            )
+            """ + SLOTS.formatted("NULL");
 }

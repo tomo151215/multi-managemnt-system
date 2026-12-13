@@ -8,6 +8,10 @@ var destination = new URL(
 // コピー先のフォルダーを作る
 await mkdir(destination, { recursive: true });
 
+// サブメニューの展開にのみ使用。ライセンス表記を含む配布ファイルをそのまま配信する。
+await copyFile(new URL("../node_modules/gsap/dist/gsap.min.js", import.meta.url),
+    new URL("gsap.min.js", destination));
+
 // HTMX本体をコピーする
 await copyFile(
     new URL("../node_modules/htmx.org/dist/htmx.min.js", import.meta.url),

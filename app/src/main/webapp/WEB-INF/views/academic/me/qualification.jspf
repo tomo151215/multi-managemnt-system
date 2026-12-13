@@ -1,7 +1,17 @@
 <%@ page pageEncoding="UTF-8" %>
 <article class="card border border-base-300 bg-base-100">
   <div class="card-body gap-4">
-    <h2 class="card-title">資格取得一覧</h2>
+    <h2 class="card-title" id="qualification-history">資格取得一覧</h2>
+    <c:if test="${staffView}">
+      <c:if test="${qualificationSaved}"><p role="status" class="alert alert-success">受験記録を保存しました。</p></c:if>
+      <c:choose>
+        <c:when test="${empty record.qualificationNames}"><p>資格名称が登録されていません。</p></c:when>
+        <c:otherwise>
+          <c:set var="creating" value="${true}" />
+          <%@ include file="qualification-form.jspf" %>
+        </c:otherwise>
+      </c:choose>
+    </c:if>
     <c:choose>
       <c:when test="${empty record.qualifications}"><p class="rounded-xl bg-base-200/60 p-5 text-sm">この年度の受験履歴はありません。</p></c:when>
       <c:otherwise><ul class="divide-y divide-base-300">
@@ -25,6 +35,10 @@
               </c:if>
               <c:if test="${not empty q.remarks}"><div class="sm:col-span-3"><dt class="text-xs text-base-content/70">備考</dt><dd class="whitespace-pre-line break-words"><c:out value="${q.remarks}" /></dd></div></c:if>
             </dl>
+            <c:if test="${staffView}">
+              <c:set var="creating" value="${false}" />
+              <%@ include file="qualification-form.jspf" %>
+            </c:if>
           </li>
         </c:forEach>
       </ul></c:otherwise>

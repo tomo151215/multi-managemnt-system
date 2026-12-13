@@ -1,0 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:forEach var="entry" items="${recordContext}">
+  <input type="hidden" name="<c:out value='${entry.key}' />" value="<c:out value='${entry.value}' />">
+</c:forEach>

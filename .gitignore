@@ -51,6 +51,8 @@ replay_pid*
 /multi-management-system/src/main/webapp/assets/css/app.css
 /multi-management-system/config/DB_Connection.properties
 /app/config/DB_Connection.properties
+/app/config/resume-photos/
+/app/config/student-photos/
 *.dbdiagram
 
 # DB_Connection.properties.exampleはGitで管理する
@@ -75,3 +77,8 @@ Thumbs.db
 ehthumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+
+# ==========================================
+# agentsのskill関連
+# ==========================================
+.agents/

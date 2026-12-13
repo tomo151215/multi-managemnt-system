@@ -1,91 +1,44 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- 検索・表示条件エリア --%>
-<div class="bg-base-200 p-5 rounded-box space-y-3">
-  <h2 class="text-lg font-bold">検索・表示条件</h2>
-
-  <form method="get" action="" class="flex flex-wrap items-end gap-4">
-    <%-- 学年ドロップダウン --%>
-    <div class="form-control">
-      <span class="label py-1">
-        <span class="label-text text-xs font-medium">学年</span>
-      </span>
-      <div class="dropdown">
-        <div tabindex="0" role="button" class="btn bg-base-100 border-base-300 font-normal justify-between min-w-36">
-          <span>[学年]</span>
-          <span aria-hidden="true">⌄</span>
-        </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-44 p-2 shadow-sm border border-base-200">
-          <li><a href="#grade-all">すべて</a></li>
-          <li><a href="#grade-1">1年</a></li>
-          <li><a href="#grade-2">2年</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <%-- 学科ドロップダウン --%>
-    <div class="form-control">
-      <span class="label py-1">
-        <span class="label-text text-xs font-medium">学科</span>
-      </span>
-      <div class="dropdown">
-        <div tabindex="0" role="button" class="btn bg-base-100 border-base-300 font-normal justify-between min-w-36">
-          <span>[学科名]</span>
-          <span aria-hidden="true">⌄</span>
-        </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-48 p-2 shadow-sm border border-base-200">
-          <li><a href="#dept-all">すべて</a></li>
-          <li><a href="#dept-it">ITビジネス科</a></li>
-          <li><a href="#dept-web">Webクリエイター科</a></li>
-          <li><a href="#dept-cg">CGデザイン科</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <%-- コースドロップダウン --%>
-    <div class="form-control">
-      <span class="label py-1">
-        <span class="label-text text-xs font-medium">コース</span>
-      </span>
-      <div class="dropdown">
-        <div tabindex="0" role="button" class="btn bg-base-100 border-base-300 font-normal justify-between min-w-36">
-          <span>[コース名]</span>
-          <span aria-hidden="true">⌄</span>
-        </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-56 p-2 shadow-sm border border-base-200">
-          <li><a href="#course-all">すべて</a></li>
-          <li><a href="#course-prog">プログラマコース</a></li>
-          <li><a href="#course-game">ゲームプログラマコース</a></li>
-          <li><a href="#course-movie">動画・グラフィックデザインコース</a></li>
-          <li><a href="#course-app">アプリエンジニアコース</a></li>
-          <li><a href="#course-3dcg">3DCG・VFXコース</a></li>
-          <li><a href="#course-anime">アニメ・イラストコース</a></li>
-        </ul>
-      </div>
-    </div>
-
-    <%-- 検索ボックス ＋ 検索ボタン --%>
-    <div class="form-control">
-      <span class="label py-1">
-        <span class="label-text text-xs font-medium">生徒名</span>
-      </span>
-      <div class="flex items-center gap-2">
-        <label class="input bg-base-100 border-base-300 flex items-center gap-2">
-          <svg class="h-[1em] opacity-50 shrink-0" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-            <g
-              stroke-linejoin="round"
-              stroke-linecap="round"
-              stroke-width="2.5"
-              fill="none"
-              stroke="currentColor"
-            >
-              <circle cx="11" cy="11" r="8"></circle>
-              <path d="m21 21-4.3-4.3"></path>
-            </g>
-          </svg>
-          <input type="search" name="keyword" placeholder="生徒名を入力" aria-label="生徒名を入力" />
-        </label>
-        <button type="submit" class="btn btn-primary">検索</button>
-      </div>
-    </div>
-  </form>
-</div>
+<form method="get" action="${directoryUrl}" aria-label="生徒の検索条件"
+      class="grid grid-cols-2 items-end gap-3 rounded-box bg-base-200 p-4 text-sm md:grid-cols-4 lg:grid-cols-6">
+  <label class="col-span-2 grid gap-1.5 font-medium">
+    学籍番号・氏名・所属
+    <input type="search" class="input w-full font-normal" name="q" maxlength="201"
+           value="<c:out value='${search.query}' />" placeholder="ふりがな・学科・コース・クラス">
+  </label>
+  <label class="grid gap-1.5 font-medium">
+    表示範囲
+    <select class="select w-full font-normal" name="scope">
+      <option value="all">全生徒</option>
+      <option value="mine" ${search.scope == 'mine' ? 'selected' : ''}>自分が担任</option>
+    </select>
+  </label>
+  <label class="grid gap-1.5 font-medium">
+    年度
+    <select class="select w-full font-normal" name="listYear">
+      <c:forEach var="y" items="${directory.years}">
+        <option value="${y}" ${directory.year == y ? 'selected' : ''}>${y}年度</option>
+      </c:forEach>
+    </select>
+  </label>
+  <label class="grid gap-1.5 font-medium">
+    学期
+    <select class="select w-full font-normal" name="listTerm">
+      <c:forEach var="t" items="${termLabels}" varStatus="idx">
+        <option value="${idx.index}" ${search.term == idx.index ? 'selected' : ''}>${t}</option>
+      </c:forEach>
+    </select>
+  </label>
+  <label class="grid gap-1.5 font-medium">
+    並び順
+    <select class="select w-full font-normal" name="sort">
+      <option value="number">学籍番号順</option>
+      <option value="kana" ${search.sort == 'kana' ? 'selected' : ''}>ふりがな順</option>
+      <option value="class" ${search.sort == 'class' ? 'selected' : ''}>学年・クラス順</option>
+    </select>
+  </label>
+  <div class="col-span-2 flex items-center gap-2 md:justify-end lg:col-span-6">
+    <button type="submit" class="btn btn-primary flex-1 md:flex-none">生徒を検索</button>
+    <a href="${directoryUrl}" class="btn btn-ghost">条件を解除</a>
+  </div>
+</form>

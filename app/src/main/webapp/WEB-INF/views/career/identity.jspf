@@ -1,0 +1,6 @@
+<%@ page pageEncoding="UTF-8" %>
+<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+<input type="hidden" name="application" value="${app.id}">
+<input type="hidden" name="version" value="${app.version}">
+<input type="hidden" name="step" value="${empty step ? 0 : step.id}">
+<input type="hidden" name="stepVersion" value="${step.version}">

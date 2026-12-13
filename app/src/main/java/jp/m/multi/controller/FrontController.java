@@ -90,6 +90,18 @@ public class FrontController extends HttpServlet {
             }
 
             // 4. データを送信するPOSTでは、必ずCSRFトークンを確認
+            if ("POST".equals(method) && request.getContentType() != null
+                    && request.getContentType().regionMatches(true,0,"multipart/form-data",0,19)) {
+                try {
+                    request.getParts();
+                } catch (IllegalStateException e) {
+                    Web.error(request, response, 413, "添付する写真は5MB以内にしてください。");
+                    return;
+                } catch (ServletException e) {
+                    Web.error(request, response, 400, "添付内容を読み取れませんでした。写真を選び直してください。");
+                    return;
+                }
+            }
             if (method.equals("POST") && !CsrfTokens.isValid(request)) {
                 Web.error(request, response, 403, "画面の有効期限が切れたか、不正な送信です。");
                 return;
@@ -98,7 +110,6 @@ public class FrontController extends HttpServlet {
             // 5. 各機能の処理を実行
             action.execute(request, response);
         } catch (ServletException e) {
-            e.printStackTrace();
             throw e;
         } catch (SQLException e) {
             Web.databaseError(request, response, e);
@@ -152,7 +163,6 @@ public class FrontController extends HttpServlet {
             Throwable error) throws ServletException, IOException {
         // 例外の詳細や資格情報は画面に表示しない
         getServletContext().log("Request failed: " + error.getClass().getName());
-        error.printStackTrace();
         if (response.isCommitted()) {
             throw new ServletException("Response already committed", error);
         }

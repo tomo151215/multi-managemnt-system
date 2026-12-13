@@ -1,0 +1,27 @@
+<%@ page pageEncoding="UTF-8" %>
+<fieldset class="grid min-w-0 grid-cols-2 gap-3 py-5 sm:grid-cols-[10rem_7rem_6rem_1fr]">
+    <input type="hidden" name="entryId" value="${empty entry ? 0 : entry.id}">
+    <input type="hidden" name="entryVersion" value="${empty entry ? 0 : entry.version}">
+    <label class="col-span-2 block text-sm font-semibold sm:col-span-1">区分
+        <select name="entryKind" class="select mt-1 w-full text-base font-normal">
+            <option value="EDUCATION" ${entry.kind == 'EDUCATION' ? 'selected' : ''}>学歴</option>
+            <option value="WORK" ${entry.kind == 'WORK' ? 'selected' : ''}>職歴</option>
+            <option value="QUALIFICATION" ${entry.kind == 'QUALIFICATION' ? 'selected' : ''}>資格</option>
+            <option value="OTHER" ${entry.kind == 'OTHER' ? 'selected' : ''}>その他</option>
+        </select>
+    </label>
+    <label class="block text-sm font-semibold">年（西暦）
+        <input type="number" name="entryYear" min="0" max="65535" class="input mt-1 w-full text-base font-normal" value="${entry.year}">
+    </label>
+    <label class="block text-sm font-semibold">月
+        <input type="number" name="entryMonth" min="1" max="12" class="input mt-1 w-full text-base font-normal" value="${entry.month}">
+    </label>
+    <c:if test="${not empty entry and entry.id > 0}">
+        <label class="col-span-2 flex items-center gap-2 self-end py-2 text-sm sm:col-span-1 sm:justify-self-end">
+            <input type="checkbox" class="checkbox checkbox-sm" name="remove" value="${entry.id}" ${entry.remove ? 'checked' : ''}>保存時に削除
+        </label>
+    </c:if>
+    <label class="col-span-full block text-sm font-semibold">内容
+        <textarea class="textarea mt-1 w-full text-base font-normal" name="entryText" rows="2"><c:out value="${entry.content}" /></textarea>
+    </label>
+</fieldset>

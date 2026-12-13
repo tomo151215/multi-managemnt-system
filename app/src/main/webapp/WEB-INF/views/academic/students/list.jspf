@@ -1,110 +1,91 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- 生徒一覧エリア --%>
-<div class="bg-base-200 p-5 rounded-box space-y-4">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-lg font-bold">生徒一覧</h2>
-
-    <%-- 並び替えドロップダウン群 --%>
-    <div class="flex flex-wrap items-center gap-2">
-      <span class="text-xs font-medium whitespace-nowrap">並び替え要素</span>
-      <div class="dropdown dropdown-end">
-        <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-40">
-          <span>並び替え要素</span>
-          <span aria-hidden="true">⌄</span>
-        </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-52 p-2 shadow-sm border border-base-200">
-          <li><a href="#sort-id">学籍番号</a></li>
-          <li><a href="#sort-name">氏名</a></li>
-          <li><a href="#sort-att">出席率</a></li>
-        </ul>
+<div class="space-y-3">
+  <header class="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 class="text-lg font-bold">${directory.year}年度　${search.scope == 'mine' ? '担任クラスの生徒' : '生徒一覧'}</h2>
+    <c:url var="outlookUrl" value="/app/academic/outlook">
+      <c:param name="year" value="${directory.year}" /><c:param name="scope" value="${search.scope}" />
+      <c:param name="q" value="${search.query}" />
+    </c:url>
+    <a class="btn btn-sm" href="<c:out value='${outlookUrl}' />">出席の年度末予測</a>
+    <p class="text-sm text-base-content/80">${termLabels[search.term]} ／ 基準日 <time>${directory.today}</time></p>
+  </header>
+  <c:choose>
+    <c:when test="${empty directory.students}">
+      <p role="status" class="rounded-box border border-base-300 p-6 text-sm">
+        該当する生徒はいません。表示範囲や年度、検索語を変更してください。
+      </p>
+    </c:when>
+    <c:otherwise>
+      <%@ include file="../contact.jspf" %>
+      <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+        <table class="table">
+          <caption class="sr-only">氏名を選択すると生徒個票が開きます。</caption>
+          <thead><tr>
+            <th scope="col" class="px-2">宛先</th>
+            <th scope="col">学籍番号・氏名</th>
+            <th scope="col" class="hidden md:table-cell">学科・コース</th>
+            <th scope="col" class="hidden md:table-cell">学期・クラス</th>
+            <th scope="col" class="hidden lg:table-cell">担任</th>
+            <th scope="col">在籍状況</th>
+          </tr></thead>
+          <tbody>
+            <c:forEach var="row" items="${directory.students}">
+              <c:url var="detailUrl" value="/app/academic/students">
+                <c:param name="student" value="${row.id}" />
+                <c:param name="year" value="${directory.year}" />
+                <c:param name="listPage" value="${search.page}" />
+                <%@ include file="search-params.jspf" %>
+              </c:url>
+              <tr class="hover:bg-base-200/60">
+                <td class="px-2">
+                  <input type="checkbox" class="checkbox" data-contact-recipient
+                         aria-label="<c:out value='${row.name}' />を宛先に追加"
+                         value="<c:out value='${row.recipient}' />">
+                </td>
+                <th scope="row" class="font-normal wrap-anywhere">
+                  <a href="<c:out value='${detailUrl}' />" class="inline-grid gap-0.5 py-1">
+                    <span class="text-xs tabular-nums text-base-content/80"><c:out value="${row.number}" /></span>
+                    <span class="link text-base font-semibold underline-offset-4"><c:out value="${row.name}" /></span>
+                    <span class="text-xs text-base-content/80"><c:out value="${row.kana}" /></span>
+                  </a>
+                  <c:if test="${row.term > 0}">
+                    <div class="mt-1 text-xs font-normal md:hidden">
+                      <c:out value="${row.department}" /> <c:out value="${row.course}" /><br>
+                      ${termLabels[row.term]} ／ ${row.grade}年 ／ <c:out value="${row.className}" />
+                    </div>
+                    <div class="mt-1 text-xs font-normal lg:hidden">担任　<c:out value="${row.teacher}" default="設定未完了" /></div>
+                  </c:if>
+                </th>
+                <td class="hidden wrap-anywhere md:table-cell"><c:out value="${row.department}" default="—" /><br><c:out value="${row.course}" /></td>
+                <td class="hidden wrap-anywhere md:table-cell">
+                  <c:choose>
+                    <c:when test="${row.term > 0}">${termLabels[row.term]} ／ ${row.grade}年<br><c:out value="${row.className}" /></c:when>
+                    <c:otherwise>—</c:otherwise>
+                  </c:choose>
+                </td>
+                <td class="hidden wrap-anywhere lg:table-cell"><c:out value="${row.teacher}" default="${row.term == 0 ? '—' : '設定未完了'}" /></td>
+                <td><span class="badge whitespace-nowrap" data-tone="${row.status == 'ENROLLED' ? 'positive' : row.status == 'LEAVE' ? 'warning' : 'muted'}">${studentStates[row.status]}</span></td>
+              </tr>
+            </c:forEach>
+          </tbody>
+        </table>
       </div>
-
-      <span class="text-xs font-medium whitespace-nowrap">並び替え順</span>
-      <div class="dropdown dropdown-end">
-        <div tabindex="0" role="button" class="btn btn-sm bg-base-100 border-base-300 font-normal justify-between min-w-36">
-          <span>並び替え順</span>
-          <span aria-hidden="true">⌄</span>
-        </div>
-        <ul tabindex="-1" class="dropdown-content menu bg-base-100 rounded-box z-10 w-44 p-2 shadow-sm border border-base-200">
-          <li><a href="#sort-asc">昇順</a></li>
-          <li><a href="#sort-desc">降順</a></li>
-        </ul>
-      </div>
-    </div>
-  </div>
-
-  <%-- 生徒一覧テーブル --%>
-  <div class="overflow-x-auto bg-base-100 rounded-box border border-base-300">
-    <table class="table">
-      <thead>
-        <tr>
-          <th>学籍番号</th>
-          <th>氏名</th>
-          <th>学科</th>
-          <th>コース</th>
-          <th>科目</th>
-          <th>出席率</th>
-          <th class="text-right">出力</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr class="hover:bg-base-300">
-          <th class="p-0">
-            <a
-              href="#student-detail-modal"
-              class="block px-4 py-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              0001
-            </a>
-          </th>
-          <td class="p-0">
-            <a
-              href="#student-detail-modal"
-              class="flex flex-col px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              <span class="text-xs opacity-70 leading-tight">まるち たろう</span>
-              <span class="font-medium leading-snug">マルチ 太郎</span>
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#student-detail-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              ITビジネス科
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#student-detail-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              プログラマコース
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#student-detail-modal"
-              class="block px-4 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              [科目名]
-            </a>
-          </td>
-          <td class="p-0">
-            <a
-              href="#student-detail-modal"
-              class="block px-4 py-3 font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-            >
-              50%
-            </a>
-          </td>
-          <td class="px-4 py-3 text-right">
-            <button type="button" popovertarget="pdf-export-modal" class="btn btn-sm bg-primary/45 hover:bg-primary/60 text-base-content border-base-content">
-              PDF
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+    </c:otherwise>
+  </c:choose>
+  <c:if test="${search.page > 1 or directory.more}">
+    <nav aria-label="生徒一覧のページ" class="flex items-center justify-end gap-3">
+      <c:forEach var="step" items="${[-1,0,1]}">
+        <c:choose>
+          <c:when test="${step == 0}"><span class="text-sm">${search.page} ページ</span></c:when>
+          <c:when test="${step < 0 and search.page > 1 or step > 0 and directory.more}">
+            <c:url var="directoryPage" value="/app/academic/students">
+              <c:param name="listPage" value="${search.page + step}" />
+              <%@ include file="search-params.jspf" %>
+            </c:url>
+            <a class="btn btn-sm btn-outline" href="<c:out value='${directoryPage}' />">${step < 0 ? '前へ' : '次へ'}</a>
+          </c:when>
+        </c:choose>
+      </c:forEach>
+    </nav>
+  </c:if>
 </div>

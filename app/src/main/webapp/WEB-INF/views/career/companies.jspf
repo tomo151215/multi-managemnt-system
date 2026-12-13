@@ -1,0 +1,48 @@
+<%@ page pageEncoding="UTF-8" %>
+<p class="mb-5 text-sm leading-6">企業・事業所の情報は全員で共有します。登録前に同じ企業がないか検索してください。</p>
+<form method="get" action="${careerUrl}" class="flex flex-wrap items-end gap-3">
+    <input type="hidden" name="tab" value="companies">
+    <label class="grid w-full gap-2 text-sm sm:w-80">企業名・ふりがな<input class="input w-full" name="q" value="<c:out value='${param.q}' />"></label>
+    <button class="btn">検索</button>
+    <a class="btn btn-ghost" href="${careerUrl}?tab=companies">新規登録</a>
+</form>
+<c:set var="company" value="${master.selected}" />
+<div class="mt-6 grid gap-8 md:grid-cols-[minmax(13rem,1fr)_2fr]">
+    <section class="min-w-0">
+        <h2 class="mb-3 text-lg font-bold">企業一覧</h2>
+        <ul class="max-h-48 divide-y divide-base-300 overflow-auto border-y border-base-300 md:max-h-[60vh]" data-no-translate>
+            <c:forEach var="co" items="${master.companies}">
+                <li><a class="block wrap-anywhere p-3 text-sm hover:bg-base-200 ${co.id==company.id?'bg-base-200 font-bold':''}"
+                    href="${careerUrl}?tab=companies&amp;company=${co.id}"><c:out value="${co.name}" /></a></li>
+            </c:forEach>
+        </ul>
+        <c:if test="${empty master.companies}"><p class="mt-3 text-sm">該当する企業はありません。</p></c:if>
+    </section>
+    <section class="min-w-0 space-y-6">
+        <h2 class="text-lg font-bold wrap-anywhere" data-no-translate><c:out value="${company.name}" default="企業の新規登録" /></h2>
+        <c:if test="${not empty company and not staffView}">
+            <form action="${saveUrl}" method="post" class="grid gap-3 rounded-field bg-base-200 p-4">
+                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+                <input type="hidden" name="token" value="${requestToken}">
+                <input type="hidden" name="company" value="${company.id}">
+                <label class="grid gap-2 text-sm">自分の応募メモ（任意）<textarea class="textarea w-full" name="memo"></textarea></label>
+                <button class="btn btn-primary justify-self-start" name="operation" value="create">検討中の案件を作成</button>
+                <p class="text-sm">実際に応募したら、案件の詳細から応募を登録してください。再応募も別の案件として残ります。</p>
+            </form>
+        </c:if>
+        <form action="${saveUrl}" method="post" class="grid gap-3 text-sm">
+            <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+            <input type="hidden" name="company" value="${empty company ? 0 : company.id}">
+            <input type="hidden" name="version" value="${company.version}">
+            <label class="grid gap-2">企業名<input class="input w-full" name="name" maxlength="180" required value="<c:out value='${company.name}' />"></label>
+            <label class="grid gap-2">ふりがな<input class="input w-full" name="kana" maxlength="180" required value="<c:out value='${company.kana}' />"></label>
+            <label class="grid gap-2">Webサイト（任意）<input class="input w-full" type="url" name="website" maxlength="500" value="<c:out value='${company.website}' />"></label>
+            <button class="btn justify-self-start" name="operation" value="company">${empty company ? '企業を登録' : '共有する企業情報を更新'}</button>
+        </form>
+        <c:if test="${not empty company}">
+            <h3 class="border-t border-base-300 pt-5 font-bold">事業所</h3>
+            <c:forEach var="o" items="${master.offices}"><%@ include file="office.jspf" %></c:forEach>
+            <%@ include file="office.jspf" %>
+        </c:if>
+    </section>
+</div>

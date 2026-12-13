@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import jp.m.multi.config.AppContext;
 import jp.m.multi.dto.auth.LoginUserDto;
+import jp.m.multi.security.SessionActivity;
 import jp.m.multi.service.auth.AuthService;
 import jp.m.multi.util.Web;
 
@@ -34,8 +35,14 @@ public class AuthenticationFilter implements Filter {
         LoginUserDto user = Web.getLoginUser(request);
         if (user != null) {
             try {
-                LoginUserDto currentUser = service.currentUser(user.getAccountId());
                 HttpSession session = request.getSession(false);
+                if (session == null) {
+                    Web.redirect(request,response,"/app/auth/login?reason=required");
+                    return;
+                }
+                boolean active = session.getAttribute(SessionActivity.KEY) instanceof SessionActivity activity
+                        && activity.accept(request.getPathInfo(), System.currentTimeMillis());
+                LoginUserDto currentUser = active ? service.currentUser(user.getAccountId()) : null;
                 if (currentUser == null
                         || currentUser.getAccountType() != user.getAccountType()
                         || currentUser.getProfileId() != user.getProfileId()) {

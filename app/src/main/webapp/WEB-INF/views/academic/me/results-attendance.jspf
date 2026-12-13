@@ -28,7 +28,8 @@
         <c:forEach var="direction" items="${[-1,0,1]}">
           <c:choose><c:when test="${direction == 0}"><span class="text-sm">${filters.page} ページ</span></c:when>
             <c:when test="${direction == -1 and filters.page > 1 or direction == 1 and a.more}">
-              <c:url var="pageUrl" value="/app/academic/me">
+              <c:url var="pageUrl" value="${recordPath}">
+                <c:forEach var="entry" items="${recordContext}"><c:param name="${entry.key}" value="${entry.value}" /></c:forEach>
                 <c:param name="year" value="${record.year}" /><c:param name="tab" value="attendance" />
                 <c:param name="term" value="${filters.term}" /><c:param name="status" value="${filters.attendance}" />
                 <c:if test="${filters.date != null}"><c:param name="date" value="${filters.date}" /></c:if>

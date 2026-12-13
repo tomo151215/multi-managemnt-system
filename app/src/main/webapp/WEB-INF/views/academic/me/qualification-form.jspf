@@ -1,0 +1,58 @@
+<%@ page pageEncoding="UTF-8" %>
+<details class="collapse collapse-arrow mt-3 border border-base-300">
+  <summary class="collapse-title text-sm font-semibold">${creating ? '受験記録を追加' : '受験結果・取得情報を更新'}</summary>
+  <div class="collapse-content">
+    <form method="post" hx-boost="false" action="<c:url value='/app/academic/qualification' />"
+          class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+      <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+      <input type="hidden" name="student" value="${staffStudentId}">
+      <c:choose>
+        <c:when test="${creating}">
+          <p class="sm:col-span-2 lg:col-span-3">再受験・更新・再取得は新しい受験回で登録してください。</p>
+          <label class="grid gap-1">資格名
+            <select name="qualification" class="select w-full" required>
+              <option value="">資格を選択</option>
+              <c:forEach var="choice" items="${record.qualificationNames}">
+                <option value="${choice.id}"><c:out value="${choice.name}" /></option>
+              </c:forEach>
+            </select>
+          </label>
+          <label class="grid gap-1">受験回<input type="number" class="input w-full" name="attempt" required min="1" max="4294967295"></label>
+        </c:when>
+        <c:otherwise>
+          <input type="hidden" name="qualification" value="${q.qualificationId}">
+          <input type="hidden" name="attempt" value="${q.attempt}">
+          <input type="hidden" name="id" value="${q.attemptId}">
+          <input type="hidden" name="version" value="${q.version}">
+        </c:otherwise>
+      </c:choose>
+      <label class="grid gap-1">受験日
+        <input name="exam" class="input w-full" type="date" max="${record.today}" required value="${creating ? '' : q.examDate}">
+      </label>
+      <label class="grid gap-1">受験結果
+        <select class="select w-full" name="result" required>
+          <option value="PENDING">結果待ち</option>
+          <option value="FAILED" ${!creating and q.result == 'FAILED' ? 'selected' : ''}>不合格</option>
+          <option value="PASSED" ${!creating and q.result == 'PASSED' ? 'selected' : ''}>合格</option>
+        </select>
+      </label>
+      <label class="grid gap-1">取得日<input name="acquired" class="input w-full" type="date" value="${creating ? '' : q.acquired}"></label>
+      <label class="flex items-center gap-2">
+        <input name="checked" value="1" class="checkbox" type="checkbox" ${!creating and q.checked ? 'checked' : ''}>合格証等の現物を確認済み
+      </label>
+      <label class="grid gap-1">期限区分
+        <select name="expiry" class="select w-full">
+          <option value="">未指定</option>
+          <option value="UNLIMITED" ${!creating and q.expiry == 'UNLIMITED' ? 'selected' : ''}>無期限</option>
+          <option value="LIMITED" ${!creating and q.expiry == 'LIMITED' ? 'selected' : ''}>有期限</option>
+        </select>
+      </label>
+      <label class="grid gap-1">有効期限日<input name="expires" class="input w-full" type="date" value="${creating ? '' : q.expires}"></label>
+      <label class="grid gap-1 sm:col-span-2 lg:col-span-3">備考
+        <textarea class="textarea w-full" rows="2" name="remarks"><c:out value="${creating ? '' : q.remarks}" /></textarea>
+      </label>
+      <p class="sm:col-span-2 lg:col-span-3">合格の確定には現物確認・取得日・期限区分が必要です。有期限なら有効期限日も入力してください。現物未確認の合格は結果待ちとして保存し、取得日は記録しません。</p>
+      <button type="submit" class="btn">受験記録を保存</button>
+    </form>
+  </div>
+</details>

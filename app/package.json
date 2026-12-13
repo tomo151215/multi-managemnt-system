@@ -18,6 +18,7 @@
     "dependencies": {
         "@fontsource-variable/space-grotesk": "5.3.1",
         "@fontsource/black-ops-one": "5.3.1",
+        "gsap": "3.15.1",
         "htmx.org": "2.0.11"
     }
 }

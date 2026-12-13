@@ -1,0 +1,66 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:url var="editorUrl" value="/app/timetable/calendar"/>
+<c:if test="${not empty calendarNotice}"><p class="alert alert-success alert-soft" role="status"><c:out value="${calendarNotice}"/></p></c:if>
+<c:if test="${not empty calendarError}"><p class="alert alert-error alert-soft" role="alert"><c:out value="${calendarError}"/></p></c:if>
+<details class="collapse collapse-arrow border border-base-300" hx-boost="false">
+  <summary class="collapse-title font-semibold">開校状態・カレンダー予定を編集</summary>
+  <div class="collapse-content space-y-5">
+    <form method="post" action="${editorUrl}" class="space-y-4">
+      <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+      <input type="hidden" name="operation" value="review">
+      <p class="text-sm leading-6">1日だけ変更するときは、終了日を空欄にしてください。期間を指定すると、期間内のすべての日に反映します。</p>
+      <div class="flex flex-wrap items-end gap-3 text-sm font-medium">
+        <label>開始日
+          <input class="input mt-1 block w-auto" name="first" type="date" min="1000-04-01" max="9999-03-31" value="${schedule.date}" required>
+        </label>
+        <label>終了日（任意）
+          <input class="input mt-1 block w-auto" name="last" type="date" min="1000-04-01" max="9999-03-31">
+        </label>
+        <label>開校状態
+          <select class="select mt-1 block w-auto" name="kind">
+            <option value="">変更しない</option>
+            <option value="OPEN">開校</option>
+            <option value="HOLIDAY">休日</option>
+            <option value="CLOSED">休校</option>
+            <option value="VACATION">長期休暇</option>
+          </select>
+        </label>
+      </div>
+      <fieldset class="space-y-3">
+        <legend class="font-semibold">カレンダー予定を追加（任意）</legend>
+        <p class="text-sm text-base-content/80">予定を追加しても、授業区分や出欠は変わりません。</p>
+        <div class="grid gap-3 text-sm font-medium sm:grid-cols-[12rem_1fr]">
+          <label class="min-w-0">予定種別
+            <input class="input mt-1 block w-full" name="itemKind" maxlength="80" placeholder="例　行事">
+          </label>
+          <label class="min-w-0">予定名
+            <input class="input mt-1 block w-full" name="name" maxlength="180">
+          </label>
+        </div>
+      </fieldset>
+      <button class="btn" type="submit">変更内容を確認</button>
+    </form>
+    <c:set var="hasItems" value="${false}"/>
+    <c:forEach var="day" items="${schedule.days}">
+      <c:forEach var="item" items="${day.items}">
+        <c:if test="${not hasItems}"><h3 class="border-t border-base-300 pt-4 font-semibold">この月の登録済み予定を修正</h3></c:if>
+        <c:set var="hasItems" value="${true}"/>
+        <form method="post" action="${editorUrl}" class="grid items-end gap-3 text-sm sm:grid-cols-[auto_10rem_1fr_auto]">
+          <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+          <input type="hidden" name="operation" value="edit">
+          <input type="hidden" name="first" value="${day.date}">
+          <input type="hidden" name="item" value="${item.id}">
+          <input type="hidden" name="version" value="${item.version}">
+          <time datetime="${day.date}" class="font-semibold sm:pb-2">${day.date}</time>
+          <label class="min-w-0">予定種別
+            <input name="itemKind" class="input mt-1 block w-full" maxlength="80" required value="<c:out value='${item.kind}'/>">
+          </label>
+          <label class="min-w-0">予定名
+            <input name="name" class="input mt-1 block w-full" maxlength="180" required value="<c:out value='${item.name}'/>">
+          </label>
+          <button class="btn" type="submit">更新</button>
+        </form>
+      </c:forEach>
+    </c:forEach>
+  </div>
+</details>

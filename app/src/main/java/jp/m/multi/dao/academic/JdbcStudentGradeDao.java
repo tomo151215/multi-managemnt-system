@@ -32,17 +32,18 @@ public final class JdbcStudentGradeDao implements StudentGradeDao {
 
     // 集団を先に計算し、最後に本人の行だけを取り出す。学科・コースは母集団を分割しない。
     // 年間は得点の2倍値で比較する。片学期履修と通年履修を順位・評価の丸め誤差なく比較できる。
-    private static final String GRADES = StudentCourseSql.FOR_COHORT + """
+    private static final String GRADES = """
             , scores AS (
                 SELECT student_id,subject_id,term_no AS period,subject_name,requirement,state,
-                       public_score * 2 AS twice_score FROM slots WHERE enrolled IS NOT NULL
+                       visible_score * 2 AS twice_score FROM slots WHERE enrolled IS NOT NULL
                 UNION ALL
                 SELECT student_id,subject_id,3,COALESCE(MAX(CASE WHEN term_no=2 AND enrolled IS NOT NULL THEN subject_name END),
                                                          MAX(CASE WHEN enrolled IS NOT NULL THEN subject_name END)),NULL,
                        CASE WHEN MIN(ready)=0 THEN 'INCOMPLETE'
-                            WHEN COUNT(public_score)<COUNT(enrolled) THEN 'UNAVAILABLE' ELSE 'PUBLIC' END,
-                       CASE WHEN MIN(ready)=1 AND COUNT(public_score)=COUNT(enrolled)
-                            THEN IF(COUNT(enrolled)=1,2*SUM(public_score),SUM(public_score)) END
+                            WHEN COUNT(visible_score)<COUNT(enrolled) THEN 'UNAVAILABLE'
+                            WHEN MAX(state='PRIVATE')=1 THEN 'PRIVATE' ELSE 'PUBLIC' END,
+                       CASE WHEN MIN(ready)=1 AND COUNT(visible_score)=COUNT(enrolled)
+                            THEN IF(COUNT(enrolled)=1,2*SUM(visible_score),SUM(visible_score)) END
                 FROM slots GROUP BY student_id,subject_id
             ), centered AS (
                 SELECT scores.*,twice_score - MIN(twice_score) OVER (PARTITION BY period,subject_id) AS delta
@@ -52,20 +53,34 @@ public final class JdbcStudentGradeDao implements StudentGradeDao {
                        COUNT(twice_score) OVER cohort AS population,AVG(twice_score) OVER cohort AS mu,
                        AVG(delta * 1e0) OVER cohort AS mean_delta,STDDEV_POP(delta) OVER cohort AS sigma
                 FROM centered WINDOW cohort AS (PARTITION BY period,subject_id)
-            )
-            SELECT period,subject_name,requirement,state,twice_score/2 AS score,
+            ), evaluated AS (
+            SELECT student_id,subject_id,period,subject_name,requirement,state,twice_score,twice_score/2 AS score,
                    CASE WHEN period=3 AND twice_score IS NOT NULL THEN
                        CASE WHEN twice_score>=160 THEN 'A' WHEN twice_score>=140 THEN 'B'
                             WHEN twice_score>=120 THEN 'C' ELSE 'D' END END AS band,
                    IF(twice_score IS NULL,NULL,standing) AS standing,population,
                    IF(twice_score IS NULL,NULL,ROUND(mu/2,2)) AS mean_score,
                    ROUND(50+10*(delta-mean_delta)/NULLIF(sigma,0),2) AS deviation
-            FROM ranked WHERE student_id=? ORDER BY period,subject_name,subject_id
+            FROM ranked
+            )
             """;
+
+    /** 教職員の一覧も、個票と同じ母集団・計算式で集計してから検索する。 */
+    public static final String STAFF_DIRECTORY = StudentCourseSql.FOR_ALL_STAFF + GRADES;
 
     @Override
     public List<GradeDto> grades(Connection c, long student, int year) throws SQLException {
-        try (PreparedStatement st = c.prepareStatement(GRADES)) {
+        return readGrades(c, student, year, StudentCourseSql.FOR_COHORT);
+    }
+
+    @Override
+    public List<GradeDto> gradesForStaff(Connection c, long student, int year) throws SQLException {
+        return readGrades(c, student, year, StudentCourseSql.FOR_STAFF_COHORT);
+    }
+
+    private List<GradeDto> readGrades(Connection c, long student, int year, String cohort) throws SQLException {
+        String sql = cohort + GRADES + "SELECT * FROM evaluated WHERE student_id=? ORDER BY period,subject_name,subject_id";
+        try (PreparedStatement st = c.prepareStatement(sql)) {
             st.setInt(1, year);
             st.setLong(2, student);
             st.setLong(3, student);
@@ -73,7 +88,7 @@ public final class JdbcStudentGradeDao implements StudentGradeDao {
                 List<GradeDto> rows = new ArrayList<>();
                 while (r.next()) {
                     BigDecimal score = r.getBigDecimal("score");
-                    rows.add(new GradeDto(r.getInt("period"), r.getString("subject_name"), r.getString("requirement"),
+                    rows.add(new GradeDto(r.getInt("period"), r.getLong("subject_id"), r.getString("subject_name"), r.getString("requirement"),
                             r.getString("state"), score, r.getString("band"), r.getObject("standing", Integer.class),
                             r.getInt("population"), r.getBigDecimal("mean_score"), r.getBigDecimal("deviation")));
                 }

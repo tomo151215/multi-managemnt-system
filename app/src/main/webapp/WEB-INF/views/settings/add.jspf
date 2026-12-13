@@ -1,0 +1,32 @@
+<%@ page pageEncoding="UTF-8" %>
+<details class="my-4">
+    <summary class="cursor-pointer py-3 font-semibold text-primary">${currentTab=='classroom'?'教室を登録':currentTab=='certificate'?'資格名を登録':'年度と前後期を登録'}</summary>
+    <form method="post" action="<c:url value='/app/settings/master' />" class="flex flex-wrap items-end gap-4 rounded-field bg-base-200 p-4 text-sm">
+        <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+        <input type="hidden" name="tab" value="${currentTab}">
+        <input type="hidden" name="token" value="${addToken}">
+        <c:choose>
+            <c:when test="${currentTab=='index'}">
+                <label class="grid gap-2">学校年度（西暦）<input class="input w-36" name="year" type="number" min="1000" max="9998" required></label>
+                <c:forEach var="dateField" items="${[['first','前期開始日'],['mid','前期終了日'],['next','後期開始日'],['last','後期終了日']]}">
+                    <label class="grid gap-2">${dateField[1]}<input type="date" class="input w-auto" name="${dateField[0]}" required></label>
+                </c:forEach>
+            </c:when>
+            <c:otherwise>
+                <label class="grid max-w-full gap-2">${currentTab=='classroom'?'教室名':'資格名'}
+                    <input class="input w-full" name="name" maxlength="${currentTab=='classroom'?120:200}" required>
+                </label>
+                <c:if test="${currentTab=='classroom'}">
+                    <label class="grid gap-2">用途
+                        <select name="use" class="select w-auto" required>
+                            <option value="">選択してください</option>
+                            <option value="CLASS">授業</option>
+                            <option value="SELECTION">選考予約</option>
+                        </select>
+                    </label>
+                </c:if>
+            </c:otherwise>
+        </c:choose>
+        <button class="btn btn-primary">登録する</button>
+    </form>
+</details>

@@ -4,6 +4,7 @@
     <h2 class="card-title">履修科目・成績</h2>
     <form method="get" action="${meUrl}" hx-get="${meUrl}" hx-target="#student-results" hx-trigger="change, submit" class="my-2 flex flex-wrap items-end gap-3">
       <input type="hidden" name="year" value="${record.year}"><input type="hidden" name="tab" value="grades">
+      <%@ include file="record-context.jspf" %>
       <label class="fieldset"><span class="fieldset-label">評価期間</span><select class="select select-sm w-auto" name="term">
         <c:forEach var="i" begin="0" end="3"><option value="${i}" ${filters.term == i ? 'selected' : ''}>${periods[i]}</option></c:forEach>
       </select></label>
@@ -13,6 +14,7 @@
       </select></label>
       <button class="btn btn-sm btn-primary">絞り込む</button>
     </form>
+    <c:if test="${staffView}"><p class="text-sm text-base-content/80">順位・科目平均・偏差値には、非公開の保存済み成績も含まれます。</p></c:if>
     <jsp:include page="results.jsp" />
   </div>
 </article>

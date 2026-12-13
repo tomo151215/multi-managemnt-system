@@ -1,456 +1,275 @@
 <%@ page pageEncoding="UTF-8" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:url var="accountList" value="/app/settings/index"><c:param name="tab" value="account" /></c:url>
+<c:url var="accountPost" value="/app/settings/account" />
+<c:if test="${not empty accountError}">
+    <p class="alert alert-error alert-soft mb-5" role="alert" tabindex="-1" autofocus><c:out value="${accountError}" /></p>
+</c:if>
+<c:if test="${not empty accountNotice}">
+    <p class="alert alert-success alert-soft mb-5" role="status"><c:out value="${accountNotice}" /></p>
+</c:if>
 
-<%-- ===================================================================== --%>
-<%-- 【5】「アカウント・人」タブ (currentTab == 'account')--%>
-<%-- ===================================================================== --%>
+<c:choose>
+    <c:when test="${not empty issuedPassword}">
+        <section class="max-w-xl space-y-5" hx-history="false">
+            <h2 class="text-xl font-bold">アカウントを発行しました</h2>
+            <p class="text-sm leading-6">初期パスワードの表示は今回限りです。紙に転記し、本人確認後に個別にお渡しください。</p>
+            <dl class="space-y-4 rounded-box bg-base-200 p-5 wrap-anywhere" translate="no" data-no-translate>
+                <div><dt class="text-sm">氏名</dt><dd class="mt-1 font-semibold"><c:out value="${issuedAccount.familyName}" /> <c:out value="${issuedAccount.givenName}" /></dd></div>
+                <div><dt class="text-sm">学校配布メールアドレス</dt><dd class="mt-1"><c:out value="${issuedAccount.email}" /></dd></div>
+                <div><dt class="text-sm">初期パスワード</dt><dd class="mt-1 font-mono text-xl tracking-wide select-all"><c:out value="${issuedPassword}" /></dd></div>
+            </dl>
+            <a class="btn btn-primary" href="${accountList}">転記を終えて一覧に戻る</a>
+        </section>
+    </c:when>
 
-<%-- 上部：学年・学科・コース 絞り込みエリア --%>
-<section class="bg-base-200 p-4 rounded-lg mb-6">
-    <table width="100%">
-        <tr>
-            <td class="text-xs font-bold pb-1 pr-2" width="20%">学年</td>
-            <td class="text-xs font-bold pb-1 pr-2" width="30%">学科</td>
-            <td class="text-xs font-bold pb-1 pr-2" width="35%">コース</td>
-            <td width="15%"></td>
-        </tr>
-        <tr>
-            <td class="pr-2">
-                <select name="filterGrade" class="select select-sm select-bordered bg-base-100 w-full">
-                    <option value="">すべての学年</option>
-                    <option value="1">1年</option>
-                    <option value="2">2年</option>
-                    <option value="3">3年</option>
-                    <option value="4">4年</option>
+    <c:when test="${not empty staffProfile or param.issue == 'STUDENT' or param.issue == 'STAFF'}">
+        <c:set var="editingStaff" value="${not empty staffProfile}" />
+        <c:set var="issueStudent" value="${not editingStaff and param.issue == 'STUDENT'}" />
+        <c:set var="basic" value="${editingStaff and not retryProfile ? staffProfile.basic : param}" />
+        <form class="max-w-xl space-y-5" action="${accountPost}" method="post" autocomplete="off">
+            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+            <input type="hidden" name="tab" value="account">
+            <c:choose>
+                <c:when test="${editingStaff}">
+                    <input type="hidden" name="operation" value="profile">
+                    <input type="hidden" name="target" value="${staffProfile.accountId}">
+                    <input type="hidden" name="revision" value="<c:out value='${staffProfile.revision}' />">
+                    <header>
+                        <h2 class="text-xl font-bold">教職員の基本情報</h2>
+                        <p class="mt-2 text-sm wrap-anywhere" translate="no"><c:out value="${staffProfile.basic.email}" /></p>
+                        <p class="mt-2 text-sm leading-6">登録済みの授業には、その時点の教員名が残ります。</p>
+                    </header>
+                </c:when>
+                <c:otherwise>
+                    <input type="hidden" name="operation" value="issue">
+                    <input type="hidden" name="issue" value="${issueStudent ? 'STUDENT' : 'STAFF'}">
+                    <header>
+                        <h2 class="text-xl font-bold">${issueStudent ? '生徒' : '教職員'}アカウントの発行</h2>
+                        <p class="mt-2 text-sm leading-6">本人情報とアカウントを同時に登録します。生成した初期パスワードは、次の画面で紙に転記してください。</p>
+                    </header>
+                    <label class="block text-sm font-semibold">学校配布メールアドレス
+                        <input type="email" name="email" required maxlength="254" autocapitalize="none" spellcheck="false"
+                               class="input mt-2 h-11 w-full text-base font-normal" value="<c:out value='${param.email}' />">
+                    </label>
+                </c:otherwise>
+            </c:choose>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <c:forEach var="item" items="${{'familyName':'姓', 'givenName':'名', 'familyKana':'姓（ふりがな）', 'givenKana':'名（ふりがな）'}}">
+                    <label class="block text-sm font-semibold">${item.value}
+                        <input class="input mt-2 h-11 w-full text-base font-normal" name="${item.key}" required maxlength="100"
+                               value="<c:out value='${basic[item.key]}' />">
+                    </label>
+                </c:forEach>
+            </div>
+            <c:choose>
+                <c:when test="${issueStudent}">
+                    <label class="block text-sm font-semibold">学籍番号
+                        <input name="studentNumber" maxlength="30" required class="input mt-2 h-11 w-full text-base font-normal"
+                               value="<c:out value='${param.studentNumber}' />">
+                    </label>
+                </c:when>
+                <c:otherwise>
+                    <c:if test="${editingStaff}">
+                        <c:set var="contact" value="${retryProfile ? param : staffProfile}" />
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <label class="text-sm font-semibold">生年月日（任意）
+                                <input type="date" name="birthDate" value="<c:out value='${contact.birthDate}' />" class="input mt-2 h-11 w-full text-base font-normal">
+                            </label>
+                            <label class="text-sm font-semibold">性別（任意）
+                                <input name="gender" maxlength="20" value="<c:out value='${contact.gender}' />" class="input mt-2 h-11 w-full text-base font-normal">
+                            </label>
+                            <label class="text-sm font-semibold">電話番号（任意）
+                                <input type="tel" name="phone" maxlength="30" value="<c:out value='${contact.phone}' />" class="input mt-2 h-11 w-full text-base font-normal">
+                            </label>
+                            <label class="text-sm font-semibold">連絡用メールアドレス（任意）
+                                <input type="email" name="contactEmail" maxlength="254" value="<c:out value='${contact.contactEmail}' />" class="input mt-2 h-11 w-full text-base font-normal">
+                            </label>
+                        </div>
+                    </c:if>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label class="block text-sm font-semibold">雇用所属区分
+                            <select name="employmentType" required class="select mt-2 h-11 w-full text-base font-normal">
+                                <option value="">選択してください</option>
+                                <option value="FULL_TIME" ${basic.employmentType == 'FULL_TIME' ? 'selected' : ''}>常勤</option>
+                                <option value="PART_TIME" ${basic.employmentType == 'PART_TIME' ? 'selected' : ''}>非常勤</option>
+                            </select>
+                        </label>
+                        <label class="block text-sm font-semibold">在籍ステータス
+                            <select name="employmentStatus" required class="select mt-2 h-11 w-full text-base font-normal">
+                                <option value="">選択してください</option>
+                                <option value="EMPLOYED" ${basic.employmentStatus == 'EMPLOYED' ? 'selected' : ''}>在職</option>
+                                <option value="ON_LEAVE" ${basic.employmentStatus == 'ON_LEAVE' ? 'selected' : ''}>休職</option>
+                            </select>
+                        </label>
+                        <label class="block text-sm font-semibold">在籍開始日
+                            <input type="date" required name="employmentStart" class="input mt-2 h-11 w-full text-base font-normal" value="<c:out value='${basic.employmentStart}' />">
+                        </label>
+                        <label class="block text-sm font-semibold">ステータス開始日
+                            <input type="date" required name="statusSince" class="input mt-2 h-11 w-full text-base font-normal" value="<c:out value='${basic.statusSince}' />">
+                        </label>
+                        <label class="block text-sm font-semibold">在籍終了日（任意）
+                            <input type="date" name="employmentEnd" class="input mt-2 h-11 w-full text-base font-normal" value="<c:out value='${basic.employmentEnd}' />">
+                        </label>
+                    </div>
+                    <p class="text-sm text-base-content/80">在籍終了日の入力だけではアカウントは停止しません。</p>
+                </c:otherwise>
+            </c:choose>
+            <div class="flex flex-col gap-2 sm:flex-row-reverse">
+                <button class="btn btn-primary min-h-11">${editingStaff ? '基本情報を保存する' : 'アカウントを発行する'}</button>
+                <c:choose>
+                    <c:when test="${editingStaff}"><a class="btn btn-ghost min-h-11" href="${accountList}&amp;target=${staffProfile.accountId}">キャンセル</a></c:when>
+                    <c:otherwise><a class="btn btn-ghost min-h-11" href="${accountList}">キャンセル</a></c:otherwise>
+                </c:choose>
+            </div>
+        </form>
+    </c:when>
+
+    <c:when test="${not empty param.target}">
+        <a class="link text-sm underline-offset-4" href="${accountList}">アカウント一覧に戻る</a>
+        <c:forEach var="entry" items="${accounts}">
+            <c:if test="${param.target.equals(entry.id.toString())}"><c:set var="targetAccount" value="${entry}" /></c:if>
+        </c:forEach>
+        <c:choose>
+            <c:when test="${empty targetAccount}">
+                <p class="mt-5" role="alert">対象者が見つかりません。一覧から再度選択してください。</p>
+            </c:when>
+            <c:otherwise>
+                <section class="mt-5 max-w-xl space-y-6">
+                    <header>
+                        <h2 class="text-xl font-bold wrap-anywhere" translate="no"><c:out value="${targetAccount.name}" /></h2>
+                        <p class="mt-1 text-sm leading-6 wrap-anywhere" translate="no">
+                            ${targetAccount.type.label} <c:out value="${targetAccount.number}" />
+                            <span class="block"><c:out value="${targetAccount.email}" /></span>
+                        </p>
+                    </header>
+                    <c:choose>
+                        <c:when test="${not targetAccount.active}">
+                            <p class="badge badge-neutral badge-soft">停止済み</p>
+                        </c:when>
+                        <c:otherwise>
+                            <c:if test="${targetAccount.type == 'STAFF'}">
+                                <a class="btn btn-outline min-h-11" href="${accountList}&amp;target=${targetAccount.id}&amp;edit=staff">教職員の基本情報を編集</a>
+                            </c:if>
+                            <form action="${accountPost}" method="post" class="space-y-4 border-t border-base-300 pt-6" autocomplete="off">
+                                <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+                                <input type="hidden" name="target" value="${targetAccount.id}">
+                                <input type="hidden" name="revision" value="<c:out value='${targetAccount.revision}' />">
+                                <input type="hidden" name="operation" value="reset">
+                                <h3 class="text-lg font-bold">パスワード再設定</h3>
+                                <label class="flex items-start gap-3 text-sm leading-6">
+                                    <input class="checkbox" type="checkbox" name="verified" value="yes" required>
+                                    表示された氏名と学校配布メールアドレスで本人確認を行いました。
+                                </label>
+                                <p class="text-sm leading-6" id="reset-rules">本人に新しいパスワードを入力してもらってください。<c:out value="${passwordRequirements}" /></p>
+                                <label class="block text-sm font-semibold">新しいパスワード
+                                    <input type="password" required name="newPassword" autocomplete="new-password" minlength="12" aria-describedby="reset-rules" class="input mt-2 h-11 w-full text-base font-normal">
+                                </label>
+                                <label class="block text-sm font-semibold">新しいパスワード（確認）
+                                    <input type="password" required name="confirmation" autocomplete="new-password" minlength="12" class="input mt-2 h-11 w-full text-base font-normal">
+                                </label>
+                                <button class="btn btn-primary min-h-11 w-full sm:w-auto">パスワードを再設定する</button>
+                            </form>
+                            <details class="group border-t border-base-300 pt-5">
+                                <summary class="cursor-pointer py-2 font-semibold">${targetAccount.type == 'STAFF' ? '退職・契約終了の確定' : '卒業・退学による停止'}</summary>
+                                <c:choose>
+                                    <c:when test="${targetAccount.type == 'STUDENT' and not targetAccount.canStopStudent()}">
+                                        <p class="mt-3 text-sm leading-6">卒業日・退学日の当日以降に教職員が手動で停止できます。
+                                            <c:if test="${not empty targetAccount.exitOn}">登録日は${targetAccount.exitOn}です。</c:if>
+                                        </p>
+                                    </c:when>
+                                    <c:otherwise>
+                                        <form action="${accountPost}" method="post" class="mt-3 space-y-4">
+                                            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+                                            <input type="hidden" name="target" value="${targetAccount.id}">
+                                            <input type="hidden" name="revision" value="<c:out value='${targetAccount.revision}' />">
+                                            <input type="hidden" name="operation" value="${targetAccount.type == 'STAFF' ? 'retire' : 'exit'}">
+                                            <c:choose>
+                                                <c:when test="${targetAccount.type == 'STAFF'}">
+                                                    <label class="block text-sm font-semibold">在籍終了日
+                                                        <input type="date" name="employmentEnd" required min="${targetAccount.employmentStart}" value="${targetAccount.employmentEnd}" class="input mt-2 h-11 w-full text-base font-normal">
+                                                    </label>
+                                                    <p class="text-sm leading-6">在籍終了日より後に担当が残っている場合は、先に<a class="link link-primary" href="${settingsUrl}?tab=curriculum">担任交代</a>や<a class="link link-primary" href="<c:url value='/app/timetable/weekly' />">週時間割</a>・<a class="link link-primary" href="<c:url value='/app/timetable/change' />">日別変更</a>の調整を済ませてください。</p>
+                                                </c:when>
+                                                <c:otherwise>
+                                                    <p>${targetAccount.exitKind == 'GRADUATED' ? '卒業日' : '退学日'}　${targetAccount.exitOn}</p>
+                                                    <p class="text-sm leading-6">卒業日・退学日の当日以降に手動で停止できます。自動停止はありません。</p>
+                                                </c:otherwise>
+                                            </c:choose>
+                                            <p class="text-sm leading-6">確定と同時に、ログイン中の端末を含めて利用できなくなります。過去の記録は保持されます。</p>
+                                            <label class="flex items-start gap-3 text-sm leading-6">
+                                                <input class="checkbox" type="checkbox" name="confirmed" value="yes" required>
+                                                <span><c:out value="${targetAccount.name}" />さんのアカウントを停止することを確認しました。</span>
+                                            </label>
+                                            <button class="btn btn-error min-h-11 w-full sm:w-auto">${targetAccount.type == 'STAFF' ? '退職・契約終了を確定して停止' : 'アカウントを停止する'}</button>
+                                        </form>
+                                    </c:otherwise>
+                                </c:choose>
+                            </details>
+                        </c:otherwise>
+                    </c:choose>
+                </section>
+            </c:otherwise>
+        </c:choose>
+    </c:when>
+
+    <c:otherwise>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl font-bold">アカウント一覧</h2>
+            <div class="flex flex-wrap gap-2">
+                <a class="btn" href="${accountList}&amp;issue=STUDENT">生徒の新規発行</a>
+                <a class="btn" href="${accountList}&amp;issue=STAFF">教職員の新規発行</a>
+            </div>
+        </div>
+        <form action="<c:url value='/app/settings/index' />" method="get" class="my-5 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="tab" value="account">
+            <label class="min-w-0 basis-full text-sm font-semibold lg:flex-1">氏名・ふりがな・学籍番号・メール
+                <input type="search" name="q" class="input mt-2 h-11 w-full text-base font-normal" value="<c:out value='${param.q}' />">
+            </label>
+            <label class="min-w-28 flex-1 text-sm font-semibold md:flex-none">利用者区分
+                <select name="type" class="select mt-2 h-11 w-full text-base font-normal">
+                    <option value="">すべて</option>
+                    <option value="STUDENT" ${param.type == 'STUDENT' ? 'selected' : ''}>生徒</option>
+                    <option value="STAFF" ${param.type == 'STAFF' ? 'selected' : ''}>教職員</option>
                 </select>
-            </td>
-            <td class="pr-2">
-                <select name="filterDept" class="select select-sm select-bordered bg-base-100 w-full">
-                    <option value="">すべての学科</option>
-                    <option value="ITビジネス科">ITビジネス科</option>
-                    <option value="Webクリエイター科">Webクリエイター科</option>
-                    <option value="CGデザイン科">CGデザイン科</option>
+            </label>
+            <label class="min-w-28 flex-1 text-sm font-semibold md:flex-none">状態
+                <select name="status" class="select mt-2 h-11 w-full text-base font-normal">
+                    <option value="">すべて</option>
+                    <option value="active" ${param.status == 'active' ? 'selected' : ''}>有効</option>
+                    <option value="stopped" ${param.status == 'stopped' ? 'selected' : ''}>停止済み</option>
                 </select>
-            </td>
-            <td class="pr-2">
-                <select name="filterCourse" class="select select-sm select-bordered bg-base-100 w-full">
-                    <option value="">すべてのコース</option>
-                    <option value="ゲームプログラマコース">ゲームプログラマコース</option>
-                    <option value="アプリクリエイターコース">アプリクリエイターコース</option>
-                    <option value="AIエンジニアコース">AIエンジニアコース</option>
+            </label>
+            <label class="min-w-36 flex-1 text-sm font-semibold md:flex-none">並べ替え
+                <select name="sort" class="select mt-2 h-11 w-full text-base font-normal">
+                    <option value="name">ふりがな順</option>
+                    <option value="number" ${param.sort == 'number' ? 'selected' : ''}>学籍番号順</option>
+                    <option value="email" ${param.sort == 'email' ? 'selected' : ''}>メール順</option>
                 </select>
-            </td>
-            <td align="right">
-                <button type="button" class="btn btn-sm btn-primary w-full">絞り込み</button>
-            </td>
-        </tr>
-    </table>
-</section>
-
-<%-- ① 教職員の登録変更 --%>
-<section class="bg-base-200 p-4 rounded-lg">
-    <table width="100%">
-        <tr>
-            <td><h2 class="font-bold">教職員の登録変更</h2></td>
-            <td align="right">
-                <label for="staff_create_modal" class="btn btn-sm btn-outline bg-base-100 cursor-pointer">
-                    ＋教職員新規登録
-                </label>
-            </td>
-        </tr>
-    </table>
-
-    <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mt-3">
-        <table class="table table-sm w-full text-center">
-            <thead>
-                <tr class="bg-base-200/60">
-                    <th>教職員番号</th>
-                    <th>氏名</th>
-                    <th>所属学科</th>
-                    <th>アカウント権限</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="font-bold">T2026001</td>
-                    <td class="font-bold">山田 太郎</td>
-                    <td>ITビジネス科</td>
-                    <td><span class="badge badge-sm badge-primary">管理者</span></td>
-                    <td>
-                        <label for="staff_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
-                        <label for="assign_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">担当割り当て</label>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="font-bold">T2026002</td>
-                    <td class="font-bold">佐藤 花子</td>
-                    <td>Webクリエイター科</td>
-                    <td><span class="badge badge-sm badge-ghost">一般教員</span></td>
-                    <td>
-                        <label for="staff_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
-                        <label for="assign_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">担当割り当て</label>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<%-- ② 生徒の登録変更 --%>
-<section class="bg-base-200 p-4 rounded-lg mt-6">
-    <table width="100%">
-        <tr>
-            <td><h2 class="font-bold">生徒の登録変更</h2></td>
-            <td align="right">
-                <label for="student_create_modal" class="btn btn-sm btn-outline bg-base-100 cursor-pointer">
-                    ＋生徒新規登録
-                </label>
-            </td>
-        </tr>
-    </table>
-
-    <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mt-3">
-        <table class="table table-sm w-full text-center">
-            <thead>
-                <tr class="bg-base-200/60">
-                    <th>学籍番号</th>
-                    <th>氏名</th>
-                    <th>所属学科・コース・学年</th>
-                    <th>担任教員</th>
-                    <th>操作</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="font-bold">26IT001</td>
-                    <td class="font-bold">鈴木 一郎</td>
-                    <td>ITビジネス科 / ゲームプログラマコース / 1年</td>
-                    <td>山田 太郎</td>
-                    <td>
-                        <label for="student_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
-                        <label for="qual_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">資格登録</label>
-                        <label for="pw_reset_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">PW再設定</label>
-                    </td>
-                </tr>
-                <tr>
-                    <td class="font-bold">26WB012</td>
-                    <td class="font-bold">高橋 美咲</td>
-                    <td>Webクリエイター科 / アプリクリエイターコース / 2年</td>
-                    <td>佐藤 花子</td>
-                    <td>
-                        <label for="student_create_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
-                        <label for="qual_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">資格登録</label>
-                        <label for="pw_reset_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer ml-1">PW再設定</label>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</section>
-
-<%-- ===================================================================== --%>
-<%-- モーダル群（daisyUI checkbox + label のみで開閉）                     --%>
-<%-- ===================================================================== --%>
-
-<%-- モーダル①：教職員の新規登録・編集 --%>
-<input type="checkbox" id="staff_create_modal" class="modal-toggle hidden" />
-<div class="modal" role="dialog">
-    <div class="modal-box max-w-lg bg-base-100">
-        <h3 class="font-bold text-base mb-3">教職員の新規登録</h3>
-        <table width="100%">
-            <tr>
-                <td width="50%" class="pb-1 text-xs font-bold">氏名 <span class="text-error">*</span></td>
-                <td width="50%" class="pb-1 text-xs font-bold">教職員番号 <span class="text-error">*</span></td>
-            </tr>
-            <tr>
-                <td class="pr-2 pb-3"><input type="text" placeholder="例：山田 太郎" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-                <td class="pb-3"><input type="text" placeholder="例：T2026003" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-            </tr>
-            <tr>
-                <td class="pb-1 text-xs font-bold">学科</td>
-                <td class="pb-1 text-xs font-bold">アカウント権限</td>
-            </tr>
-            <tr>
-                <td class="pr-2 pb-3">
-                    <select class="select select-sm select-bordered bg-base-100 w-full">
-                        <option>ITビジネス科</option>
-                        <option>Webクリエイター科</option>
-                        <option>CGデザイン科</option>
-                    </select>
-                </td>
-                <td class="pb-3">
-                    <select class="select select-sm select-bordered bg-base-100 w-full">
-                        <option>一般教員</option>
-                        <option>管理者</option>
-                    </select>
-                </td>
-            </tr>
-            <tr><td colspan="2" class="pb-1 text-xs font-bold">メールアドレス（ログインID兼用） <span class="text-error">*</span></td></tr>
-            <tr>
-                <td colspan="2" class="pb-3"><input type="email" placeholder="example@school.ac.jp" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-            </tr>
-            <tr><td colspan="2" class="pb-1 text-xs font-bold">初期PW <span class="text-error">*</span></td></tr>
-            <tr>
-                <td colspan="2" class="pb-3"><input type="password" placeholder="初期パスワードを入力" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-            </tr>
-            <tr>
-                <td colspan="2" align="right" class="pt-2">
-                    <label for="staff_create_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
-                    <label for="staff_create_modal" class="btn btn-sm btn-primary cursor-pointer">登録する</label>
-                </td>
-            </tr>
-        </table>
-    </div>
-    <label class="modal-backdrop" for="staff_create_modal">Close</label>
-</div>
-
-<%-- モーダル②：担当割り当て（教職員） --%>
-<input type="checkbox" id="assign_modal" class="modal-toggle hidden" />
-<div class="modal" role="dialog">
-    <div class="modal-box max-w-lg bg-base-100">
-        <h3 class="font-bold text-base mb-3">担当クラス・科目の登録・変更</h3>
-        <div class="bg-base-200 p-3 rounded-lg mb-3 text-xs">
-            <table width="100%">
-                <tr>
-                    <td>
-                        <div class="font-bold text-sm">山田 太郎（T2026001）</div>
-                        <div class="text-base-content/70 mt-0.5">所属：ITビジネス科</div>
-                    </td>
-                    <td align="right">
-                        <span class="badge badge-sm badge-outline bg-base-100">担任</span>
-                        <span class="badge badge-sm badge-outline bg-base-100 ml-1">教科担当</span>
-                    </td>
-                </tr>
-            </table>
-        </div>
-        <div class="text-xs font-bold mb-2">担当クラス・科目選択</div>
-        <table width="100%">
-            <tr>
-                <td width="50%" class="pr-2 pb-2">
-                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
-                        <input type="checkbox" checked class="checkbox checkbox-xs checkbox-primary" />
-                        <span>ITビジネス科 1年A組（担任）</span>
-                    </label>
-                </td>
-                <td width="50%" class="pb-2">
-                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
-                        <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
-                        <span>ITビジネス科 2年A組（担任）</span>
-                    </label>
-                </td>
-            </tr>
-            <tr>
-                <td class="pr-2 pb-2">
-                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
-                        <input type="checkbox" checked class="checkbox checkbox-xs checkbox-primary" />
-                        <span>Javaプログラミング基礎</span>
-                    </label>
-                </td>
-                <td class="pb-2">
-                    <label class="flex items-center gap-2 p-2 border border-base-content/20 rounded text-xs cursor-pointer">
-                        <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
-                        <span>データベース演習</span>
-                    </label>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="2" align="right" class="pt-3">
-                    <label for="assign_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
-                    <label for="assign_modal" class="btn btn-sm btn-primary cursor-pointer">保存する</label>
-                </td>
-            </tr>
-        </table>
-    </div>
-    <label class="modal-backdrop" for="assign_modal">Close</label>
-</div>
-
-<%-- モーダル③：生徒の登録・編集 --%>
-<input type="checkbox" id="student_create_modal" class="modal-toggle hidden" />
-<div class="modal" role="dialog">
-    <div class="modal-box max-w-xl bg-base-100">
-        <h3 class="font-bold text-base mb-3">生徒の登録・編集</h3>
-        <table width="100%">
-            <tr>
-                <td width="34%" class="pb-1 text-xs font-bold">学籍番号 <span class="text-error">*</span></td>
-                <td width="33%" class="pb-1 text-xs font-bold">氏名 <span class="text-error">*</span></td>
-                <td width="33%" class="pb-1 text-xs font-bold">ふりがな</td>
-            </tr>
-            <tr>
-                <td class="pr-2 pb-3"><input type="text" placeholder="例：26IT005" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-                <td class="pr-2 pb-3"><input type="text" placeholder="例：鈴木 一郎" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-                <td class="pb-3"><input type="text" placeholder="例：すずき いちろう" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-            </tr>
-            <tr>
-                <td class="pb-1 text-xs font-bold">生年月日</td>
-                <td class="pb-1 text-xs font-bold">学科</td>
-                <td class="pb-1 text-xs font-bold">コース</td>
-            </tr>
-            <tr>
-                <td class="pr-2 pb-3"><input type="date" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-                <td class="pr-2 pb-3">
-                    <select class="select select-sm select-bordered bg-base-100 w-full">
-                        <option>ITビジネス科</option>
-                        <option>Webクリエイター科</option>
-                        <option>CGデザイン科</option>
-                    </select>
-                </td>
-                <td class="pb-3">
-                    <select class="select select-sm select-bordered bg-base-100 w-full">
-                        <option>ゲームプログラマコース</option>
-                        <option>アプリクリエイターコース</option>
-                    </select>
-                </td>
-            </tr>
-            <tr>
-                <td colspan="2" class="pb-1 text-xs font-bold">メールアドレス（ログインID兼用） <span class="text-error">*</span></td>
-                <td class="pb-1 text-xs font-bold">学年・担任教員</td>
-            </tr>
-            <tr>
-                <td colspan="2" class="pr-2 pb-3"><input type="email" placeholder="26it005@student.ac.jp" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-                <td class="pb-3">
-                    <select class="select select-sm select-bordered bg-base-100 w-full">
-                        <option>1年 / 山田 太郎</option>
-                        <option>2年 / 佐藤 花子</option>
-                    </select>
-                </td>
-            </tr>
-            <tr><td colspan="3" class="pb-1 text-xs font-bold">初期PW <span class="text-error">*</span></td></tr>
-            <tr>
-                <td colspan="3" class="pb-3"><input type="password" placeholder="初期パスワードを入力" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-            </tr>
-            <tr>
-                <td colspan="3" align="right" class="pt-2">
-                    <label for="student_create_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
-                    <label for="student_create_modal" class="btn btn-sm btn-primary cursor-pointer">登録する</label>
-                </td>
-            </tr>
-        </table>
-    </div>
-    <label class="modal-backdrop" for="student_create_modal">Close</label>
-</div>
-
-<%-- モーダル④：資格一覧（生徒） --%>
-<input type="checkbox" id="qual_modal" class="modal-toggle hidden" />
-<div class="modal" role="dialog">
-    <div class="modal-box max-w-xl bg-base-100">
-        <table width="100%" class="mb-3">
-            <tr>
-                <td><h3 class="font-bold text-base">資格の登録・編集（鈴木 一郎）</h3></td>
-                <td align="right">
-                    <label for="qual_edit_modal" class="btn btn-xs btn-outline cursor-pointer">＋資格追加</label>
-                </td>
-            </tr>
-        </table>
-
-        <div class="bg-base-100 rounded-lg border border-base-content/15 overflow-x-auto mb-2">
-            <table class="table table-xs w-full text-center">
-                <thead>
-                    <tr class="bg-base-200/60">
-                        <th>資格名</th>
-                        <th>取得年月</th>
-                        <th>結果</th>
-                        <th>操作</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="font-bold">基本情報技術者試験</td>
-                        <td>2026年10月</td>
-                        <td><span class="badge badge-xs badge-success text-white">合格</span></td>
-                        <td>
-                            <label for="qual_edit_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
-                        </td>
-                    </tr>
-                    <tr>
-                        <td class="font-bold">ITパスポート試験</td>
-                        <td>2026年6月</td>
-                        <td><span class="badge badge-xs badge-success text-white">合格</span></td>
-                        <td>
-                            <label for="qual_edit_modal" class="btn btn-xs btn-outline bg-base-100 cursor-pointer">編集</label>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="text-right mt-4">
-            <label for="qual_modal" class="btn btn-sm btn-ghost cursor-pointer">閉じる</label>
-        </div>
-    </div>
-    <label class="modal-backdrop" for="qual_modal">Close</label>
-</div>
-
-<%-- モーダル④-2：新規資格登録・取得情報入力（追加・編集共通サブモーダル） --%>
-<input type="checkbox" id="qual_edit_modal" class="modal-toggle hidden" />
-<div class="modal" role="dialog">
-    <div class="modal-box max-w-xl bg-base-100">
-        <h3 class="font-bold text-base mb-3">新規資格登録・取得情報入力</h3>
-        <div class="bg-base-200 p-3 rounded-lg">
-            <table width="100%">
-                <tr>
-                    <td width="40%" class="pb-1 text-xs font-bold">資格名</td>
-                    <td width="30%" class="pb-1 text-xs font-bold">取得年月</td>
-                    <td width="30%" class="pb-1 text-xs font-bold">結果</td>
-                </tr>
-                <tr>
-                    <td class="pr-2">
-                        <select class="select select-sm select-bordered bg-base-100 w-full">
-                            <option>応用情報技術者試験</option>
-                            <option>基本情報技術者試験</option>
-                            <option>Javaプログラミング能力認定1級</option>
-                        </select>
-                    </td>
-                    <td class="pr-2"><input type="month" class="input input-sm input-bordered bg-base-100 w-full" /></td>
-                    <td>
-                        <select class="select select-sm select-bordered bg-base-100 w-full">
-                            <option>合格</option>
-                            <option>受験予定</option>
-                            <option>不合格</option>
-                        </select>
-                    </td>
-                </tr>
-            </table>
-        </div>
-
-        <div class="text-right mt-4">
-            <label for="qual_edit_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
-            <label for="qual_edit_modal" class="btn btn-sm btn-primary cursor-pointer">登録する</label>
-        </div>
-    </div>
-    <label class="modal-backdrop" for="qual_edit_modal">Close</label>
-</div>
-
-<%-- モーダル⑤：パスワード再設定（生徒本人確認付き） --%>
-<input type="checkbox" id="pw_reset_modal" class="modal-toggle hidden" />
-<div class="modal" role="dialog">
-    <div class="modal-box max-w-md bg-base-100">
-        <h3 class="font-bold text-base mb-2">パスワード再設定（本人確認）</h3>
-        <div class="bg-base-200 p-2.5 rounded text-xs mb-3">
-            対象生徒：<span class="font-bold">鈴木 一郎（26IT001）</span>
-        </div>
-
-        <label class="flex items-center gap-2 text-xs mb-3 cursor-pointer">
-            <input type="checkbox" class="checkbox checkbox-xs checkbox-primary" />
-            <span>本人確認（学生証提示）を実施しました</span>
-        </label>
-
-        <div class="text-right mb-1">
-            <button type="button" class="btn btn-xs btn-outline">ランダム生成</button>
-        </div>
-        <div class="text-xs font-bold mb-1">新規パスワード</div>
-        <input type="text" placeholder="新しいパスワードを入力" class="input input-sm input-bordered bg-base-100 w-full mb-3" />
-
-        <div class="text-xs text-base-content/70 space-y-1 mb-4">
-            <div>・8文字以上</div>
-            <div>・半角英字と数字を含む</div>
-            <div>・記号使用可</div>
-        </div>
-
-        <div class="text-right">
-            <label for="pw_reset_modal" class="btn btn-sm btn-ghost cursor-pointer">キャンセル</label>
-            <label for="pw_reset_modal" class="btn btn-sm btn-primary cursor-pointer">確定</label>
-        </div>
-    </div>
-    <label class="modal-backdrop" for="pw_reset_modal">Close</label>
-</div>
+            </label>
+            <button class="btn btn-primary min-h-11">検索</button>
+            <a class="btn btn-ghost min-h-11" href="${accountList}">解除</a>
+        </form>
+        <p class="mb-2 text-sm text-base-content/80" role="status"><c:out value="${accounts.size()}" />件</p>
+        <c:choose>
+            <c:when test="${empty accounts}"><p class="py-6">該当するアカウントがありません。検索条件を変更してください。</p></c:when>
+            <c:otherwise>
+                <ul class="divide-y divide-base-300 border-y border-base-300">
+                    <c:forEach var="entry" items="${accounts}">
+                        <li class="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 py-4 md:grid-cols-[minmax(8rem,1fr)_minmax(10rem,2fr)_6rem_5rem]">
+                            <div class="min-w-0 wrap-anywhere" translate="no">
+                                <p class="font-semibold"><c:out value="${entry.name}" /></p>
+                                <p class="mt-1 text-sm text-base-content/80">${entry.type.label} <c:out value="${entry.number}" /></p>
+                            </div>
+                            <p class="col-span-2 row-start-2 text-sm wrap-anywhere md:col-span-1 md:col-start-2 md:row-start-1" translate="no"><c:out value="${entry.email}" /></p>
+                            <span class="badge badge-soft ${entry.active ? 'badge-success' : 'badge-neutral'}">${entry.active ? '有効' : '停止済み'}</span>
+                            <c:if test="${entry.active}">
+                                <a href="${accountList}&amp;target=${entry.id}" class="btn min-h-10 col-span-2 md:col-span-1"
+                                   aria-label="<c:out value='${entry.name}' />のアカウント管理">管理</a>
+                            </c:if>
+                        </li>
+                    </c:forEach>
+                </ul>
+            </c:otherwise>
+        </c:choose>
+    </c:otherwise>
+</c:choose>

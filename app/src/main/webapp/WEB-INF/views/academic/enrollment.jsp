@@ -1,0 +1,125 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:set var="e" value="${enrollment}" />
+<c:set var="term" value="${e.term}" />
+<c:set var="course" value="${e.course}" />
+<c:set var="editable" value="${empty e.readOnlyReason}" />
+<c:set var="correction" value="${e.isCorrection()}" />
+<c:url var="path" value="/app/academic/enrollment" />
+<c:url var="profile" value="/app/academic/students"><c:param name="student" value="${e.student.id}" /></c:url>
+<div class="space-y-5" hx-boost="false">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h2 class="text-xl font-bold"><span class="mr-2 text-base font-normal tabular-nums"><c:out value="${e.student.number}" /></span><c:out value="${e.student.name}" /></h2>
+    <a href="<c:out value='${profile}' />" class="link underline-offset-4">生徒個票に戻る</a>
+  </div>
+  <c:if test="${enrollmentSaved}"><p class="alert alert-success" role="status">所属・履修を保存しました。</p></c:if>
+  <c:if test="${not empty term}">
+    <section class="space-y-4 border-b border-base-300 pb-6">
+      <h2 class="text-lg font-bold">${term.year}年度 ${term.number == 1 ? '前期' : '後期'} <span class="text-sm font-normal">${term.start} 〜 ${term.end}</span></h2>
+      <c:if test="${not editable}"><p class="text-sm text-base-content/75"><c:out value="${e.readOnlyReason}" /></p></c:if>
+      <c:if test="${editable and term.courseId != 0}">
+        <details class="collapse collapse-arrow border border-base-300">
+          <summary class="collapse-title font-semibold">所属・在籍区分を訂正</summary>
+          <div class="collapse-content space-y-3">
+            <p class="text-sm">学期開始前で出欠や成績の実績がない場合に訂正できます。教育課程の変更時は選択科目を選び直してください。</p>
+            <%@ include file="enrollment-course.jspf" %>
+          </div>
+        </details>
+      </c:if>
+      <c:choose>
+        <c:when test="${not empty course}">
+          <c:if test="${correction}">
+            <p class="text-sm">訂正前　<c:out value="${term.label}" />　${term.status == 'LEAVE' ? '休学' : '在籍'}</p>
+          </c:if>
+          <p class="font-semibold">${correction ? '訂正後　' : ''}<c:out value="${course.label}" />　${e.status == 'LEAVE' ? '休学' : '在籍'}</p>
+          <c:if test="${correction}">
+            <c:if test="${not empty e.previous}">
+              <p class="text-sm bg-warning/15 rounded-lg p-3">取り消す履修　
+                <c:forEach var="old" items="${e.previous}" varStatus="i">${i.first ? '' : '、'}<c:out value="${old.name}" /></c:forEach>
+              </p>
+            </c:if>
+            <a class="link text-sm underline-offset-4" href="${path}?student=${e.student.id}&amp;term=${term.id}">訂正をやめて元の所属に戻る</a>
+          </c:if>
+          <c:if test="${term.courseId == 0}">
+            <a class="link text-sm underline-offset-4" href="${path}?student=${e.student.id}&amp;term=${term.id}">所属を選び直す</a>
+          </c:if>
+          <c:if test="${not course.homeroomReady or not course.enrollmentReady or not course.timetableReady or empty e.subjects}">
+            <p class="text-sm font-semibold text-base-content bg-warning/15 rounded-lg p-3">
+              設定未完了　${course.homeroomReady ? '' : '担任　'}${course.enrollmentReady ? '' : '履修　'}${course.timetableReady ? '' : '時間割　'}${empty e.subjects ? '開講科目' : ''}
+            </p>
+          </c:if>
+          <form method="post" action="${path}" class="space-y-4">
+            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+            <input type="hidden" name="student" value="${e.student.id}">
+            <input type="hidden" name="term" value="${term.id}">
+            <input type="hidden" name="course" value="${course.id}">
+            <input type="hidden" name="status" value="${e.status}">
+            <input type="hidden" name="revision" value="${e.revision}">
+            <c:choose>
+              <c:when test="${e.status == 'LEAVE'}"><p>休学期間は所属のみを記録し、履修を登録しません。</p></c:when>
+              <c:otherwise>
+                <c:if test="${editable}"><p class="text-sm">必修は保存時に自動登録します。選択科目はチェックを外して保存すると履修を取り消します。</p></c:if>
+                <div class="overflow-x-auto" role="region" tabindex="0" aria-label="科目ごとの履修状況">
+                <table class="table">
+                  <thead><tr><th>科目名</th><th>区分</th><th>履修</th></tr></thead>
+                  <tbody>
+                    <c:forEach var="s" items="${e.subjects}">
+                      <tr>
+                        <th scope="row" class="wrap-anywhere font-medium"><c:out value="${s.name}" /></th>
+                        <td class="whitespace-nowrap">${s.id == 0 ? '未設定' : (s.requirement == 'REQUIRED' ? '必修' : '選択')}</td>
+                        <td>
+                          <c:choose>
+                            <c:when test="${s.id == 0}">開講設定未完了</c:when>
+                            <c:when test="${editable and s.requirement == 'ELECTIVE'}">
+                              <label class="inline-flex items-center gap-2 cursor-pointer py-1">
+                                <input type="checkbox" class="checkbox checkbox-primary" name="elective" value="${s.id}" ${s.enrolled ? 'checked' : ''}>
+                                <span class="sr-only"><c:out value="${s.name}" />を</span>履修する
+                              </label>
+                            </c:when>
+                            <c:when test="${s.enrolled}">登録済み</c:when>
+                            <c:when test="${s.requirement == 'REQUIRED'}">${editable ? '自動登録' : '設定未完了'}</c:when>
+                            <c:otherwise>未選択</c:otherwise>
+                          </c:choose>
+                        </td>
+                      </tr>
+                    </c:forEach>
+                  </tbody>
+                </table>
+                </div>
+              </c:otherwise>
+            </c:choose>
+            <c:if test="${editable and (correction or term.courseId == 0 or e.status == 'ENROLLED')}">
+              <p class="text-sm">未確定の授業名簿も履修に合わせて更新します。出欠や成績の実績を取り消す変更はできません。</p>
+              <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" name="confirmed" value="yes" required>学期、所属、履修内容を確認しました</label>
+              <button class="btn btn-primary">${term.courseId == 0 ? '所属を登録する' : (correction ? '所属と履修を訂正する' : '履修を保存する')}</button>
+            </c:if>
+          </form>
+        </c:when>
+        <c:when test="${not editable}"><p>所属は未登録です。</p></c:when>
+        <c:when test="${empty e.courses}"><p>設定未完了です。この学期の教育課程がありません。</p></c:when>
+        <c:otherwise>
+          <p class="text-sm">進級・留年・転科後の学年とコースを選んでください。復学する場合は「在籍」を選びます。</p>
+          <%@ include file="enrollment-course.jspf" %>
+        </c:otherwise>
+      </c:choose>
+    </section>
+  </c:if>
+  <section class="space-y-2">
+    <h2 class="text-lg font-bold">学期別の所属</h2>
+    <p class="text-sm text-base-content/75">学期を選ぶと履修内容を確認できます。所属の追加と履修の変更は学期開始前までです。</p>
+    <c:if test="${empty e.terms}"><p>設定未完了です。学期が登録されていません。</p></c:if>
+    <ul class="divide-y divide-base-300">
+      <c:forEach var="t" items="${e.terms}">
+        <li>
+          <a class="flex flex-wrap items-center gap-x-5 gap-y-1 py-3 hover:bg-base-200"
+             href="${path}?student=${e.student.id}&amp;term=${t.id}" ${term.id == t.id ? 'aria-current="page"' : ''}>
+            <span class="link font-semibold underline-offset-4">${t.year}年度 ${t.number == 1 ? '前期' : '後期'}</span>
+            <span class="text-sm tabular-nums">${t.start} 〜 ${t.end}</span>
+            <span><c:out value="${t.label}" /></span>
+            <span class="ml-auto text-sm">${empty t.status ? '未登録' : (t.status == 'LEAVE' ? '休学' : '在籍')}</span>
+          </a>
+        </li>
+      </c:forEach>
+    </ul>
+  </section>
+</div>

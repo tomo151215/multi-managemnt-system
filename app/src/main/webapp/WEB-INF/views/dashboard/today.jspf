@@ -1,0 +1,32 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<c:url var="scheduleUrl" value="/app/timetable/index" />
+<div class="space-y-6" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none"
+     hx-push-url="true" hx-sync="#dashboard-menu:replace">
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <div class="min-w-0">
+      <h1 data-page-heading tabindex="-1" class="text-2xl font-bold tracking-tight"><c:out value="${pageTitle}"/></h1>
+      <p class="mt-1 break-all text-sm text-base-content/75"><c:out value="${schedule.viewer}"/>さんの${schedule.staff ? '担当授業' : '履修授業'}</p>
+    </div>
+    <nav aria-label="時間割・年間日程" class="flex flex-wrap gap-2">
+      <a href="${scheduleUrl}?tab=week" class="btn">今週の時間割</a>
+      <a href="${scheduleUrl}?tab=month" class="btn">今月の予定</a>
+    </nav>
+  </header>
+  <%@ include file="../timetable/weekly.jspf" %>
+  <nav aria-label="業務メニュー" class="flex flex-wrap items-center gap-4 text-sm font-semibold">
+    <c:choose>
+      <c:when test="${schedule.staff}">
+        <a href="<c:url value='/app/attendance/index'/>?tab=classes" class="link underline-offset-4">出欠を入力</a>
+        <a href="${scheduleUrl}?tab=day&amp;scope=all" class="link underline-offset-4">全コースの授業</a>
+        <a href="<c:url value='/app/academic/students'/>" class="link underline-offset-4">生徒情報</a>
+      </c:when>
+      <c:otherwise>
+        <a href="<c:url value='/app/academic/me'/>?tab=attendance" class="link underline-offset-4">出欠履歴</a>
+        <a href="<c:url value='/app/academic/me'/>?tab=subjects" class="link underline-offset-4">科目別コマ数</a>
+        <a href="<c:url value='/app/academic/me'/>?tab=grades" class="link underline-offset-4">履修科目・成績</a>
+        <a href="<c:url value='/app/academic/me'/>?tab=qualifications" class="link underline-offset-4">資格取得一覧</a>
+      </c:otherwise>
+    </c:choose>
+  </nav>
+</div>

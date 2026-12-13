@@ -11,6 +11,7 @@ import jp.m.multi.dto.auth.AccountStatusDto;
 import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.security.PasswordHasher;
 import jp.m.multi.security.BcryptPasswordHasher;
+import jp.m.multi.security.PasswordPolicy;
 
 public class AuthService {
     private final DataSource dataSource;
@@ -33,7 +34,11 @@ public class AuthService {
         if (!BcryptPasswordHasher.isValidPassword(password)) {
             return null;
         }
-        String normalizedEmail = email.strip().toLowerCase(Locale.ROOT);
+        String normalizedEmail = email.strip();
+        if (normalizedEmail.chars().anyMatch(c -> c < 33 || c > 126)) {
+            return null;
+        }
+        normalizedEmail = normalizedEmail.toLowerCase(Locale.ROOT);
         AccountAuthDto account;
         try (Connection connection = dataSource.getConnection()) {
             account = dao.findBySchoolEmail(connection, normalizedEmail);
@@ -48,8 +53,16 @@ public class AuthService {
         if (!matches || account == null) {
             return null;
         }
-        return account.getStatus().toActiveUser();
-
+        // 照合中の停止・再設定を反映し、変更前のパスワードでセッションを作らない。
+        LoginUserDto user = account.getStatus().toActiveUser();
+        if (user == null) {
+            return null;
+        }
+        AccountAuthDto latest = readAccount(user);
+        if (latest == null || !hash.equals(latest.getPasswordHash())) {
+            return null;
+        }
+        return latest.getStatus().toActiveUser();
     }
 
     public LoginUserDto currentUser(long accountId) throws SQLException {
@@ -59,6 +72,42 @@ public class AuthService {
                 return null;
             }
             return status.toActiveUser();
+        }
+    }
+
+    private AccountAuthDto readAccount(LoginUserDto user) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            AccountAuthDto account = dao.findAuthById(connection, user.getAccountId());
+            LoginUserDto current = account == null ? null : account.getStatus().toActiveUser();
+            if (current == null || current.getAccountId() != user.getAccountId()
+                    || current.getAccountType() != user.getAccountType()
+                    || current.getProfileId() != user.getProfileId()
+                    || !current.getSchoolEmail().equalsIgnoreCase(user.getSchoolEmail())) {
+                return null;
+            }
+            return account;
+        }
+    }
+
+    /** 変更成功時はnull、失敗時は画面に表示する理由を返す。対象はセッションの本人のみ。 */
+    public String changePassword(LoginUserDto user, char[] current, char[] replacement, char[] confirmation)
+            throws SQLException {
+        String error = PasswordPolicy.validate(replacement, confirmation);
+        if (error != null) {
+            return error;
+        }
+        String conflict = "アカウントの状態が変わりました。画面を再読み込みしてからやり直してください。";
+        AccountAuthDto account = readAccount(user);
+        if (account == null) {
+            return conflict;
+        }
+        String expectedHash = account.getPasswordHash();
+        if (!BcryptPasswordHasher.isValidPassword(current) || !hasher.verify(current, expectedHash)) {
+            return "現在のパスワードが正しくありません。もう一度入力してください。";
+        }
+        String newHash = hasher.hash(replacement);
+        try (Connection connection = dataSource.getConnection()) {
+            return dao.updatePassword(connection, user, expectedHash, newHash) ? null : conflict;
         }
     }
 }

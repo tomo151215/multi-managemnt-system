@@ -1,0 +1,76 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
+  <table class="table table-sm">
+    <caption class="sr-only">履修者別の成績一覧</caption>
+    <thead><tr>
+      <th scope="col">生徒</th><th scope="col">期間・科目</th><th scope="col">保存状況</th>
+      <c:choose>
+        <c:when test="${editing}"><th scope="col">評価点・公開状況</th></c:when>
+        <c:otherwise>
+          <th scope="col">評価点</th><th scope="col">年間評価</th><th scope="col">科目平均</th>
+          <th scope="col">順位</th><th scope="col">偏差値</th>
+        </c:otherwise>
+      </c:choose>
+    </tr></thead>
+    <tbody>
+      <c:forEach var="row" items="${results.rows}">
+        <c:set var="g" value="${row.grade}" />
+        <c:url var="studentUrl" value="/app/academic/students">
+          <c:param name="student" value="${row.student}" /><c:param name="year" value="${filters.year}" />
+          <c:param name="tab" value="grades" />
+        </c:url>
+        <tr class="hover:bg-base-200/60">
+          <th scope="row" class="min-w-28 py-3">
+            <span class="text-xs font-normal"><c:out value="${row.number}" /></span><br>
+            <a class="link underline-offset-4" href="<c:out value='${studentUrl}' />"><c:out value="${row.name}" /></a>
+          </th>
+          <td class="min-w-32"><span class="text-xs">${periods[g.period]}</span><br><c:out value="${g.subject}" /></td>
+          <td><span class="whitespace-nowrap font-medium">${states[g.state]}</span>
+            <c:if test="${row.published != null}"><div class="text-xs">${row.published.toLocalDate()}</div></c:if>
+          </td>
+          <c:choose>
+            <c:when test="${editing}">
+              <td>
+                <form method="post" hx-boost="false" action="${gradeUrl}" class="flex min-w-56 flex-wrap items-center gap-2 py-1"
+                      aria-label="<c:out value='${row.name}' /> ${periods[g.period]} <c:out value='${g.subject}' />">
+                  <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+                  <c:forEach var="entry" items="${gradeContext}">
+                    <input type="hidden" name="${entry.key}" value="<c:out value='${entry.value}' />">
+                  </c:forEach>
+                  <input type="hidden" name="student" value="${row.student}">
+                  <input type="hidden" name="period" value="${g.period}">
+                  <input type="hidden" name="offering" value="${row.offering}">
+                  <input type="hidden" name="version" value="${row.version == null ? 'new' : row.version}">
+                  <input name="score" class="input input-sm w-24 tabular-nums" inputmode="decimal" required maxlength="34"
+                         placeholder="0〜100" aria-label="評価点" value="${g.score == null ? '' : g.score.stripTrailingZeros().toPlainString()}">
+                  <select name="visibility" aria-label="公開状況" class="select select-sm w-24">
+                    <option value="PRIVATE">非公開</option><option value="PUBLIC" ${g.state == 'PUBLIC' ? 'selected' : ''}>公開</option>
+                  </select>
+                  <button type="submit" class="btn btn-sm">保存</button>
+                </form>
+              </td>
+            </c:when>
+            <c:otherwise>
+              <td class="font-semibold tabular-nums">${g.score == null ? '—' : g.score.stripTrailingZeros().toPlainString()}</td>
+              <td><c:choose>
+                <c:when test="${row.annualBand == 'D'}"><span class="badge badge-warning whitespace-nowrap">D・要注意</span></c:when>
+                <c:otherwise><c:out value="${row.annualBand}" default="—" /></c:otherwise>
+              </c:choose></td>
+              <c:choose>
+                <c:when test="${g.score == null}"><td colspan="3">—</td></c:when>
+                <c:otherwise>
+                  <td><fmt:formatNumber value="${g.mean}" minFractionDigits="2" maxFractionDigits="2" /></td>
+                  <td class="whitespace-nowrap">${g.standing}位 ／ ${g.population}人</td>
+                  <td><c:choose>
+                    <c:when test="${g.deviation != null}"><fmt:formatNumber value="${g.deviation}" minFractionDigits="2" maxFractionDigits="2" /></c:when>
+                    <c:otherwise>算出不可</c:otherwise>
+                  </c:choose></td>
+                </c:otherwise>
+              </c:choose>
+            </c:otherwise>
+          </c:choose>
+        </tr>
+      </c:forEach>
+    </tbody>
+  </table>
+</div>

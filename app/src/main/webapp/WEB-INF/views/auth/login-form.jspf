@@ -3,7 +3,7 @@
     <div id="login-error"
          class="alert alert-error alert-soft mb-6 text-sm shadow-sm"
          role="alert"
-         aria-live="assertive">
+         tabindex="-1" autofocus>
         <svg class="h-5 w-5 shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
         </svg>
@@ -32,7 +32,7 @@
     <!-- メールアドレス入力 -->
     <div class="space-y-1">
         <label for="schoolEmail" class="mb-1.5 flex items-center justify-between text-sm font-medium">
-            <span>学校用メールアドレス</span>
+            <span>学校配布メールアドレス</span>
         </label>
         <input id="schoolEmail"
                name="schoolEmail"
@@ -46,10 +46,10 @@
                autocomplete="username"
                maxlength="254"
                required
-               placeholder="example@student.multi-m.ac.jp"
+               placeholder="name@example.ac.jp"
                aria-describedby="school-email-hint">
         <p id="school-email-hint" class="validator-hint mt-1 hidden text-xs">
-            学校用メールアドレスを正しい形式（例: example@student.multi-m.ac.jp）で入力してください。
+            学校配布メールアドレスを正しい形式で入力してください。
         </p>
     </div>
 
@@ -59,7 +59,7 @@
             <label for="password" class="text-sm font-medium">パスワード</label>
             <button type="button"
                     id="open-forgot-password-modal"
-                    class="link link-hover text-xs font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    class="link link-hover inline-flex min-h-9 items-center text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     aria-haspopup="dialog"
                     aria-controls="forgot-password-modal">
                 パスワードをお忘れですか？
@@ -70,17 +70,14 @@
             <input id="password"
                    name="password"
                    type="password"
-                   class="input validator h-12 w-full rounded-xl pr-11 transition-shadow focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                   placeholder="••••••••"
+                   class="input h-12 w-full rounded-xl pr-12"
                    autocomplete="current-password"
-                   maxlength="72"
-                   required
-                   aria-describedby="password-hint">
+                   required>
 
             <!-- パスワード表示切替トリガー（login.jsでtype="text/password"を切替） -->
             <button type="button"
                     id="toggle-password-visibility"
-                    class="btn btn-ghost btn-sm btn-circle absolute top-1/2 right-2 -translate-y-1/2 text-base-content/50 hover:text-base-content"
+                    class="btn btn-ghost btn-circle absolute top-1/2 right-1 z-10 -translate-y-1/2 text-base-content/80"
                     aria-label="パスワードを表示する"
                     aria-pressed="false"
                     data-target="password">
@@ -90,9 +87,6 @@
                 </svg>
             </button>
         </div>
-        <p id="password-hint" class="validator-hint mt-1 hidden text-xs">
-            パスワードを入力してください。
-        </p>
     </div>
 
     <!-- 送信ボタン（二重送信防止・ローディング対応） -->

@@ -1,0 +1,93 @@
+<%@ page pageEncoding="UTF-8" %>
+<nav class="flex flex-wrap items-center gap-4" aria-label="出欠入力の切替">
+  <a class="link text-sm underline-offset-4" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;scope=${f.scope}">授業一覧へ戻る</a>
+  <c:if test="${attendance.eventLessons.size() > 1 and not f.batch}">
+    <a class="btn" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;lesson=${attendance.eventLessons[0].id}&amp;scope=${f.scope}&amp;batch=1">
+      同じ行事の全時限を一括入力する
+    </a>
+  </c:if>
+</nav>
+<c:if test="${attendance.eventLessons.size() > 1}">
+  <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="行事の時限別入力・訂正">
+    <span class="font-semibold">時限別の入力・訂正</span>
+    <c:forEach var="peer" items="${attendance.eventLessons}">
+      <c:choose>
+        <c:when test="${peer.id == f.lesson and not f.batch}">
+          <span class="px-2 font-bold" aria-current="page"><c:out value="${peer.period}"/>　<c:out value="${peer.room}"/></span>
+        </c:when>
+        <c:when test="${peer.layout == 0 or peer.people == 0}">
+          <span><c:out value="${peer.period}"/>　${peer.layout == 0 ? '座席表未設定' : '対象者未登録'}</span>
+        </c:when>
+        <c:otherwise>
+          <a class="btn btn-sm min-h-10" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;lesson=${peer.id}&amp;scope=${f.scope}">
+            <c:out value="${peer.period}"/>　<c:out value="${peer.room}"/>
+          </a>
+        </c:otherwise>
+      </c:choose>
+    </c:forEach>
+  </nav>
+</c:if>
+<div class="space-y-1 text-sm leading-6 text-base-content/80">
+  <p>氏名を押すと出席、欠席、遅刻、早退、公欠の順に切り替わります。区分を直接選ぶこともできます。</p>
+  <p>開始から20分以上での参加は遅刻です。途中で退室した場合は早退を優先します。</p>
+  <c:if test="${f.batch}"><p class="font-bold">最初の時限の区分を後続の時限に反映します。後続の時限だけに参加する生徒は個別に入力してください。</p></c:if>
+</div>
+<form method="post" action="${attendanceUrl}" hx-boost="false" class="space-y-6">
+  <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+  <input type="hidden" name="operation" value="confirm">
+  <input type="hidden" name="date" value="${f.date}">
+  <input type="hidden" name="lesson" value="${f.lesson}">
+  <input type="hidden" name="batch" value="${f.batch ? 1 : 0}">
+  <c:forEach var="entry" items="${attendance.entries}">
+    <c:set var="lesson" value="${entry.lesson}"/>
+    <c:set var="initial" value="${lesson.starts == attendance.entries[0].lesson.starts}"/>
+    <input type="hidden" name="v_${lesson.id}" value="${lesson.version}">
+    <section class="space-y-3 border-t border-base-300 pt-4">
+      <h3 class="break-all text-lg font-bold">${lesson.getTermName()}　<c:out value="${lesson.period}"/>　<c:out value="${lesson.title}"/>（${lesson.people}人）</h3>
+      <p class="break-all text-sm text-base-content/80">${lesson.starts}〜${lesson.ends}　<c:out value="${lesson.course}"/>　<c:out value="${lesson.className}"/>　<c:out value="${lesson.room}"/>　<c:out value="${lesson.teacher}"/></p>
+      <div class="overflow-x-auto" role="region" aria-label="座席表" tabindex="0">
+        <table class="w-full border-separate border-spacing-1 text-sm">
+          <caption class="bg-base-200 py-2 font-bold">教卓</caption>
+          <tbody>
+            <c:forEach var="row" items="${entry.rows}">
+              <tr>
+                <c:forEach var="seat" items="${row}">
+                  <td class="min-w-32 rounded-lg p-2 text-center ${seat.position.usable ? 'bg-base-200' : ''}">
+                    <c:choose>
+                      <c:when test="${not seat.position.usable}"><span class="text-xs text-base-content/70">使用不可</span></c:when>
+                      <c:when test="${empty seat.pupil}">空席</c:when>
+                      <c:otherwise>
+                        <c:set var="pupil" value="${seat.pupil}"/>
+                        <%@ include file="pupil.jspf" %>
+                      </c:otherwise>
+                    </c:choose>
+                  </td>
+                </c:forEach>
+              </tr>
+            </c:forEach>
+          </tbody>
+        </table>
+      </div>
+      <c:if test="${not empty entry.unseated}">
+        <h4 class="font-semibold">座席未割当</h4>
+        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+          <c:forEach var="pupil" items="${entry.unseated}">
+            <li class="rounded-lg bg-base-200 p-2 text-center text-sm"><%@ include file="pupil.jspf" %></li>
+          </c:forEach>
+        </ul>
+      </c:if>
+    </section>
+  </c:forEach>
+  <c:choose>
+    <c:when test="${not attendance.entries[0].started}"><p class="alert">授業開始後に確定できます。</p></c:when>
+    <c:otherwise>
+      <c:if test="${attendance.overwrite}">
+        <label class="alert alert-warning">
+          <input type="checkbox" name="overwrite" value="1" class="checkbox" required>
+          保存済みの出欠を確認しました。${f.batch ? '行事の全時限' : 'この時限だけ'}の出欠を上書きします。
+        </label>
+      </c:if>
+      <button type="submit" class="btn btn-primary min-h-12">${f.batch ? '行事の全時限' : 'この時限'}の出欠を${attendance.overwrite and not f.batch ? '更新' : '確定'}する</button>
+    </c:otherwise>
+  </c:choose>
+</form>

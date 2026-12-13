@@ -1,0 +1,81 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="max-w-3xl">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl font-bold">${draft.id == 0 ? '履歴書を新しく作成' : '履歴書を編集'}</h2>
+        <a class="link text-sm underline-offset-4" href="<c:out value='${documentList}' />">一覧へ戻る</a>
+    </div>
+    <c:if test="${not empty resumeError}">
+        <p role="alert" class="alert alert-error alert-soft mb-5" tabindex="-1" autofocus><c:out value="${resumeError}" /></p>
+    </c:if>
+    <c:if test="${draft.id > 0}">
+        <div class="mb-6 flex flex-wrap items-center gap-3">
+            <a class="btn" target="_blank" rel="noopener noreferrer"
+               href="<c:url value='/app/documents/pdf' />?student=${documents.studentId}&amp;resume=${draft.id}">保存済みの内容をPDF出力</a>
+            <p class="text-sm text-base-content/80">氏名・写真・記載日・住所・電話番号・メールが必要です。</p>
+        </div>
+    </c:if>
+    <form method="post" action="<c:url value='/app/documents/resume' />" enctype="multipart/form-data" class="space-y-7" data-resume-form>
+        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
+        <input type="hidden" name="student" value="${documents.studentId}">
+        <input type="hidden" name="resume" value="${draft.id}">
+        <input type="hidden" name="version" value="${draft.version}">
+        <div>
+            <label class="block text-sm font-semibold">タイトル（必須）
+                <input name="title" required maxlength="180" class="input mt-2 w-full text-base font-normal"
+                       value="<c:out value='${draft.title}' />" aria-describedby="resume-hint">
+            </label>
+            <p id="resume-hint" class="mt-2 text-sm leading-6 text-base-content/80">タイトルだけでも途中保存できます。ここで編集した内容は学籍や資格の登録情報には反映されません。</p>
+        </div>
+        <section class="border-t border-base-300 pt-6">
+            <h3 class="mb-4 text-lg font-bold">基本情報</h3>
+            <div class="mb-5 flex flex-wrap items-center gap-4">
+                <c:if test="${not empty documents.photo}">
+                    <img data-resume-photo class="h-28 w-21 object-contain" alt="保存済みの履歴書写真"
+                         src="<c:url value='/app/documents/photo' />?student=${documents.studentId}&amp;resume=${draft.id}">
+                    <p hidden class="w-full text-sm text-error" role="status">保存済みの写真を読み込めません。PDFを出力するには写真を選び直して保存してください。</p>
+                </c:if>
+                <div class="min-w-0 flex-1">
+                    <label for="resume-photo" class="text-sm font-semibold">履歴書写真を${empty documents.photo ? '登録' : '差し替え'}</label>
+                    <input type="file" name="photo" accept="image/jpeg,image/png" id="resume-photo"
+                           class="file-input mt-2 block w-full" aria-describedby="resume-photo-hint">
+                    <p class="mt-1 text-sm leading-6 text-base-content/80" id="resume-photo-hint">JPEG・PNG、5MBまで。下の「履歴書を保存する」で反映します。学籍写真は変わりません。<c:if test="${not empty documents.photo}">選択しない場合は保存済みの写真を保持します。</c:if></p>
+                </div>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <c:forEach var="item" items="${[['writtenOn','記載日','date',10], ['birthDate','生年月日','date',10],
+                        ['fullName','氏名','text',201], ['nameKana','ふりがな','text',201],
+                        ['gender','性別','text',20], ['postalCode','郵便番号','text',12],
+                        ['address','住所','text',500], ['addressKana','住所ふりがな','text',500],
+                        ['phone','電話番号','tel',30], ['email','連絡先メール','text',254]]}">
+                    <label class="block min-w-0 text-sm font-semibold ${item[3] == 500 ? 'sm:col-span-2' : ''}">${item[1]}
+                        <input name="${item[0]}" type="${item[2]}" maxlength="${item[3]}"
+                               class="input mt-2 w-full text-base font-normal" value="<c:out value='${draft[item[0]]}' />">
+                    </label>
+                </c:forEach>
+            </div>
+        </section>
+        <section class="border-t border-base-300 pt-6">
+            <h3 class="text-lg font-bold">学歴・職歴・資格</h3>
+            <p class="mt-1 text-sm leading-6 text-base-content/80">年・月・内容は未入力でも保存できます。すべて空欄の追加行は保存しません。</p>
+            <div id="resume-entries" class="divide-y divide-base-300">
+                <c:forEach var="entry" items="${draft.entries}">
+                    <%@ include file="entry.jspf" %>
+                </c:forEach>
+                <%@ include file="entry.jspf" %>
+            </div>
+            <button type="button" class="btn" data-add-entry>経歴を1行追加</button>
+        </section>
+        <section class="space-y-4 border-t border-base-300 pt-6">
+            <h3 class="text-lg font-bold">志望動機・自己PR・本人希望</h3>
+            <c:forEach var="item" items="${[['motivation','志望動機'],['selfPr','自己PR'],['preferences','本人希望']]}" >
+                <label class="block text-sm font-semibold">${item[1]}
+                    <textarea name="${item[0]}" rows="4" class="textarea mt-2 w-full text-base font-normal leading-6"><c:out value="${draft[item[0]]}" /></textarea>
+                </label>
+            </c:forEach>
+        </section>
+        <div class="flex flex-col gap-2 sm:flex-row-reverse">
+            <button class="btn btn-primary min-h-11">履歴書を保存する</button>
+            <a class="btn btn-ghost min-h-11" href="<c:out value='${documentList}' />">キャンセル</a>
+        </div>
+    </form>
+</div>

@@ -38,6 +38,11 @@
     <servlet-name>front</servlet-name>
     <servlet-class>jp.m.multi.controller.FrontController</servlet-class>
     <load-on-startup>1</load-on-startup>
+    <multipart-config>
+      <max-file-size>5242880</max-file-size>
+      <max-request-size>8388608</max-request-size>
+      <file-size-threshold>0</file-size-threshold>
+    </multipart-config>
   </servlet>
   <servlet-mapping>
     <servlet-name>front</servlet-name>

@@ -1,0 +1,27 @@
+<%@ page pageEncoding="UTF-8" %>
+<div data-attendance-pupil class="space-y-1 break-all">
+  <p class="text-xs text-base-content/75"><c:out value="${pupil.student.number}"/></p>
+  <c:choose>
+    <c:when test="${not initial and not empty initialPeople[pupil.student.id]}">
+      <p class="font-bold"><c:out value="${pupil.student.name}"/></p>
+      <p>初回から　<span data-inherits="${pupil.student.id}"><c:out value="${labels[initialPeople[pupil.student.id].getCode()]}" default="未登録"/></span></p>
+      <c:if test="${not empty pupil.saved}"><p class="text-xs">保存済み　${labels[pupil.saved]}</p></c:if>
+      <c:if test="${not empty pupil.notice}"><p class="text-xs">事前連絡　${labels[pupil.notice]}</p></c:if>
+    </c:when>
+    <c:otherwise>
+      <c:if test="${not initial}"><p class="text-xs font-semibold">追加入力</p></c:if>
+      <button type="button" class="btn btn-ghost h-auto min-h-10 w-full px-1" data-cycle-attendance>
+        <c:out value="${pupil.student.name}"/><span class="sr-only">の出欠を切り替える</span>
+      </button>
+      <select name="m_${lesson.id}_${pupil.student.id}" class="select select-sm h-10 w-full" required
+              data-origin="${f.batch and initial ? pupil.student.id : ''}"
+              aria-label="<c:out value='${pupil.student.name}'/>の出欠">
+        <option value="">未登録</option>
+        <c:forEach var="code" items="${['PRESENT','ABSENT','LATE','EARLY','EXCUSED']}">
+          <option value="${code}" ${pupil.getCode() == code ? 'selected' : ''}>${labels[code]}</option>
+        </c:forEach>
+      </select>
+      <p class="text-xs text-base-content/80" data-attendance-source aria-live="polite">${pupil.getSource()}</p>
+    </c:otherwise>
+  </c:choose>
+</div>

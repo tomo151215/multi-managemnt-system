@@ -1,233 +1,161 @@
 <%@ page pageEncoding="UTF-8" %>
-<%--
-    【実装場所：就職活動】
-    校内会場予約画面
---%>
-
-<div class="mt-4">
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-
-        <%-- 左カラム：教室予約の登録 --%>
-        <div class="lg:col-span-5 career-reservation-form-panel bg-base-200 p-4 rounded-lg">
-
-            <h2 class="font-bold mb-4">教室予約の登録</h2>
-
-            <div class="flex flex-col gap-4">
-
-                <%-- 選考種別名 --%>
-                <div class="flex flex-col gap-2">
-                    <label for="selection-type" class="font-semibold text-sm">
-                        選考種別名
-                    </label>
-                    <select id="selection-type" class="select select-bordered bg-base-100 w-full">
-                        <option value="" selected>選考種別を選択</option>
-                        <option value="interview">面接練習</option>
-                        <option value="exam">筆記・適性検査</option>
-                        <option value="online-interview">オンライン面接</option>
-                    </select>
+<c:url var="bookingUrl" value="/app/career/booking"/>
+<section class="mt-5 space-y-5" aria-labelledby="rooms-heading">
+  <h2 id="rooms-heading" class="text-xl font-bold">${staffView ? '校内会場の代理予約' : '校内会場予約'}</h2>
+  <form class="flex flex-wrap items-end gap-3" action="<c:out value='${careerUrl}'/>" method="get">
+    <input type="hidden" name="tab" value="<c:out value='${careerTab}'/>">
+    <c:if test="${bookingSelection > 0}"><input type="hidden" name="selection" value="${bookingSelection}"></c:if>
+    <label class="text-sm font-semibold">利用日
+      <input class="input mt-1 block w-auto" type="date" name="date" value="${rooms.day}" min="1000-04-01" max="9999-03-31" required>
+    </label>
+    <label class="min-w-0 text-sm font-semibold">${staffView ? '学籍番号・氏名・企業名' : '企業名'}
+      <input class="input mt-1 block w-full" type="search" name="q" value="<c:out value='${param.q}'/>">
+    </label>
+    <button type="submit" class="btn">空き状況・選考を検索</button>
+  </form>
+  <div class="grid gap-6 border-t border-base-300 pt-5 lg:grid-cols-2">
+    <section class="min-w-0 space-y-4" aria-labelledby="availability-heading">
+      <h3 id="availability-heading" class="text-lg font-bold tabular-nums"><time datetime="${rooms.day}">${rooms.day}</time> の空き状況</h3>
+      <c:choose>
+        <c:when test="${empty rooms.hours}">
+          <p class="text-sm leading-6">この日は新規予約できません。開校時間の設定がある平日の開校日を選んでください。</p>
+        </c:when>
+        <c:otherwise>
+          <p class="text-sm leading-6">開校時間　<c:out value="${rooms.hours}"/><br>空き枠は前後の予約と5分以上の間隔を空けています。現在時刻より後に始まる時間帯を選んでください。</p>
+        </c:otherwise>
+      </c:choose>
+      <c:if test="${empty rooms.slots}"><p class="text-sm">選考用の会場が登録されていません。</p></c:if>
+      <div class="divide-y divide-base-300 tabular-nums">
+        <c:set var="previousRoom" value="${0}"/>
+        <c:forEach var="room" items="${rooms.slots}">
+          <c:if test="${room.room != previousRoom}">
+            <c:set var="previousRoom" value="${room.room}"/>
+            <section class="space-y-2 py-4">
+              <h4 class="break-all font-bold"><c:out value="${room.roomName}"/></h4>
+              <c:if test="${not empty rooms.hours}">
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                  <span class="font-semibold">空き</span>
+                  <c:set var="hasFree" value="${false}"/>
+                  <c:forEach var="free" items="${rooms.availability}">
+                    <c:if test="${free.room == room.room}">
+                      <c:set var="hasFree" value="${true}"/>
+                      <span>${free.start} 〜 ${free.end}</span>
+                    </c:if>
+                  </c:forEach>
+                  <c:if test="${not hasFree}">なし</c:if>
                 </div>
-
-                <%-- 代理予約対象生徒 --%>
-                <div class="flex flex-col gap-2">
-                    <label for="proxy-student" class="font-semibold text-sm">
-                        代理予約対象生徒
-                    </label>
-                    <select id="proxy-student" class="select select-bordered bg-base-100 w-full">
-                        <option value="" selected>対象生徒を選択</option>
-                        <option value="S2026001">S2026001 山田 太郎</option>
-                        <option value="S2026002">S2026002 佐藤 花子</option>
-                        <option value="S2026003">S2026003 鈴木 一郎</option>
-                    </select>
-                </div>
-
-                <%-- 教室用途・選考用部屋 --%>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                    <div class="flex flex-col gap-2">
-                        <label for="room-purpose" class="font-semibold text-sm">
-                            教室用途
-                        </label>
-                        <select id="room-purpose" class="select select-bordered bg-base-100 w-full">
-                            <option value="" selected>用途を選択</option>
-                            <option value="interview">面接室</option>
-                            <option value="study">自習・対策室</option>
-                            <option value="web">オンライン会場</option>
-                        </select>
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                        <label for="selection-room" class="font-semibold text-sm">
-                            選考用部屋
-                        </label>
-                        <select id="selection-room" class="select select-bordered bg-base-100 w-full">
-                            <option value="" selected>部屋を選択</option>
-                            <option value="room-101">101号室</option>
-                            <option value="room-202">202号室</option>
-                            <option value="room-305">305号室</option>
-                        </select>
-                    </div>
-
-                </div>
-
-                <%-- 利用日 --%>
-                <div class="flex flex-col gap-2">
-                    <label for="reservation-date" class="font-semibold text-sm">
-                        利用日
-                    </label>
-                    <input id="reservation-date"
-                           name="reservationDate"
-                           type="date"
-                           class="input input-bordered bg-base-100 w-full" />
-                </div>
-
-                <%-- 開始時刻・終了時刻 --%>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                    <div class="flex flex-col gap-2">
-                        <label for="start-time" class="font-semibold text-sm">
-                            開始時刻
-                        </label>
-                        <input id="start-time"
-                               name="startTime"
-                               type="time"
-                               class="input input-bordered bg-base-100 w-full" />
-                    </div>
-
-                    <div class="flex flex-col gap-2">
-                        <label for="end-time" class="font-semibold text-sm">
-                            終了時刻
-                        </label>
-                        <input id="end-time"
-                               name="endTime"
-                               type="time"
-                               class="input input-bordered bg-base-100 w-full" />
-                    </div>
-
-                </div>
-
-                <%-- 登録ボタン --%>
-                <div class="pt-2">
-                    <button type="button" class="btn btn-primary w-full">
-                        校内会場を予約する
-                    </button>
-                </div>
-
-            </div>
+              </c:if>
+              <c:forEach var="slot" items="${rooms.slots}">
+                <c:if test="${slot.room == room.room and not empty slot.start}">
+                  <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-base-content/80">
+                    <span>${not staffView and not empty slot.owner ? '自分の予約' : '使用中'}</span>
+                    <span>${slot.start} 〜 ${slot.end}</span>
+                    <c:if test="${staffView}">
+                      <span class="break-all">利用者　<c:out value="${slot.owner}"/></span>
+                      <span class="break-all">予約者　<c:out value="${slot.operator}"/></span>
+                    </c:if>
+                  </div>
+                </c:if>
+              </c:forEach>
+            </section>
+          </c:if>
+        </c:forEach>
+      </div>
+    </section>
+    <section class="min-w-0 space-y-4" aria-labelledby="booking-heading">
+      <h3 id="booking-heading" class="text-lg font-bold">予約する選考</h3>
+      <c:choose>
+        <c:when test="${empty rooms.choices}">
+          <p class="text-sm leading-6">検索条件に合う選考予定・予約がありません。${staffView ? '学籍番号や企業名を確認してください。' : '応募・選考の予定を確認してください。'}</p>
+        </c:when>
+        <c:otherwise>
+          <form method="get" action="<c:out value='${careerUrl}'/>" class="space-y-2">
+            <input type="hidden" name="tab" value="<c:out value='${careerTab}'/>">
+            <input type="hidden" name="date" value="${rooms.day}">
+            <input type="hidden" name="q" value="<c:out value='${param.q}'/>">
+            <label for="booking-selection" class="text-sm font-semibold">${staffView ? '生徒・企業・選考' : '企業・選考'}</label>
+            <select name="selection" id="booking-selection" class="select w-full" required>
+              <option value="">選考を選択してください</option>
+              <c:forEach var="choice" items="${rooms.choices}">
+                <c:if test="${bookingSelection == choice.selection}"><c:set var="selectedBooking" value="${choice}"/></c:if>
+                <option value="${choice.selection}" ${bookingSelection == choice.selection ? 'selected' : ''}>
+                  <c:if test="${not empty choice.date}">予約済　${choice.date}　</c:if>
+                  <c:if test="${staffView}"><c:out value="${choice.student}"/>　</c:if>
+                  <c:out value="${choice.company}"/>　<c:out value="${choice.kind == 'OTHER' ? choice.other : kinds[choice.kind]}"/>
+                  <c:out value="${choice.start}" default="日程未定"/>　選考番号 ${choice.selection}
+                </option>
+              </c:forEach>
+            </select>
+            <button type="submit" class="btn">選考と現在の予約を確認</button>
+          </form>
+        </c:otherwise>
+      </c:choose>
+      <c:if test="${not empty selectedBooking}">
+        <div class="space-y-2 break-all border-t border-base-300 pt-4">
+          <p class="font-semibold"><c:out value="${selectedBooking.student}"/>　<c:out value="${selectedBooking.company}"/></p>
+          <p><c:out value="${selectedBooking.kind == 'OTHER' ? selectedBooking.other : kinds[selectedBooking.kind]}"/></p>
+          <c:if test="${not empty selectedBooking.date}">
+            <p class="text-sm">現在の予約　<c:out value="${selectedBooking.roomName}"/>　${selectedBooking.date}　${selectedBooking.bookedStart} 〜 ${selectedBooking.bookedEnd}</p>
+          </c:if>
         </div>
-
-        <%-- 右カラム：使用状況 & 予約の確認・取り消し --%>
-        <div class="lg:col-span-7 flex flex-col gap-5">
-
-            <%-- 選考用部屋 使用状況 --%>
-            <div class="career-room-status-panel bg-base-200 p-4 rounded-lg">
-
-                <div class="flex flex-wrap justify-between items-center gap-3 mb-3">
-                    <h2 class="font-bold">選考用部屋 使用状況</h2>
-
-                    <div class="flex items-center gap-2">
-                        <label for="status-target-date" class="text-sm font-semibold whitespace-nowrap">
-                            利用日
-                        </label>
-                        <input id="status-target-date"
-                               name="statusDate"
-                               type="date"
-                               class="input input-bordered input-sm bg-base-100 w-44" />
-                    </div>
-                </div>
-
-                <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>教室名</th>
-                                <th>利用時間帯</th>
-                                <th>現在の状況</th>
-                                <th>空き状況</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="font-semibold">[教室名]</td>
-                                <td>[開始日時][終了日時]</td>
-                                <td>使用中</td>
-                                <td>
-                                    <span class="badge badge-success badge-sm whitespace-nowrap">
-                                        [開始日時][終了日時] 空き
-                                    </span>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="font-semibold">[教室名]</td>
-                                <td>[開始日時][終了日時]</td>
-                                <td>使用中</td>
-                                <td>
-                                    <span class="badge badge-success badge-sm whitespace-nowrap">
-                                        [開始日時][終了日時] 空き
-                                    </span>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
+        <c:if test="${not selectedBooking.ended and not empty rooms.hours and not empty rooms.slots}">
+          <form method="post" action="${bookingUrl}" hx-boost="false" class="space-y-4">
+            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+            <input type="hidden" name="operation" value="book">
+            <input type="hidden" name="selection" value="${selectedBooking.selection}">
+            <input type="hidden" name="version" value="${selectedBooking.version}">
+            <input type="hidden" name="day" value="${rooms.day}">
+            <label class="block text-sm font-semibold">${rooms.day} の利用会場
+              <select class="select mt-1 block w-full" name="room" required>
+                <option value="">会場を選択してください</option>
+                <c:set var="lastRoom" value="${0}"/>
+                <c:forEach var="room" items="${rooms.slots}">
+                  <c:if test="${room.room != lastRoom}">
+                    <option value="${room.room}"><c:out value="${room.roomName}"/></option>
+                    <c:set var="lastRoom" value="${room.room}"/>
+                  </c:if>
+                </c:forEach>
+              </select>
+            </label>
+            <div class="grid grid-cols-2 gap-3">
+              <label class="min-w-0 text-sm font-semibold">予約開始
+                <input class="input mt-1 block w-full" type="time" name="start" step="60" required>
+              </label>
+              <label class="min-w-0 text-sm font-semibold">予約終了
+                <input class="input mt-1 block w-full" type="time" name="end" step="60" required>
+              </label>
             </div>
-
-            <%-- 教室予約の確認・取り消し --%>
-            <div class="career-reservation-manage-panel bg-base-200 p-4 rounded-lg">
-
-                <h2 class="font-bold mb-3">教室予約の確認・取り消し</h2>
-
-                <div class="overflow-x-auto rounded-box border border-base-content/5 bg-base-100">
-                    <table class="table">
-                        <thead>
-                            <tr>
-                                <th>教室・用途・対象選考</th>
-                                <th>利用日時</th>
-                                <th class="text-right">操作</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>
-                                    <div class="font-semibold">[教室名]（[教室用途]）</div>
-                                    <div class="text-xs text-base-content/60">対象選考：[選考種別名]</div>
-                                </td>
-                                <td>[開始日時][終了日時]</td>
-                                <td class="text-right">
-                                    <button type="button" class="btn btn-error btn-sm whitespace-nowrap">
-                                        予約取り消し・再予約
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr>
-                                <td>
-                                    <div class="font-semibold">[教室名]（[教室用途]）</div>
-                                    <div class="text-xs text-base-content/60">対象選考：[選考種別名]</div>
-                                </td>
-                                <td>[開始日時][終了日時]</td>
-                                <td class="text-right">
-                                    <button type="button" class="btn btn-error btn-sm whitespace-nowrap">
-                                        予約取り消し・再予約
-                                    </button>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <%-- ページング --%>
-                <div class="flex justify-center mt-4">
-                    <div class="join">
-                        <button type="button" class="join-item btn btn-sm" aria-label="前のページ">«</button>
-                        <button type="button" class="join-item btn btn-sm btn-active" aria-current="page">１</button>
-                        <button type="button" class="join-item btn btn-sm" aria-label="次のページ">»</button>
-                    </div>
-                </div>
-
+            <p class="text-sm leading-6">選考の開始から終了までを予約時間に含めてください。日時が未定の部分には予約時刻を反映します。</p>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+              <label class="min-w-0 text-sm font-semibold">選考開始
+                <input class="input mt-1 block w-full" type="datetime-local" name="from" step="any" value="${selectedBooking.start}" ${not empty selectedBooking.start ? 'required' : ''}>
+              </label>
+              <label class="min-w-0 text-sm font-semibold">選考終了
+                <input class="input mt-1 block w-full" type="datetime-local" name="until" step="any" value="${selectedBooking.end}" ${not empty selectedBooking.end ? 'required' : ''}>
+              </label>
             </div>
-
-        </div>
-
-    </div>
-</div>
+            <label class="flex items-start gap-2 text-sm leading-6">
+              <input type="checkbox" class="checkbox" name="confirm" value="1" required>
+              選考日時を確認し、会場を学校に設定します。${not empty selectedBooking.date ? '現在の予約を新しい内容に変更します。' : ''}
+            </label>
+            <button class="btn btn-primary" type="submit">${staffView ? '代理で' : ''}${empty selectedBooking.date ? '予約する' : '予約を変更する'}</button>
+          </form>
+        </c:if>
+        <c:if test="${not empty selectedBooking.date}">
+          <form method="post" action="${bookingUrl}" hx-boost="false" class="space-y-3 border-t border-base-300 pt-4">
+            <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+            <input type="hidden" name="operation" value="cancel">
+            <input type="hidden" name="selection" value="${selectedBooking.selection}">
+            <input type="hidden" name="version" value="${selectedBooking.version}">
+            <input type="hidden" name="day" value="${rooms.day}">
+            <label class="flex items-start gap-2 text-sm leading-6">
+              <input type="checkbox" class="checkbox" name="confirm" value="1" required>
+              ${selectedBooking.date} の会場予約を取り消します。選考予定は残ります。
+            </label>
+            <button type="submit" class="btn btn-outline btn-error">現在の予約を取り消す</button>
+          </form>
+        </c:if>
+      </c:if>
+    </section>
+  </div>
+</section>

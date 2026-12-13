@@ -1,0 +1,41 @@
+<%@ page pageEncoding="UTF-8" %>
+<form action="${gradeUrl}" method="get" aria-label="成績の検索条件"
+      class="grid grid-cols-2 items-end gap-3 rounded-box bg-base-200 p-4 text-sm md:grid-cols-4 xl:grid-cols-6">
+  <input type="hidden" name="tab" value="${filters.tab}">
+  <label class="grid gap-1">年度<select class="select w-full" name="year">
+    <c:forEach var="y" items="${results.years}"><option value="${y}" ${filters.year == y ? 'selected' : ''}>${y}年度</option></c:forEach>
+  </select></label>
+  <label class="grid gap-1">評価期間<select class="select w-full" name="term">
+    <c:forEach var="i" begin="0" end="${editing ? 2 : 3}"><option value="${i}" ${filters.term == i ? 'selected' : ''}>${periods[i]}</option></c:forEach>
+  </select></label>
+  <label class="col-span-2 grid gap-1">生徒名・ふりがな・学籍番号
+    <input type="search" class="input w-full" name="q" maxlength="201" value="<c:out value='${filters.student}' />">
+  </label>
+  <label class="grid gap-1">科目名<input type="search" class="input w-full" name="subject" maxlength="150" value="<c:out value='${filters.subject}' />"></label>
+  <label class="grid gap-1">週時間割の担当<select class="select w-full" name="scope">
+    <option value="all">全科目</option><option value="mine" ${filters.scope == 'mine' ? 'selected' : ''}>担当科目</option>
+  </select></label>
+  <label class="grid gap-1">点数の下限<input class="input w-full" name="min" inputmode="decimal" maxlength="34" value="${filters.min == null ? '' : filters.min.toPlainString()}"></label>
+  <label class="grid gap-1">点数の上限<input class="input w-full" name="max" inputmode="decimal" maxlength="34" value="${filters.max == null ? '' : filters.max.toPlainString()}"></label>
+  <label class="grid gap-1">公開・入力状況<select class="select w-full" name="state">
+    <option value="all">すべて</option>
+    <c:forEach var="key" items="${['PUBLIC','PRIVATE','MISSING','INCOMPLETE','UNAVAILABLE']}">
+      <c:if test="${!editing or (key != 'INCOMPLETE' and key != 'UNAVAILABLE')}">
+        <option value="${key}" ${filters.state == key ? 'selected' : ''}>${states[key]}</option>
+      </c:if>
+    </c:forEach>
+  </select></label>
+  <label class="grid gap-1">年間評価<select class="select w-full" name="band">
+    <option value="all">すべて</option>
+    <c:forEach var="band" items="${['A','B','C','D']}"><option value="${band}" ${filters.band == band ? 'selected' : ''}>${band}</option></c:forEach>
+  </select></label>
+  <label class="grid gap-1">並び順<select class="select w-full" name="sort">
+    <c:forEach var="key" items="${['number','kana','term','subject','high','low','band']}">
+      <option value="${key}" ${filters.sort == key ? 'selected' : ''}>${sorts[key]}</option>
+    </c:forEach>
+  </select></label>
+  <div class="flex flex-wrap gap-1">
+    <button type="submit" class="btn btn-primary">検索</button>
+    <a href="${gradeUrl}?tab=${filters.tab}" class="btn btn-ghost">解除</a>
+  </div>
+</form>

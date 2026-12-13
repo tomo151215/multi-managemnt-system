@@ -1,0 +1,21 @@
+<%@ page pageEncoding="UTF-8" %>
+<form method="get" action="${path}" class="flex flex-wrap items-end gap-3">
+  <input type="hidden" name="student" value="${e.student.id}">
+  <input type="hidden" name="term" value="${term.id}">
+  <label class="grid min-w-0 gap-1 text-sm font-semibold">教育課程・クラス
+    <select class="select w-full" name="course" required>
+      <option value="">所属を選択</option>
+      <c:forEach var="item" items="${e.courses}">
+        <option value="${item.id}" ${item.id == course.id ? 'selected' : ''}><c:out value="${item.label}" /></option>
+      </c:forEach>
+    </select>
+  </label>
+  <label class="grid gap-1 text-sm font-semibold">在籍区分
+    <select class="select" name="status" required>
+      <option value="">区分を選択</option>
+      <option value="ENROLLED" ${e.status == 'ENROLLED' ? 'selected' : ''}>在籍</option>
+      <option value="LEAVE" ${e.status == 'LEAVE' ? 'selected' : ''}>休学</option>
+    </select>
+  </label>
+  <button class="btn btn-primary">${term.courseId == 0 ? '登録内容' : '訂正内容'}を確認する</button>
+</form>

@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import jp.m.multi.dto.auth.AccountAuthDto;
 import jp.m.multi.dto.auth.AccountStatusDto;
+import jp.m.multi.dto.auth.LoginUserDto;
 
 public class JdbcAccountDao implements AccountDao {
     private static final String COLUMNS =
@@ -14,29 +15,38 @@ public class JdbcAccountDao implements AccountDao {
             + "CASE a.account_type WHEN 'STUDENT' THEN s.student_id "
             + "WHEN 'STAFF' THEN t.staff_id END AS profile_id, "
             + "CASE a.account_type WHEN 'STUDENT' THEN s.is_active "
-            + "WHEN 'STAFF' THEN t.is_active END AS profile_active, "
+            + "WHEN 'STAFF' THEN (t.is_active = 1 AND t.employment_status <> 'RETIRED') END AS profile_active, "
             + "CASE a.account_type WHEN 'STUDENT' THEN CONCAT(s.family_name, ' ', s.given_name) "
             + "WHEN 'STAFF' THEN CONCAT(t.family_name, ' ', t.given_name) END AS display_name ";
-    private static final String FROM =
-            "FROM account a "
+    private static final String ACCOUNT =
+            "account a "
             + "JOIN profile_image p ON p.profile_image_id = a.profile_image_id "
-            + "LEFT JOIN student s ON s.account_id = a.account_id AND a.account_type = 'STUDENT' "
-            + "LEFT JOIN staff t ON t.account_id = a.account_id AND a.account_type = 'STAFF' ";
+            + "LEFT JOIN student s ON s.account_id = a.account_id AND s.account_type = a.account_type "
+            + "LEFT JOIN staff t ON t.account_id = a.account_id AND t.account_type = a.account_type ";
+    private static final String FROM = "FROM " + ACCOUNT;
 
     @Override
     public AccountAuthDto findBySchoolEmail(Connection connection, String email) throws SQLException {
         String sql = "SELECT a.password_hash, " + COLUMNS + FROM + "WHERE a.school_email = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, email);
-            try (ResultSet result = statement.executeQuery()) {
-                if (result.next()) {
-                    AccountStatusDto status = map(result);
-                    String hash = result.getString("password_hash");
-                    return new AccountAuthDto(status, hash);
-                }
-            }
+            return readAuth(statement);
         }
-        return null;
+    }
+
+    @Override
+    public AccountAuthDto findAuthById(Connection connection, long accountId) throws SQLException {
+        String sql = "SELECT a.password_hash, " + COLUMNS + FROM + "WHERE a.account_id = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, accountId);
+            return readAuth(statement);
+        }
+    }
+
+    private AccountAuthDto readAuth(PreparedStatement statement) throws SQLException {
+        try (ResultSet result = statement.executeQuery()) {
+            return result.next() ? new AccountAuthDto(map(result), result.getString("password_hash")) : null;
+        }
     }
 
     @Override
@@ -51,6 +61,25 @@ public class JdbcAccountDao implements AccountDao {
             }
         }
         return null;
+    }
+
+    @Override
+    public boolean updatePassword(Connection connection, LoginUserDto user, String expectedHash, String newHash)
+            throws SQLException {
+        // account に row_version はない。照合済みのハッシュと本人の有効状態を更新と同時に検査する。
+        String sql = "UPDATE " + ACCOUNT + "SET a.password_hash = ? "
+                + "WHERE a.account_id = ? AND a.account_type = ? AND a.is_active = 1 AND a.password_hash = ? "
+                + "AND ((s.student_id = ? AND s.is_active = 1) "
+                + "OR (t.staff_id = ? AND t.is_active = 1 AND t.employment_status <> 'RETIRED'))";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, newHash);
+            statement.setLong(2, user.getAccountId());
+            statement.setString(3, user.getAccountType().name());
+            statement.setString(4, expectedHash);
+            statement.setLong(5, user.getProfileId());
+            statement.setLong(6, user.getProfileId());
+            return statement.executeUpdate() == 1;
+        }
     }
 
     private AccountStatusDto map(ResultSet result) throws SQLException {

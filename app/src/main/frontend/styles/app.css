@@ -25,6 +25,32 @@
     }
 }
 
+.dashboard-shell .tab:not(.tab-active) {
+    color: color-mix(in srgb, var(--color-base-content) 80%, transparent);
+}
+
+.dashboard-shell input[type="date"].w-auto {
+    min-inline-size: 10.5rem;
+}
+
+.dashboard-shell .select.w-auto {
+    padding-inline-end: 2.25rem;
+}
+
+.dashboard-shell [type="datetime-local"] {
+    min-inline-size: min(100%, 16rem);
+}
+
+:is(.dashboard-shell, .login-page) :is(input, textarea)::placeholder {
+    color: color-mix(in srgb, var(--color-base-content) 68%, transparent);
+}
+
+@media (max-width: 767px) {
+    :is(.dashboard-shell, .login-page) :is(input:not([type="checkbox"],[type="radio"]), select, textarea) {
+        font-size: 1rem;
+    }
+}
+
 @font-face {
     font-family: "Space Grotesk";
     font-display: swap;

@@ -75,3 +75,76 @@ Set-Location ..
 4. [ログイン画面](http://localhost:8080/multi-management-system/app/auth/login) を開き、ログインと画面切替を確認します。404 の場合はデプロイ先とコンテキストパス、接続エラーの場合は設定ファイルの絶対パスと MySQL の起動状態を確認します。
 
 旧フォルダに `target`、`node_modules`、接続設定などの管理外ファイルが残ることがあります。動作確認後、未移行の作業がないことを確認してから不要な生成物と設定の複製を整理してください。
+
+## 5. push / pull 後に反映される設定と、各PCで必要な設定
+
+`git push` して別のPCで `git pull` すると、Gitで管理されているファイルの変更だけが反映されます。今回の移行では、ソースコード、`pom.xml`、`package.json`、ロックファイル、ドキュメント、不要な `.gitkeep` の削除などは反映されます。
+
+一方、次の設定は現在Gitで共有していないため、`pull` だけでは反映されません。
+
+| 対象 | push / pullで反映 | 別PCで必要な対応 |
+| --- | --- | --- |
+| `app/config/DB_Connection.properties` | 反映されない（接続情報・パスワードを含むため） | 各PCで作成し、接続先・ユーザー名・パスワードを設定する |
+| `app/config/DB_Connection.properties.example` | 反映される | これをコピーして実際の設定ファイルを作成する |
+| VS CodeのServersに登録したTomcat | 反映されない | Tomcat、VM引数、デプロイ先を各PCで設定する |
+| `-Dapp.local.config` の絶対パス | 反映されない | 各PCの `app/config/DB_Connection.properties` を指定する |
+| `app/target`、`node_modules` | 反映されない（生成物） | pull後にビルド・依存関係のインストールを実行する |
+
+現在のPCでアプリを起動できるのは、そのPCに接続設定ファイルとVS Code/Tomcatの登録がすでに存在するためです。この状態はリポジトリには保存されないので、別PCへ自動的には移りません。また、`pull` はGit管理外の古いフォルダやVS Codeの既存サーバー登録を自動削除・更新しません。
+
+### 別PCで新しくcloneする場合
+
+リポジトリ直下で次を実行し、作成した設定ファイルを各PCの接続先・ユーザー名・パスワードに合わせて編集します。
+
+```powershell
+git clone <リポジトリURL>
+Set-Location .\multi-management-system
+git switch main
+git pull --ff-only origin main
+Copy-Item .\app\config\DB_Connection.properties.example .\app\config\DB_Connection.properties
+```
+
+次にビルドします。
+
+```powershell
+Set-Location app
+npm.cmd ci
+npm.cmd run build
+mvn.cmd clean verify
+Set-Location ..
+```
+
+VS CodeのTomcatでは、手順4のとおりに設定します。VM引数は各PCの絶対パスを指定します。
+
+```text
+-Dapp.local.config=C:/Users/<ユーザー名>/Git/multi-management-system/app/config/DB_Connection.properties
+```
+
+Add Deploymentでは `app/target/multi-management-system` を選び、コンテキストパスを `/multi-management-system` にします。アクセス先は次のままです。
+
+```text
+http://localhost:8080/multi-management-system/app/auth/login
+```
+
+### すでにclone済みの別PCでpullする場合
+
+```powershell
+git switch main
+git pull --ff-only origin main
+Test-Path .\app\pom.xml
+Test-Path .\app\config\DB_Connection.properties
+```
+
+最後の結果が `False` の場合だけ、テンプレートをコピーして接続情報を設定します。既存の `DB_Connection.properties` は `pull` で上書きされません。
+
+```powershell
+Copy-Item .\app\config\DB_Connection.properties.example .\app\config\DB_Connection.properties
+```
+
+設定後、`app` で `npm.cmd ci`、`npm.cmd run build`、`mvn.cmd clean verify` を実行し、VS CodeのTomcatで次を再確認します。
+
+1. `-Dapp.local.config` が `app/config/DB_Connection.properties` を指していること。
+2. Add Deploymentのデプロイ元が `app/target/multi-management-system` であること。
+3. コンテキストパスが `/multi-management-system` であること。
+
+この3点は各PCのVS Code/Tomcatの状態なので、リポジトリの変更をpullしただけでは更新されません。共有するのは秘密情報を含まないテンプレート、ビルド手順、移行手順までとし、パスワード、PC固有の絶対パス、Tomcatのインストール先はGitへコミットしないでください。

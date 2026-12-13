@@ -3,6 +3,7 @@
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <div id="student-year" class="space-y-5">
+<c:if test="${staffView}"><%@ include file="reports.jspf" %></c:if>
 <article class="card border border-base-300 bg-base-100">
   <div class="card-body gap-4">
     <div class="flex items-center justify-between gap-3"><h2 class="card-title">${record.year}年度の所属</h2>
