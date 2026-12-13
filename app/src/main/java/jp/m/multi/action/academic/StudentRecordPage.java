@@ -38,6 +38,10 @@ final class StudentRecordPage {
         return id;
     }
 
+    static boolean includeActivity(HttpServletRequest request) {
+        return !PageView.isPartialRequest(request) || !"student-results".equals(request.getHeader("HX-Target"));
+    }
+
     static void render(HttpServletRequest request, HttpServletResponse response, String title)
             throws ServletException, IOException {
         response.setHeader("Cache-Control", "private, no-store");
@@ -51,6 +55,23 @@ final class StudentRecordPage {
             return;
         }
         request.setAttribute("customPageHeading", true);
-        PageView.render(request, response, title, "academic", "academic/me");
+        String tab = ((StudentInfoFilter) request.getAttribute("filters")).tab();
+        boolean staff = request.getAttribute("staffStudentId") != null;
+        String menu = switch (tab) {
+            case "grades", "qualifications" -> tab;
+            case "profile" -> "home";
+            default -> "attendance";
+        };
+        boolean fullRecord = staff && !Boolean.TRUE.equals(request.getAttribute("focusedRecord"));
+        if (!fullRecord) {
+            title = switch (menu) {
+                case "grades" -> "履修・成績情報";
+                case "qualifications" -> "資格情報";
+                case "home" -> "プロフィール";
+                default -> "出欠情報";
+            };
+        }
+        request.setAttribute("activeTab", staff && !fullRecord ? menu : tab);
+        PageView.render(request, response, title, fullRecord ? "academic" : menu, "academic/me");
     }
 }

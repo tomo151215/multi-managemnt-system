@@ -3,7 +3,8 @@
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <div id="student-year" class="space-y-5">
-<c:if test="${staffView}"><%@ include file="reports.jspf" %></c:if>
+<c:if test="${fullRecord}"><%@ include file="reports.jspf" %></c:if>
+<c:if test="${fullRecord or filters.tab=='profile'}">
 <article class="card border border-base-300 bg-base-100">
   <div class="card-body gap-4">
     <div class="flex items-center justify-between gap-3"><h2 class="card-title">${record.year}年度の所属</h2>
@@ -45,8 +46,9 @@
     </c:if>
   </div>
 </article>
+</c:if>
 
-<div class="stats stats-horizontal w-full border border-base-300 bg-base-100 shadow-sm">
+<c:if test="${fullRecord}"><div class="study-totals">
   <div class="stat">
     <div class="stat-title">認定出席ペース</div>
     <div class="stat-value" data-tone="${a.total == 0 ? 'muted' : 3 * a.credited >= 2 * a.total ? 'positive' : 'negative'}"><c:choose><c:when test="${a.total > 0}"><fmt:formatNumber value="${a.getPace()}" maxFractionDigits="2" /><span class="text-lg">%</span></c:when><c:otherwise><span class="text-xl">実績なし</span></c:otherwise></c:choose></div>
@@ -64,5 +66,9 @@
   </div>
 </div>
 
-<jsp:include page="tabs.jsp" />
+</c:if>
+<c:choose>
+  <c:when test="${filters.tab=='profile'}"><input type="hidden" name="tab" value="profile" form="student-year-form"></c:when>
+  <c:otherwise><jsp:include page="tabs.jsp" /></c:otherwise>
+</c:choose>
 </div>

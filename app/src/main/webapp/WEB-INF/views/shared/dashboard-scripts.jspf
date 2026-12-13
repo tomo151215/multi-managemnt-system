@@ -7,6 +7,8 @@
 <script type="module" src="<c:url value='/assets/js/academic/contact.js' />"></script>
 <script src="<c:url value='/assets/js/attendance/entry.js' />" defer></script>
 <script src="<c:url value='/assets/js/documents/forms.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/workspace.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/charts.js' />" defer data-chart-src="<c:url value='/assets/vendor/chart.umd.min.js'/>"></script>
 <script src="<c:url value='/assets/js/dashboard/navigation.js' />" defer></script>
 <script src="<c:url value='/assets/js/i18n/translations.js' />" defer></script>
 <script src="<c:url value='/assets/js/i18n/i18n.js' />" defer></script>

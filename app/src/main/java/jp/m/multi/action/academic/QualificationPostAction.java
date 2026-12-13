@@ -19,7 +19,7 @@ import jp.m.multi.util.Web;
 public final class QualificationPostAction extends Action {
     static final String NOTICE = "savedQualification";
     private static final Set<String> FIELDS = Set.of("csrfToken", "student", "qualification", "attempt", "id",
-            "version", "exam", "result", "checked", "acquired", "expiry", "expires", "remarks");
+            "section", "version", "exam", "result", "checked", "acquired", "expiry", "expires", "remarks");
 
     @Override
     public AccessLevel getAccessLevel() { return AccessLevel.STAFF_ONLY; }
@@ -30,6 +30,10 @@ public final class QualificationPostAction extends Action {
         try {
             if (!FIELDS.containsAll(request.getParameterMap().keySet())) {
                 throw new IllegalArgumentException("受験記録の入力欄を確認してください。");
+            }
+            String section = value(request, "section", "");
+            if (!section.isEmpty() && !"qualifications".equals(section)) {
+                throw new IllegalArgumentException("一覧の種類を確認してください。");
             }
             String id = value(request, "id", null);
             String version = value(request, "version", null);
@@ -47,7 +51,8 @@ public final class QualificationPostAction extends Action {
             service.saveQualification(Web.getLoginUser(request), edit);
             request.getSession().setAttribute(NOTICE, edit.student());
             Web.redirect(request, response, "/app/academic/students?student=" + edit.student()
-                    + "&year=" + edit.exam().minusMonths(3).getYear() + "&tab=qualifications#qualification-history");
+                    + "&year=" + edit.exam().minusMonths(3).getYear() + "&tab=qualifications"
+                    + (section.isEmpty() ? "" : "&section=qualifications") + "#qualification-history");
         } catch (NumberFormatException | DateTimeParseException e) {
             Web.error(request, response, 400, "受験回・日付の指定を確認してください。");
         } catch (IllegalArgumentException e) {

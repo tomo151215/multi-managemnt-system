@@ -9,6 +9,9 @@ public record StudentInfoDto(Profile profile, List<Integer> years, int year, Loc
         AttendanceDto attendance, GradeDto.Summary gradeSummary, List<GradeDto> grades,
         List<Qualification> qualifications, long passes, List<QualificationName> qualificationNames, Editor editor) {
 
+    public record Dashboard(StudentInfoDto record, CareerDigest career) { }
+    public record CareerDigest(int applications, Long application, String company, String starts) { }
+
     public record Editor(long accountId, boolean active, long version, String family, String given,
             String familyKana, String givenKana, Long exitVersion) { }
 

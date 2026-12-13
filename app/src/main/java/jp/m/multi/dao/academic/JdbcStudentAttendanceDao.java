@@ -87,6 +87,16 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
     }
 
     @Override
+    public List<Lesson> activity(Connection c, long student, int year, LocalDate today) throws SQLException {
+        // 履歴のページ・絞り込みとは独立した年度の実績。確定前の入力値は表示しない。
+        return Jdbc.query(c, """
+                SELECT l.day_date,l.period_name,l.subject_name,l.event_name,l.lesson_kind,a.attendance_code
+                """ + LESSONS.formatted("?") + " AND l.day_date<=? ORDER BY l.day_date,l.starts_at,l.lesson_id",
+                r -> new Lesson(r.getObject(1, LocalDate.class), r.getString(2), r.getString(3), r.getString(4),
+                        r.getString(5), r.getString(6), null), student, year, today);
+    }
+
+    @Override
     public List<Lesson> history(Connection c, long student, int year, LocalDate today, StudentInfoFilter filter)
             throws SQLException {
         String sql = """

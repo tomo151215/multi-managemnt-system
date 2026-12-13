@@ -4,7 +4,7 @@
 <html lang="ja" data-theme="light">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
         <title>
             <c:out value="${pageTitle}" default="生徒情報管理システム" />

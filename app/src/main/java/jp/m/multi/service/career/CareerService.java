@@ -34,7 +34,7 @@ public final class CareerService {
             throw new IllegalArgumentException("選考種別と会場を選んでください。");
         Jdbc.transaction(source,c -> {
             if (master) edits.master(c,form,operation);
-            else edits.student(c,owner,form,operation);
+            else edits.student(c,owner,actor.getAccountId(),form,operation);
         });
     }
 
@@ -49,6 +49,9 @@ public final class CareerService {
             throw new IllegalArgumentException("表示条件を確認してください。");
         if (owner!=0 && filter.student()!=0) throw new SecurityException();
         try (var c = source.getConnection()) {
+            if (filter.application()!=0) {
+                return new Overview(List.of(),dao.detail(c,owner,filter.application()),List.of(),null,java.util.Map.of());
+            }
             var all = dao.cohort(c);
             long target = owner==0 ? filter.student() : owner;
             var stats = statistics(all,target,filter.cohort());
@@ -57,8 +60,9 @@ public final class CareerService {
                 case "applications" -> Comparator.comparingInt(Counts::applications);
                 default -> Comparator.comparing(Counts::student);
             }).toList() : List.<Counts>of();
-            return new Overview(dao.applications(c,target,filter),filter.application()==0 ? null :
-                    dao.detail(c,owner,filter.application()),students,stats);
+            var apps=dao.applications(c,target,filter);
+            return new Overview(apps,null,
+                    students,stats,dao.stages(c,apps));
         }
     }
 

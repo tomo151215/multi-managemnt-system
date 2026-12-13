@@ -43,17 +43,22 @@ public final class CareerEditDao {
         }
     }
 
-    public void student(Connection c,long owner,CareerForm f,String operation) throws SQLException {
+    public void student(Connection c,long owner,long actor,CareerForm f,String operation) throws SQLException {
         if (!query(c,"""
                 SELECT 1 FROM student_membership m JOIN school_term t USING(term_id)
                 WHERE m.student_id=? AND m.status_code='LEAVE' AND CURRENT_DATE BETWEEN t.starts_on AND t.ends_on FOR SHARE
                 """,r -> true,owner).isEmpty())
             throw new IllegalArgumentException("休学中は新しい就職活動を記録できません。");
         if (operation.equals("create")) {
+            long company=f.number("company");
+            if(company==0) {
+                master(c,f,"company");
+                company=query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)).getFirst();
+            }
             update(c,"""
                     INSERT INTO job_application(student_id,company_id,request_token,opened_on,memo)
                     VALUES (?,?,UUID_TO_BIN(?),CURRENT_DATE,?)
-                    """,owner,f.number("company"),UUID.fromString(f.value("token","")).toString(),f.text("memo",65535,false));
+                    """,owner,company,UUID.fromString(f.value("token","")).toString(),f.text("memo",65535,false));
             return;
         }
         long app = f.number("application");
@@ -79,7 +84,7 @@ public final class CareerEditDao {
                 progress(c,app,history.size()+1,state,null);
             }
             case "step" -> {
-                step(c,app,f);
+                step(c,app,actor,f);
                 if (current.equals("APPLIED")) progress(c,app,history.size()+1,"SELECTING",null);
             }
             case "remove" -> changed(update(c,"""
@@ -92,8 +97,10 @@ public final class CareerEditDao {
                 String question=f.text("question",65535,true);
                 String answer=f.text("answer",65535,false);
                 if (f.number("qa")==0) {
+                    int order = query(c,"SELECT COALESCE(MAX(sort_no),0)+1 FROM selection_qa WHERE selection_id=?",
+                            r->r.getInt(1),step).getFirst();
                     update(c,"INSERT INTO selection_qa(selection_id,sort_no,question_text,answer_text) VALUES(?,?,?,?)",
-                            step,f.order(),question,answer);
+                            step,order,question,answer);
                 } else {
                     changed(update(c,"""
                             UPDATE selection_qa SET sort_no=?,question_text=?,answer_text=?,row_version=row_version+1
@@ -128,7 +135,7 @@ public final class CareerEditDao {
                 """,id,seq,code,step);
     }
 
-    private void step(Connection c,long app,CareerForm f) throws SQLException {
+    private void step(Connection c,long app,long actor,CareerForm f) throws SQLException {
         long step = f.number("step");
         String kind=f.value("kind","");
         String venue=f.value("venue","");
@@ -139,17 +146,68 @@ public final class CareerEditDao {
         String other=kind.equals("OTHER") ? f.text("other",150,true) : null;
         String note=f.text("note",255,false);
         String place=f.text("location",255,false);
+        boolean booking="yes".equals(f.value("reserve",""));
+        if(booking && (!"SCHOOL".equals(venue) || start==null || end==null ||
+                !start.toLocalDate().equals(end.toLocalDate()) || start.getDayOfWeek().getValue()>5 ||
+                start.getSecond()!=0 || end.getSecond()!=0 || start.getNano()!=0 || end.getNano()!=0))
+            throw new IllegalArgumentException("会場を学校にして、同じ平日の開始・終了日時を1分単位で指定してください。");
+        // 新しい選考の位置は登録済みの選考IDで指定し、同一案件のロック下で決める。
+        String after=f.value("after","");
+        int order=after.isEmpty() ? f.order() : insertionOrder(c,app,step,Long.parseLong(after));
         if (step==0) {
             update(c,"""
                     INSERT INTO selection_step(application_id,sort_no,selection_kind,other_name,starts_at,ends_at,schedule_note,
                         state_code,result_code,venue_code,venue_detail) VALUES(?,?,?,?,?,?,?,'PLANNED','UNKNOWN',?,?)
-                    """,app,f.order(),kind,other,start,end,note,venue,place);
+                    """,app,order,kind,other,start,end,note,venue,place);
         } else {
             changed(update(c,"""
                     UPDATE selection_step SET sort_no=?,selection_kind=?,other_name=?,starts_at=?,ends_at=?,
                             schedule_note=?,venue_code=?,venue_detail=?,row_version=row_version+1
                     WHERE selection_id=? AND application_id=? AND row_version=? AND state_code='PLANNED'
-                    """,f.order(),kind,other,start,end,note,venue,place,step,app,f.number("stepVersion")));
+                    """,order,kind,other,start,end,note,venue,place,step,app,f.number("stepVersion")));
+            if(booking && !query(c,"SELECT 1 FROM school_booking WHERE selection_id=? FOR UPDATE",
+                    r->true,step).isEmpty()) throw new IllegalArgumentException("予約済みの選考は会場予約から変更してください。");
         }
+        // 既存予約の差替え手続きは独自にCOMMITするため、初回予約だけを同一取引で作成する。
+        if(booking) {
+            if(step==0) step=query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)).getFirst();
+            changed(update(c,"""
+                    INSERT INTO school_booking(selection_id,room_id,day_date,starts_at,ends_at,booked_by)
+                    VALUES(?,?,?,?,?,?)
+                    """,step,f.number("room"),start.toLocalDate(),start.toLocalTime(),end.toLocalTime(),actor));
+        }
+    }
+
+    static int insertionOrder(Connection c,long app,long step,long after) throws SQLException {
+        record Position(long id,long order) {}
+        var rows=query(c,"SELECT selection_id,sort_no FROM selection_step WHERE application_id=? ORDER BY sort_no FOR UPDATE",
+                r->new Position(r.getLong(1),r.getLong(2)),app);
+        var ids=rows.stream().map(Position::id).filter(id->id!=step).toList();
+        int position=after==0?0:ids.indexOf(after)+1;
+        if(after!=0 && position==0) throw new IllegalArgumentException("挿入位置を選び直してください。");
+        if(step!=0 && rows.stream().noneMatch(p->p.id()==step)) throw new SecurityException();
+        // 既存番号は INT UNSIGNED で飛び番も許される。元と変更後の両方で未使用の番号だけを一時利用する。
+        var used=rows.stream().map(Position::order).collect(java.util.stream.Collectors.toSet());
+        long temporary=rows.size()+2L;
+        var changedRows=new java.util.LinkedHashMap<Long,Integer>();
+        int index=0;
+        for(var row:rows) {
+            int order;
+            if(row.id()==step) order=position+1;
+            else {
+                order=index<position ? index+1 : index+2;
+                index++;
+            }
+            if(order==row.order()) continue;
+            while(used.contains(temporary)) temporary++;
+            update(c,"UPDATE selection_step SET sort_no=? WHERE selection_id=?",temporary++,row.id());
+            if(row.id()!=step) changedRows.put(row.id(),order);
+        }
+        // 編集中の行は呼び出し元で版を照合してから更新する。
+        for(var row:changedRows.entrySet()) {
+            update(c,"UPDATE selection_step SET sort_no=?,row_version=row_version+1 WHERE selection_id=?",
+                    row.getValue(),row.getKey());
+        }
+        return position+1;
     }
 }

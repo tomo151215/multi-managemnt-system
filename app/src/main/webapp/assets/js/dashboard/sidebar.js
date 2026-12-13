@@ -3,7 +3,7 @@
     const shell = document.getElementById("dashboard-shell");
     const button = document.getElementById("dashboard-menu-toggle");
     const menu = document.getElementById("dashboard-menu");
-    const mobile = matchMedia("(max-width: 767px)");
+    const mobile = matchMedia("(width < 64rem)");
     const storageKey = "campus-sidebar-collapsed";
 
     // 開閉とフォーカスはネイティブの details に任せ、展開時だけ選択肢の位置を示す。
@@ -16,7 +16,7 @@
         });
         const open = event => {
             const group = event.target.closest("details");
-            if (!group?.open || shell.classList.contains("is-collapsed")) return;
+            if (mobile.matches || !group?.open || shell.classList.contains("is-collapsed")) return;
             context.reveal(group.querySelector(".dashboard-submenu"));
         };
         menu.addEventListener("toggle", open, true);
@@ -33,10 +33,6 @@
         shell.classList.toggle("is-collapsed", collapsed);
         button.setAttribute("aria-expanded", String(!collapsed));
         updateToggleLabel();
-        // モバイルのオーバーレイを閉じるまで、背後のリンクへフォーカスを移さない。
-        const overlay = mobile.matches && !collapsed;
-        document.querySelector(".dashboard-navbar").inert = overlay;
-        document.getElementById("main-content").inert = overlay;
         if (remember && !mobile.matches) {
             try {
                 localStorage.setItem(storageKey, String(collapsed));
@@ -53,34 +49,26 @@
         } catch {
             // 保存領域が使えないときは画面幅に従う。
         }
-        setCollapsed(mobile.matches || collapsed);
+        setCollapsed(!mobile.matches && collapsed);
+        menu.querySelectorAll("summary").forEach(summary => {
+            summary.tabIndex = mobile.matches ? -1 : 0;
+            summary.parentElement.open = !mobile.matches && !!summary.parentElement.querySelector("[aria-current]");
+        });
     }
 
     button.addEventListener("click", () => {
         setCollapsed(!shell.classList.contains("is-collapsed"), true);
     });
 
-    function closeOverlay() {
-        setCollapsed(true);
-        button.focus({ preventScroll: true });
-    }
-    shell.querySelector(".sidebar-backdrop").addEventListener("click", closeOverlay);
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && mobile.matches && !shell.classList.contains("is-collapsed")) {
-            closeOverlay();
-        }
-    });
-
     menu.addEventListener("click", event => {
-        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
         const summary = event.target.closest("summary");
-        if (summary && shell.classList.contains("is-collapsed")) {
-            event.preventDefault();
-            setCollapsed(false, true);
-            summary.parentElement.open = true;
-        } else if (mobile.matches && event.target.closest("a[data-menu-key]")) {
-            closeOverlay();
+        if (!summary) return;
+        if (mobile.matches) {
+            if (!event.target.closest("a")) event.preventDefault();
+            return;
         }
+        if (shell.classList.contains("is-collapsed")) setCollapsed(false, true);
+        if (event.target.closest("a")) summary.parentElement.open = true;
     });
     window.addEventListener("campus:languagechange", updateToggleLabel);
     mobile.addEventListener("change", restore);

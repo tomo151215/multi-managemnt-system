@@ -14,6 +14,46 @@ import static jp.m.multi.dao.Jdbc.query;
 public final class BookingDao {
     private record Hours(String display, int firstMinute, int lastMinute) { }
 
+    public List<Slot> venues(Connection c) throws SQLException {
+        return query(c,"SELECT room_id,room_name FROM room WHERE room_use='SELECTION' ORDER BY room_name,room_id",
+                r->new Slot(r.getLong(1),r.getString(2),null,null,null,null));
+    }
+
+    public Week week(Connection c,long owner,LocalDate date,long room,LocalDateTime now) throws SQLException {
+        LocalDate monday=date.minusDays(date.getDayOfWeek().getValue()-1);
+        var rooms=venues(c);
+        if(rooms.isEmpty()) return new Week(monday,List.of(),rooms,0);
+        Slot selected=room==0?rooms.getFirst():rooms.stream().filter(s->s.room()==room).findFirst()
+                .orElseThrow(()->new IllegalArgumentException("選考用の部屋を選び直してください。"));
+        var hours=jp.m.multi.dao.Jdbc.query(c,"""
+                SELECT d.day_date,CONCAT(LEFT(s.opens_at,5),' 〜 ',LEFT(s.closes_at,5)),
+                    CEIL(TIME_TO_SEC(s.opens_at)/60),LEAST(1439,FLOOR(TIME_TO_SEC(s.closes_at)/60))
+                FROM school_day d JOIN school_setting s ON s.setting_id=1
+                WHERE d.day_kind='OPEN' AND d.day_date BETWEEN ? AND ?
+                """,r->java.util.Map.entry(r.getObject(1,LocalDate.class),new Hours(r.getString(2),r.getInt(3),r.getInt(4))),
+                monday,monday.plusDays(4)).stream().collect(java.util.stream.Collectors.toMap(java.util.Map.Entry::getKey,java.util.Map.Entry::getValue));
+        var booked=query(c,"""
+                SELECT b.day_date,TIME_FORMAT(b.starts_at,'%H:%i'),TIME_FORMAT(b.ends_at,'%H:%i'),
+                    IF(?=0 OR a.student_id=?,CONCAT(s.family_name,' ',s.given_name),NULL),
+                    IF(?=0,op.school_email,NULL)
+                FROM school_booking b JOIN selection_step d USING(selection_id) JOIN job_application a USING(application_id)
+                JOIN student s USING(student_id) JOIN account op ON op.account_id=b.booked_by
+                WHERE b.room_id=? AND b.day_date BETWEEN ? AND ? ORDER BY b.day_date,b.starts_at
+                """,r->java.util.Map.entry(r.getObject(1,LocalDate.class),new Slot(selected.room(),selected.roomName(),
+                        r.getString(2),r.getString(3),r.getString(4),r.getString(5))),owner,owner,owner,selected.room(),monday,monday.plusDays(4));
+        var days=new ArrayList<BookingDay>();
+        for(int i=0;i<5;i++) {
+            var d=monday.plusDays(i);
+            var h=hours.get(d);
+            var slots=booked.stream().filter(e->e.getKey().equals(d)).map(java.util.Map.Entry::getValue).toList();
+            int earliest=d.equals(now.toLocalDate())?now.toLocalTime().toSecondOfDay()/60+1:0;
+            var free=h==null || d.isBefore(now.toLocalDate()) ? List.<Slot>of() :
+                    freeSlots(slots.isEmpty()?List.of(selected):slots,Math.max(earliest,h.firstMinute()),h.lastMinute());
+            days.add(new BookingDay(d,h==null?null:h.display(),slots,free));
+        }
+        return new Week(monday,days,rooms,selected.room());
+    }
+
     // 生徒には他人の選考ID、氏名、操作者、企業を返さない。
     public Rooms rooms(Connection c, long owner, LocalDate date, String search) throws SQLException {
         var hours = query(c, """

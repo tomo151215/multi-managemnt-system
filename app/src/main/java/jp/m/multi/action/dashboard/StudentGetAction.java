@@ -21,7 +21,11 @@ public class StudentGetAction extends Action {
     @Override
     public void execute(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException, SQLException {
-        var service = AppContext.from(request.getServletContext()).getTimetableService();
+        var context = AppContext.from(request.getServletContext());
+        var service = context.getTimetableService();
+        var dashboard = context.getStudentInfoService().dashboard(Web.getLoginUser(request));
+        request.setAttribute("record", dashboard.record());
+        request.setAttribute("career", dashboard.career());
         request.setAttribute("schedule", service.load(Web.getLoginUser(request), TimetableFilter.TODAY));
         request.setAttribute("customPageHeading", true);
         PageView.render(request, response, "生徒ホーム", "home", "dashboard/student");

@@ -41,6 +41,12 @@ public class Web {
     }
 
     /** ブラウザーに別URLを開いてもらう */
+    /** 本文更新のフォームも POST → GET で再送を防ぎ、最終URLの本文だけを差し替える。 */
+    public static void redirectPage(HttpServletRequest request,HttpServletResponse response,String path) {
+        response.setStatus(303);
+        response.setHeader("Location",request.getContextPath()+path);
+    }
+
     public static void redirect(HttpServletRequest request, HttpServletResponse response, String path) {
         String location = request.getContextPath() + path;
         if ("true".equalsIgnoreCase(request.getHeader("HX-Request"))) {

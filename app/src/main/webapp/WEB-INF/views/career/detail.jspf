@@ -11,11 +11,16 @@
 </header>
 <c:choose>
     <c:when test="${editable}">
-        <form method="post" action="${saveUrl}" class="mt-5 grid gap-2">
+        <button type="button" data-dialog="memo-edit" class="btn my-4">応募メモ${empty app.memo?'を追加':'を確認・編集'}</button>
+        <ui:panel id="memo-edit" title="応募メモ">
+        <form method="post" action="${saveUrl}" class="grid gap-2">
             <%@ include file="identity.jspf" %>
             <label class="grid gap-2 text-sm">応募メモ<textarea class="textarea w-full" name="memo"><c:out value="${app.memo}" /></textarea></label>
             <button class="btn justify-self-start" name="operation" value="memo">メモを保存</button>
         </form>
+        </ui:panel>
+        <button type="button" data-dialog="progress-update" class="btn my-4">応募・内定などの進捗を記録</button>
+        <ui:panel id="progress-update" title="進捗を記録">
         <form method="post" action="${saveUrl}" class="my-5 flex flex-wrap items-center gap-3">
             <%@ include file="identity.jspf" %>
             <c:choose>
@@ -32,16 +37,27 @@
                 </c:otherwise>
             </c:choose>
         </form>
+        </ui:panel>
     </c:when>
     <c:otherwise><p class="my-5 whitespace-pre-wrap wrap-anywhere" data-no-translate><c:out value="${app.memo}" default="メモはありません。" /></p></c:otherwise>
 </c:choose>
-<h3 class="border-t border-base-300 pt-6 text-lg font-bold">選考の進捗</h3>
+<div class="workspace-head border-t border-base-300 pt-3"><h3 class="text-lg font-bold">選考の進捗</h3>
+    <c:if test="${editable}"><%@ include file="step.jspf" %></c:if>
+</div>
 <c:if test="${empty detail.steps}"><p class="mt-3 text-sm">登録された選考はありません。</p></c:if>
+<div class="stages-scroll mt-4"><ol class="steps">
+    <c:forEach var="stage" items="${detail.steps}">
+        <li class="step ${stage.result=='FAILED'?'step-error':stage.status=='DONE'?'step-primary':''}">
+            <a href="#selection-${stage.id}" hx-boost="false" class="link-hover"><c:out value="${stage.kind=='OTHER'?stage.other:kinds[stage.kind]}"/>
+            <small class="block">${stage.status=='DONE'?results[stage.result]:'予定'}</small></a>
+        </li>
+    </c:forEach>
+</ol></div>
 <ol class="divide-y divide-base-300">
     <c:forEach var="step" items="${detail.steps}">
-        <li class="space-y-3 py-5">
+        <li id="selection-${step.id}" class="space-y-3 py-5">
             <div class="flex flex-wrap items-baseline gap-3">
-                <h4 class="font-bold wrap-anywhere">${step.orderNo}. <c:out value="${step.kind=='OTHER'?step.other:kinds[step.kind]}" /></h4>
+                <h4 class="font-bold wrap-anywhere"><c:out value="${step.kind=='OTHER'?step.other:kinds[step.kind]}" /></h4>
                 <span>${step.status=='DONE'?'実施済み':'予定'} ・ ${results[step.result]}</span>
             </div>
             <p class="text-sm wrap-anywhere" data-no-translate>
@@ -54,11 +70,18 @@
             <c:if test="${editable}">
                 <c:if test="${step.status=='PLANNED'}">
                     <%@ include file="step.jspf" %>
-                    <form method="post" action="${saveUrl}">
+                    <button type="button" class="btn btn-ghost text-error" data-dialog="remove-step-${step.id}">予定を取り消す</button>
+                    <ui:panel id="remove-step-${step.id}" title="選考予定を取り消す">
+                      <form method="post" action="${saveUrl}" class="space-y-4">
                         <%@ include file="identity.jspf" %>
-                        <button name="operation" value="remove" class="btn btn-soft btn-error">予定と対応する予約を取り消す</button>
-                    </form>
+                        <p class="wrap-anywhere"><c:out value="${app.company}"/>　<c:out value="${step.kind=='OTHER'?step.other:kinds[step.kind]}"/>　<c:out value="${step.start}"/></p>
+                        <p>この選考予定と対応する会場予約を削除します。</p>
+                        <button name="operation" value="remove" class="btn btn-error">取り消しを確定</button>
+                      </form>
+                    </ui:panel>
                 </c:if>
+                <button type="button" data-dialog="result-${step.id}" class="btn">選考結果を登録</button>
+                <ui:panel id="result-${step.id}" title="選考結果を登録">
                 <form method="post" action="${saveUrl}" class="flex flex-wrap items-end gap-3 text-sm">
                     <%@ include file="identity.jspf" %>
                     <label class="grid gap-2">実施後の結果
@@ -69,6 +92,7 @@
                     <label class="flex min-h-10 items-center gap-2"><input type="checkbox" class="checkbox checkbox-sm" name="close" value="yes">不通過で応募を終了し、残りの予定と予約を削除</label>
                     <button class="btn" name="operation" value="result">実施済みとして保存</button>
                 </form>
+                </ui:panel>
             </c:if>
             <c:forEach var="qa" items="${detail.questions}">
                 <c:if test="${qa.step==step.id}">
@@ -83,5 +107,4 @@
         </li>
     </c:forEach>
 </ol>
-<c:if test="${editable}"><%@ include file="step.jspf" %></c:if>
 <a class="btn btn-ghost mt-6" href="${careerUrl}">応募一覧に戻る</a>

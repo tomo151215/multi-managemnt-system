@@ -12,13 +12,15 @@ public record TimetableDto(String tab, String scope, boolean staff, String viewe
 
     public String getPeriodLabel() {
         return switch (tab) {
+            case "year" -> date.minusMonths(3).getYear() + "年度";
             case "month" -> MONTH.format(date);
             case "week" -> days.getFirst().getDateLabel() + " 〜 " + days.getLast().getDateLabel();
             default -> FULL_DATE.format(date);
         };
     }
 
-    public record Day(LocalDate date, String kind, int term, List<Item> items, List<Lesson> lessons, String notice) {
+    public record Appointment(LocalDate date,String time,String student,String company,String kind,String place,long application) { }
+    public record Day(LocalDate date, String kind, int term, List<Item> items, List<Lesson> lessons, String notice, List<Appointment> appointments) {
         public String getDateLabel() { return FULL_DATE.format(date); }
         public int getSchoolYear() { return date.minusMonths(3).getYear(); }
         public String getWeekday() { return date.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Locale.JAPAN); }

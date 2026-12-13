@@ -13,11 +13,13 @@
   <c:otherwise>
     <div class="space-y-5" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none"
          hx-push-url="true" hx-sync="#dashboard-menu:replace">
-      <nav aria-label="出欠メニュー" class="tabs tabs-border">
+      <nav aria-label="出欠メニュー" class="tabs tabs-border flex-wrap">
         <c:forEach var="key" items="${['classes','notices','history']}">
           <a class="tab px-2 font-bold sm:px-4 ${f.tab == key ? 'tab-active' : ''}"
              aria-current="${f.tab == key ? 'page' : 'false'}" href="${attendanceUrl}?tab=${key}&amp;date=${f.date}&amp;scope=${f.scope}">${names[key]}</a>
         </c:forEach>
+        <a class="tab px-2 font-bold sm:px-4" href="<c:url value='/app/academic/students'/>?section=attendance">生徒別の出欠</a>
+        <a class="tab px-2 font-bold sm:px-4" href="<c:url value='/app/academic/outlook'/>">出席見込み</a>
       </nav>
       <c:if test="${not empty message}"><p role="status" class="alert alert-success alert-soft"><c:out value="${message}"/></p></c:if>
       <c:if test="${empty attendance.entries}">

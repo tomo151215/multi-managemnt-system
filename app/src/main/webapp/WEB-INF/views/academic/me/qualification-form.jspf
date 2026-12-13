@@ -6,6 +6,7 @@
           class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
       <input type="hidden" name="student" value="${staffStudentId}">
+      <c:if test="${focusedRecord}"><input type="hidden" name="section" value="qualifications"></c:if>
       <c:choose>
         <c:when test="${creating}">
           <p class="sm:col-span-2 lg:col-span-3">再受験・更新・再取得は新しい受験回で登録してください。</p>

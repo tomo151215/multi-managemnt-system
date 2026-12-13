@@ -67,6 +67,7 @@ class TimetableServiceTest {
         verify(dao).lessons(c, first, last, null, 4L);
         service.load(staff, new TimetableFilter("week", day, "all"));
         verify(dao).lessons(c, first, last, null, null);
+        verify(dao,times(2)).appointments(c,first,last,null,4L);
     }
 
     @Test
@@ -74,6 +75,16 @@ class TimetableServiceTest {
         when(dao.calendar(c, day, day.plusDays(29))).thenReturn(Map.of(day, new CalendarDay("OPEN", 1, List.of())));
         assertEquals(30, service.load(student, new TimetableFilter("month", day, "mine")).days().size());
         verify(dao).calendar(c, day, day.plusDays(29));
+        verify(dao).appointments(c,day,day.plusDays(29),2L,2L);
+        verifyNoMoreInteractions(dao);
+    }
+
+    @Test void annualViewIsSchoolYearAndSkipsIndividualSchedules() throws Exception {
+        var result = service.load(student,new TimetableFilter("year",LocalDate.of(2028,2,29),"mine"));
+        assertEquals(366,result.days().size());
+        assertEquals(LocalDate.of(2027,4,1),result.days().getFirst().date());
+        assertEquals(LocalDate.of(2028,3,31),result.days().getLast().date());
+        verify(dao).calendar(c,LocalDate.of(2027,4,1),LocalDate.of(2028,3,31));
         verifyNoMoreInteractions(dao);
     }
 }

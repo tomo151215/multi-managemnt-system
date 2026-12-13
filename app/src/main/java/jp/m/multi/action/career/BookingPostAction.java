@@ -40,9 +40,11 @@ public class BookingPostAction extends Action {
             }
             switch (required(request, "operation")) {
                 case "book" -> {
-                    service.replace(actor,selection,version,Long.valueOf(required(request,"room")),day,
+                    Long room = Long.valueOf(required(request,"room"));
+                    service.replace(actor,selection,version,room,day,
                             LocalTime.parse(required(request,"start")),LocalTime.parse(required(request,"end")),
                             optionalDateTime(request,"from"),optionalDateTime(request,"until"));
+                    target += "&room=" + room;
                     session.setAttribute("careerNotice","会場予約を保存しました。");
                 }
                 case "cancel" -> {
@@ -58,7 +60,7 @@ public class BookingPostAction extends Action {
         } catch (SecurityException e) {
             session.setAttribute("careerError","現在操作できる選考と予約を選択してください。");
         }
-        Web.redirect(request,response,target);
+        Web.redirectPage(request,response,target);
     }
 
     private static String required(HttpServletRequest request,String name) {

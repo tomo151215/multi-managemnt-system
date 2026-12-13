@@ -4,6 +4,7 @@
     const storageKey = "campus-language";
     const { english, japanese, placeholders } = window.dashboardTranslations;
     let activeLanguage = "ja";
+    const dockLabels = { home: "Home", timetable: "Classes", career: "Jobs", attendance: "Roll", grades: "Grades", qualifications: "Certs" };
     const originalText = new WeakMap();
     const originalAttributes = new WeakMap();
 
@@ -57,12 +58,13 @@
         return values.get(name);
     }
 
-    function applyLanguage(language) {
+    function applyLanguage(language, root = document.documentElement) {
+        const previous = document.documentElement.lang;
         activeLanguage = language === "en" ? "en" : "ja";
-        document.documentElement.lang = activeLanguage;
+        if (previous !== activeLanguage) document.documentElement.lang = activeLanguage;
 
         const walker = document.createTreeWalker(
-            document.documentElement,
+            root,
             NodeFilter.SHOW_TEXT,
             {
                 acceptNode: function (node) {
@@ -80,10 +82,13 @@
             if (!originalText.has(node)) {
                 originalText.set(node, node.nodeValue);
             }
-            node.nodeValue = translateValue(originalText.get(node), activeLanguage);
+            const dock = activeLanguage === "en" && node.parentElement.classList.contains("dock-label");
+            const next = dock ? dockLabels[node.parentElement.closest("a").dataset.menuKey]
+                : translateValue(originalText.get(node), activeLanguage);
+            if (node.nodeValue !== next) node.nodeValue = next;
         }
 
-        document.querySelectorAll("[placeholder], [title], [aria-label], [alt], [data-page-title]").forEach(function (element) {
+        root.querySelectorAll("[placeholder], [title], [aria-label], [alt], [data-page-title]").forEach(function (element) {
             if (element.closest("[data-no-translate]")) return;
             ["placeholder", "title", "aria-label", "alt", "data-page-title"].forEach(function (name) {
                 if (!element.hasAttribute(name)) return;
@@ -92,6 +97,11 @@
             });
         });
 
+        if (root !== document.documentElement) {
+            const page = document.getElementById("dashboard-page");
+            if (page?.dataset.pageTitle) document.title = translateValue(page.dataset.pageTitle, activeLanguage);
+            return;
+        }
         const selector = document.querySelector(".language-switcher > summary");
         if (selector) {
             const label = activeLanguage === "en" ? "Select language" : "言語を選択";
@@ -111,7 +121,7 @@
             document.title = page.dataset.pageTitle;
         }
 
-        window.dispatchEvent(new CustomEvent("campus:languagechange", {
+        if (previous !== activeLanguage) window.dispatchEvent(new CustomEvent("campus:languagechange", {
             detail: { language: activeLanguage }
         }));
     }
@@ -134,11 +144,11 @@
         });
     });
 
-    document.body.addEventListener("htmx:afterSwap", function () {
-        applyLanguage(activeLanguage);
+    document.body.addEventListener("htmx:afterSwap", function (event) {
+        applyLanguage(activeLanguage, event.target);
     });
     document.body.addEventListener("htmx:historyRestore", function () {
-        applyLanguage(activeLanguage);
+        applyLanguage(activeLanguage, document.getElementById("main-content"));
     });
     window.addEventListener("pageshow", function () {
         applyLanguage(readLanguage());

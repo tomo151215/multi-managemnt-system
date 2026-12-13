@@ -17,6 +17,10 @@ const paths = [
         '<path class="clock-hour" d="M12 12V7.8" stroke-width="2.2"/>' +
         '<path class="clock-minute" d="M12 12V5" stroke-width="1.5"/>'
 ];
+const compact = matchMedia("(width < 48rem)");
+const shortDates = Object.fromEntries(["ja","en"].map(lang=>[lang, new Intl.DateTimeFormat(lang, {
+    timeZone, month:"numeric", day:"numeric", weekday:"short"
+})]));
 let mode = 0;
 let dayKey;
 let timer;
@@ -55,7 +59,7 @@ function renderTime(now, language) {
             paths[mode] + '</svg><time></time>';
     }
     const time = content.querySelector("time");
-    const value = mode === 0 ? dates[language].format(now) : clock.format(now);
+    const value = mode === 0 ? (compact.matches ? shortDates : dates)[language].format(now) : clock.format(now);
     if (time.textContent !== value) {
         time.dateTime = now.toISOString();
         if (mode === 1) {
@@ -110,6 +114,7 @@ status.addEventListener("click", () => {
     showMode();
 });
 window.addEventListener("campus:languagechange", render);
+compact.addEventListener("change", () => { if (mode === 0) render(); });
 document.addEventListener("visibilitychange", tick);
 window.addEventListener("pageshow", tick);
 showMode();

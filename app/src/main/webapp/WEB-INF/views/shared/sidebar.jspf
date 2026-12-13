@@ -56,4 +56,3 @@
         </button>
     </form>
 </aside>
-<button class="sidebar-backdrop" type="button" aria-label="メニューを折りたたむ" tabindex="-1"></button>

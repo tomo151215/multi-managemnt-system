@@ -1,5 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:url var="careerUrl" value="${staffView ? '/app/career/overview' : '/app/career/applications'}" />
 <c:url var="saveUrl" value="/app/career/save" />
@@ -8,18 +9,26 @@
 <c:set var="kinds" value="${{'CONSIDER':'受験検討','BRIEFING':'会社説明会','DOCUMENT':'書類選考','WEB_TEST':'WEBテスト','WRITTEN':'筆記試験','INTERVIEW_1':'1次面接','INTERVIEW_2':'2次面接','INTERVIEW_3':'3次面接','INTERVIEW_4':'4次面接','FINAL':'最終面接','OTHER':'その他'}}" />
 <c:set var="places" value="${{'TBD':'未定','HOME':'自宅','COMPANY':'企業','SCHOOL':'学校','OTHER':'その他'}}" />
 <c:set var="results" value="${{'UNKNOWN':'未判明','PASSED':'通過','FAILED':'不通過','NA':'選考対象外'}}" />
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
+<div hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
 <nav class="tabs tabs-border mb-6 flex-wrap" aria-label="就職活動メニュー" hx-boost="true"
      hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
     <a class="tab min-h-11 ${careerTab=='overview'?'tab-active font-bold':''}" href="${careerUrl}?tab=overview">進捗・統計</a>
     <a class="tab min-h-11 ${careerTab==bookingTab?'tab-active font-bold':''}" href="${careerUrl}?tab=${bookingTab}">会場予約</a>
-    <a class="tab min-h-11 ${careerTab=='companies'?'tab-active font-bold':''}" href="${careerUrl}?tab=companies">企業・事業所</a>
+    <c:if test="${staffView}"><a class="tab min-h-11" href="<c:url value='/app/academic/students'/>?section=documents">生徒の履歴書</a></c:if>
     <c:if test="${not staffView}"><a class="tab min-h-11" href="<c:url value='/app/documents/index' />">履歴書・証明書</a></c:if>
 </nav>
 <c:if test="${not empty careerNotice}"><p role="status" class="alert alert-soft alert-success mb-5"><c:out value="${careerNotice}" /></p></c:if>
 <c:if test="${not empty careerError}"><p role="alert" class="alert alert-soft alert-error mb-5"><c:out value="${careerError}" /></p></c:if>
 <c:choose>
     <c:when test="${careerTab==bookingTab}"><%@ include file="teacher-reservation-content.jspf" %></c:when>
-    <c:when test="${careerTab=='companies'}"><%@ include file="companies.jspf" %></c:when>
     <c:when test="${not empty overview.detail}"><%@ include file="detail.jspf" %></c:when>
     <c:otherwise><%@ include file="progress.jspf" %></c:otherwise>
 </c:choose>
+<c:if test="${careerTab=='overview' and empty overview.detail}">
+    <ui:panel id="company-directory" title="企業・事業所を管理" show="${masterOpen}"><c:if test="${not empty careerNotice}"><p role="status" class="alert alert-success mb-4"><c:out value="${careerNotice}"/></p></c:if>
+        <c:if test="${not empty careerError}"><p role="alert" class="alert alert-error mb-4"><c:out value="${careerError}"/></p></c:if>
+        <%@ include file="companies.jspf" %></ui:panel>
+    <c:if test="${not staffView}"><%@ include file="application.jspf" %></c:if>
+</c:if>
+</div>

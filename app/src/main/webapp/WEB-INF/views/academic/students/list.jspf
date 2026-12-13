@@ -2,11 +2,13 @@
 <div class="space-y-3">
   <header class="flex flex-wrap items-baseline justify-between gap-2">
     <h2 class="text-lg font-bold">${directory.year}年度　${search.scope == 'mine' ? '担任クラスの生徒' : '生徒一覧'}</h2>
+    <c:if test="${not focusedRecord or param.section=='attendance'}">
     <c:url var="outlookUrl" value="/app/academic/outlook">
       <c:param name="year" value="${directory.year}" /><c:param name="scope" value="${search.scope}" />
       <c:param name="q" value="${search.query}" />
     </c:url>
     <a class="btn btn-sm" href="<c:out value='${outlookUrl}' />">出席の年度末予測</a>
+    </c:if>
     <p class="text-sm text-base-content/80">${termLabels[search.term]} ／ 基準日 <time>${directory.today}</time></p>
   </header>
   <c:choose>
@@ -16,12 +18,12 @@
       </p>
     </c:when>
     <c:otherwise>
-      <%@ include file="../contact.jspf" %>
+      <c:if test="${not focusedRecord}"><%@ include file="../contact.jspf" %></c:if>
       <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
         <table class="table">
-          <caption class="sr-only">氏名を選択すると生徒個票が開きます。</caption>
+          <caption class="sr-only">氏名を選択すると詳細が開きます。</caption>
           <thead><tr>
-            <th scope="col" class="px-2">宛先</th>
+            <c:if test="${not focusedRecord}"><th scope="col" class="px-2">宛先</th></c:if>
             <th scope="col">学籍番号・氏名</th>
             <th scope="col" class="hidden md:table-cell">学科・コース</th>
             <th scope="col" class="hidden md:table-cell">学期・クラス</th>
@@ -35,13 +37,17 @@
                 <c:param name="year" value="${directory.year}" />
                 <c:param name="listPage" value="${search.page}" />
                 <%@ include file="search-params.jspf" %>
+                <c:if test="${focusedRecord}"><c:param name="tab" value="${param.section}"/></c:if>
               </c:url>
+              <c:if test="${param.section=='documents'}">
+                <c:url var="detailUrl" value="/app/documents/index"><c:param name="student" value="${row.id}"/></c:url>
+              </c:if>
               <tr class="hover:bg-base-200/60">
-                <td class="px-2">
+                <c:if test="${not focusedRecord}"><td class="px-2">
                   <input type="checkbox" class="checkbox" data-contact-recipient
                          aria-label="<c:out value='${row.name}' />を宛先に追加"
                          value="<c:out value='${row.recipient}' />">
-                </td>
+                </td></c:if>
                 <th scope="row" class="font-normal wrap-anywhere">
                   <a href="<c:out value='${detailUrl}' />" class="inline-grid gap-0.5 py-1">
                     <span class="text-xs tabular-nums text-base-content/80"><c:out value="${row.number}" /></span>

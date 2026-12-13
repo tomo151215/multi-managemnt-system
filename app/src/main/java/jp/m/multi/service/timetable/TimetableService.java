@@ -90,13 +90,14 @@ public final class TimetableService {
     private TimetableDto read(Connection c, LoginUserDto actor, TimetableFilter filter, LocalDate today)
             throws SQLException {
         LocalDate date = filter.date() == null ? today : filter.date();
+        boolean year = filter.tab().equals("year");
         boolean month = filter.tab().equals("month");
         boolean week = filter.tab().equals("week");
-        LocalDate first = month ? date.withDayOfMonth(1)
+        LocalDate first = year ? LocalDate.of(date.minusMonths(3).getYear(),4,1) : month ? date.withDayOfMonth(1)
                 : week ? date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)) : date;
-        LocalDate last = month ? date.with(TemporalAdjusters.lastDayOfMonth()) : week ? first.plusDays(6) : date;
-        LocalDate previous = month ? date.minusMonths(1) : week ? date.minusWeeks(1) : date.minusDays(1);
-        LocalDate next = month ? date.plusMonths(1) : week ? date.plusWeeks(1) : date.plusDays(1);
+        LocalDate last = year ? first.plusYears(1).minusDays(1) : month ? date.with(TemporalAdjusters.lastDayOfMonth()) : week ? first.plusDays(6) : date;
+        LocalDate previous = year ? date.minusYears(1) : month ? date.minusMonths(1) : week ? date.minusWeeks(1) : date.minusDays(1);
+        LocalDate next = year ? date.plusYears(1) : month ? date.plusMonths(1) : week ? date.plusWeeks(1) : date.plusDays(1);
         if (first.isBefore(TimetableFilter.FIRST_DAY)) first = TimetableFilter.FIRST_DAY;
         if (last.isAfter(TimetableFilter.LAST_DAY)) last = TimetableFilter.LAST_DAY;
         if (previous.isBefore(TimetableFilter.FIRST_DAY)) previous = null;
@@ -108,20 +109,23 @@ public final class TimetableService {
         var calendar = dao.calendar(c, first, last);
         Map<LocalDate, Setup> setup = Map.of();
         Map<LocalDate, List<Lesson>> lessons = new HashMap<>();
-        if (!month && calendar.values().stream().anyMatch(day -> day.kind().equals("OPEN"))) {
+        if (!month && !year && calendar.values().stream().anyMatch(day -> day.kind().equals("OPEN"))) {
             setup = dao.setup(c, first, last, student);
             for (var slot : dao.lessons(c, first, last, student, teacher)) {
                 lessons.computeIfAbsent(slot.date(), ignored -> new ArrayList<>()).add(slot.lesson());
             }
         }
 
+        var appointments = year ? Map.<LocalDate, List<TimetableDto.Appointment>>of()
+                : dao.appointments(c,first,last,student,actor.getProfileId()).stream()
+                    .collect(java.util.stream.Collectors.groupingBy(TimetableDto.Appointment::date));
         List<Day> days = new ArrayList<>();
         for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
             CalendarDay day = calendar.getOrDefault(d, new CalendarDay("UNSET", 0, List.of()));
-            boolean open = day.kind().equals("OPEN") && !month;
+            boolean open = day.kind().equals("OPEN") && !month && !year;
             List<Lesson> rows = open ? List.copyOf(lessons.getOrDefault(d, List.of())) : List.of();
             days.add(new Day(d, day.kind(), day.term(), List.copyOf(day.items()), rows,
-                    open ? notice(setup.get(d), staff) : null));
+                    open ? notice(setup.get(d), staff) : null, appointments.getOrDefault(d,List.of())));
         }
         return new TimetableDto(filter.tab(), filter.scope(), staff, actor.getDisplayName(), today,
                 date, previous, next, List.copyOf(days));

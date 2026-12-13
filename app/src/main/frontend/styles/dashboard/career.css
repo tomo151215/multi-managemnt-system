@@ -1,0 +1,52 @@
+.company-options {max-height:15rem;overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--shell-line)}
+.company-options label {display:flex;gap:12px;padding:10px;align-items:center;cursor:pointer}
+.company-options label:hover,.company-options label:has(:checked) {background:var(--shell-tint)}
+.company-options label[hidden],fieldset[hidden] {display:none}
+.stages-scroll {min-width:0;max-width:100%;overflow:auto;padding-bottom:6px;}
+.stages-scroll .step {min-width:6.5rem;max-width:10rem;overflow-wrap:anywhere;font-size:.8rem;text-align:center}
+.stages-scroll .step:has(input:checked) {color:var(--shell-ink);font-weight:700}
+.stages-scroll .step label {display:grid;gap:6px;justify-items:center;cursor:pointer;padding:8px;border-radius:8px}
+.stages-scroll label:has(:checked) {background:var(--shell-selected)}
+.stages-scroll a {text-underline-offset:4px;}
+.career-summary {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:22px;margin-top:1rem}
+.career-app {display:grid;grid-template-columns:minmax(12rem,2fr) minmax(0,3fr) auto;align-items:center;gap:18px;padding:16px 6px;}
+.career-app:hover {background:var(--shell-tint)}
+.career-app .steps {font-size:.75rem}
+.career-app .step {min-width:5.5rem}
+.career-app .step:after {width:1.4rem;height:1.4rem}
+.week-slots {max-height:min(58dvh,40rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--shell-line);border-radius:14px}
+.week-slots table {width:100%;min-width:730px;table-layout:fixed;background:var(--color-base-100);border-collapse:separate;border-spacing:0}
+.week-slots th,.week-slots td {padding:4px;border-inline-end:1px solid var(--shell-line);border-bottom:1px solid var(--shell-line)}
+.week-slots th {position:sticky;text-align:center;background:var(--color-base-100);padding-block:9px;font-size:.9rem;z-index:1}
+.week-slots tr>:first-child {left:0;width:60px;font-size:.8rem}
+.week-slots thead th {top:0}
+.week-slots thead th:first-child {z-index:2}
+.week-slots td {vertical-align:top}
+.week-slots td:empty {background:var(--color-base-200)}
+.week-slots :is(button,.booked-time) {display:flex;width:100%;align-items:center;justify-content:space-between;gap:2px 6px;flex-wrap:wrap;font-size:.79rem;min-height:44px;padding:7px;border-radius:7px;overflow-wrap:anywhere}
+.week-slots td>*+* {margin-top:4px}
+.week-slots button:enabled {cursor:pointer;transition:background .15s,color .15s}
+.week-slots button:enabled:hover,.week-slots button:focus-visible {background:var(--tone-open);color:var(--color-base-100)}
+.week-slots button:disabled {cursor:not-allowed}
+.week-slots small {font-size:.74rem}
+.reservation-choices {max-height:18rem;overflow:auto}
+@media(width < 64rem){
+    .career-summary {grid-template-columns:minmax(0,1fr);gap:0}
+}
+@media(width < 48rem){
+    .week-slots table {min-width:690px}
+    .week-slots tr>:first-child {width:48px}
+    .week-slots :is(button,.booked-time) {font-size:.74rem}
+    .career-app {grid-template-columns:1fr auto;gap:8px}
+    .career-app .stages-scroll {grid-row:2;grid-column:1/-1}
+    .stages-scroll .step {font-size:.75rem}
+    .career-actions .btn {padding-inline:10px;font-size:.81rem}
+    .week-slots {max-height:60dvh}
+    .booking-search {display:grid;grid-template-columns:minmax(140px,1.35fr) minmax(0,1fr) auto;gap:5px}
+    .booking-search :is(label,input,select) {min-width:0;width:100%;font-size:.825rem}
+    .booking-search input[type=date] {padding-inline:6px;font-size:.9rem}
+    .booking-search .select {padding-inline:6px 19px;background-position:calc(100% - 12px) 50%,calc(100% - 8px) 50%}
+    .booking-search .btn {padding-inline:9px}
+    #career-filter>* {max-width:100%}
+    #career-filter .select {max-width:100%}
+}

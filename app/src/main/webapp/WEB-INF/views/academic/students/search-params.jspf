@@ -4,3 +4,4 @@
 <c:param name="scope" value="${search.scope}" />
 <c:param name="sort" value="${search.sort}" />
 <c:if test="${not empty search.query}"><c:param name="q" value="${search.query}" /></c:if>
+<c:if test="${not empty param.section}"><c:param name="section" value="${param.section}"/></c:if>

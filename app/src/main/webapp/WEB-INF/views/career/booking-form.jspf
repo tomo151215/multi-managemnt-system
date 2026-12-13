@@ -1,0 +1,49 @@
+<%@ page pageEncoding="UTF-8" %>
+<ui:panel id="booking-dialog" title="選考の会場を予約">
+  <form method="post" action="${bookingUrl}" class="grid gap-4 text-sm" data-booking-form>
+    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+    <input type="hidden" name="operation" value="book">
+
+    <input type="hidden" name="version">
+    <div class="grid gap-3 sm:grid-cols-2" data-rebook-fields hidden>
+      <label class="grid gap-2">利用日<input type="date" class="input w-full" name="day" required></label>
+      <label class="grid gap-2">教室<select class="select w-full" name="room" required>
+        <c:forEach var="r" items="${bookingWeek.rooms}"><option value="${r.room}" ${r.room==bookingWeek.selected?'selected':''}><c:out value="${r.roomName}"/></option></c:forEach>
+      </select></label>
+    </div>
+    <strong data-slot-summary class="wrap-anywhere text-base"></strong>
+    <div class="grid grid-cols-2 gap-2">
+      <label class="grid min-w-0 gap-2">予約開始<input type="time" name="start" class="input w-full" required></label>
+      <label class="grid min-w-0 gap-2">予約終了<input type="time" name="end" class="input w-full" required></label>
+    </div>
+    <c:if test="${staffView or rooms.choices.size()>8}">
+      <label class="grid gap-1">${staffView?'生徒名・学籍番号・企業名で絞り込み':'企業名・選考で絞り込み'}
+        <input type="search" class="input w-full" data-filter-choices autocomplete="off">
+      </label>
+    </c:if>
+    <label class="grid min-w-0 gap-2">${staffView?'生徒・企業・選考':'企業・選考'}
+      <select id="booking-selection" name="selection" class="select w-full" required>
+        <option value="">選考を選択</option>
+        <c:forEach var="choice" items="${rooms.choices}">
+          <c:if test="${not choice.ended}">
+            <option value="${choice.selection}" data-version="${choice.version}" data-from="${choice.start}" data-until="${choice.end}"
+                    data-original="<c:out value='${choice.roomName}'/> ${choice.date} ${choice.bookedStart} ${choice.bookedEnd}"
+                    ${choice.selection==bookingSelection?'selected':''}>
+              <c:if test="${staffView}"><c:out value="${choice.student}"/>　</c:if><c:out value="${choice.company}"/>　<c:out value="${choice.kind=='OTHER'?choice.other:kinds[choice.kind]}"/>　${choice.start} ${empty choice.date?'':'予約変更'}
+            </option>
+          </c:if>
+        </c:forEach>
+      </select>
+    </label>
+    <p class="quiet" data-no-choices hidden>条件に合う選考がありません。</p>
+    <p class="quiet" data-current-booking aria-live="polite"></p>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <label class="grid min-w-0 gap-2">選考開始<input type="datetime-local" step="any" class="input w-full" name="from"></label>
+      <label class="grid min-w-0 gap-2">選考終了<input type="datetime-local" step="any" class="input w-full" name="until"></label>
+    </div>
+    <button type="button" data-fit-selection class="btn btn-sm justify-self-start" hidden>選考日時を予約枠に合わせる</button>
+    <p class="quiet">未定の日時は予約時間に合わせます。選考日時を変更する場合は、選考全体が予約時間に収まるように入力してください。</p>
+    <label class="flex items-center gap-3"><input class="checkbox" type="checkbox" name="confirm" value="1" required>選考日時・予約時間と変更内容を確認しました</label>
+    <button class="btn btn-primary" type="submit">${staffView?'代理で予約を保存':'予約を保存'}</button>
+  </form>
+</ui:panel>

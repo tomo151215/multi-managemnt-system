@@ -56,7 +56,7 @@ public final class DocumentService {
             c.setAutoCommit(false);
             try {
                 Profile owner = profile(c, actor, student);
-                boolean certificate = actor.getAccountType() == AccountType.STUDENT && resumeId == null;
+                boolean certificate = actor.getAccountType() == AccountType.STUDENT;
                 LocalDate today = LocalDate.now(clock);
                 var affiliation = certificate ? students.memberships(c, student, today).stream()
                         .filter(m -> !today.isBefore(m.start()) && !today.isAfter(m.end())).findFirst().orElse(null) : null;
@@ -66,7 +66,7 @@ public final class DocumentService {
                     if (draft == null) throw new NoSuchElementException("履歴書が見つかりません。");
                 }
                 var page = new DocumentPage(student, owner, affiliation, certificate ? documents.contact(c) : null,
-                        draft == null ? documents.list(c, student, search == null ? "" : search.strip(), sort) : List.of(), draft,
+                        documents.list(c, student, search == null ? "" : search.strip(), sort), draft,
                         draft != null && draft.id() != 0 ? documents.photo(c, student, draft.id()) : null,
                         draft == null ? null : documents.schoolName(c), today);
                 c.commit();

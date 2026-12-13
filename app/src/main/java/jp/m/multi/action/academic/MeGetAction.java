@@ -27,7 +27,7 @@ public class MeGetAction extends Action {
             }
             StudentInfoFilter filter = StudentRecordPage.filters(request);
             var service = AppContext.from(request.getServletContext()).getStudentInfoService();
-            request.setAttribute("record", service.load(Web.getLoginUser(request), filter));
+            request.setAttribute("record", service.load(Web.getLoginUser(request), filter, StudentRecordPage.includeActivity(request)));
             request.setAttribute("filters", filter);
         } catch (NumberFormatException | DateTimeParseException e) {
             Web.error(request, response, 400, "年度・学期・日付・ページの指定を確認してください。");

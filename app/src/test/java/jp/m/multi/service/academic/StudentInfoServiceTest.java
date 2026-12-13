@@ -42,6 +42,34 @@ class StudentInfoServiceTest {
     private final StudentInfoFilter marks = new StudentInfoFilter(null, "grades", 0, "all", null, "all", 1);
     private final Profile profile = new Profile("1", "", "", null, null, null, "", null, null, null, null, null, null, null);
 
+    @Test void homeUsesOnlyOwnSummariesAndNoIndividualRecords() throws SQLException {
+        var attendance = mock(StudentAttendanceDao.class);
+        var service = new StudentInfoService(db,info,attendance,grades,clock);
+        when(db.getConnection()).thenReturn(c);
+        when(info.profile(c,1,5)).thenReturn(profile);
+        assertThrows(SecurityException.class, () -> service.dashboard(staff));
+        assertEquals(2026,service.dashboard(student).record().year());
+        verify(info).careerDigest(c,1);
+        verify(attendance).counts(c,1,2026,LocalDate.now(clock));
+        verify(grades).summary(c,1,2026);
+        verify(info,never()).qualifications(any(),anyLong());
+        verifyNoMoreInteractions(attendance,grades);
+    }
+
+    @Test void studentGradesSkipAttendanceAndHistoryUpdatesSkipChartData() throws SQLException {
+        var attendance = mock(StudentAttendanceDao.class);
+        var service = new StudentInfoService(db,info,attendance,grades,clock);
+        when(db.getConnection()).thenReturn(c);
+        when(info.profile(c,1,5)).thenReturn(profile);
+        service.load(student,marks);
+        verifyNoInteractions(attendance);
+        var filter = new StudentInfoFilter(null, "attendance", 1, "LATE", null, "all", 1);
+        service.load(student,filter,false);
+        verify(attendance,never()).activity(any(),anyLong(),anyInt(),any());
+        service.load(student,filter);
+        verify(attendance).activity(c,1,2026,LocalDate.now(clock));
+    }
+
     @Test void studentCannotChooseAnotherStudentEvenViaDirectServiceCalls() {
         assertThrows(SecurityException.class, () -> service.directory(student, null));
         assertThrows(SecurityException.class, () -> service.outlook(student, null, "", "", null));

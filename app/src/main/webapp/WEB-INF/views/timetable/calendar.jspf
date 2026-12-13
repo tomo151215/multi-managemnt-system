@@ -2,27 +2,21 @@
 <c:if test="${schedule.staff}">
   <%@ include file="calendar-editor.jspf" %>
 </c:if>
-<div class="overflow-hidden rounded-xl border border-base-300 bg-base-300 tabular-nums">
-  <div class="hidden grid-cols-7 lg:grid" aria-hidden="true">
-    <c:forEach var="weekday" items="${['月','火','水','木','金','土','日']}">
-      <div class="bg-base-200 py-2 text-center text-sm font-semibold">${weekday}</div>
-    </c:forEach>
-  </div>
-  <div class="grid grid-cols-1 gap-px lg:grid-cols-7">
-    <c:forEach begin="1" end="${schedule.days[0].date.dayOfWeek.value - 1}">
-      <div class="hidden bg-base-200 lg:block" aria-hidden="true"></div>
-    </c:forEach>
-    <c:forEach var="day" items="${schedule.days}">
-      <a class="flex min-w-0 items-start gap-3 p-3 text-sm hover:bg-base-200 focus-visible:-outline-offset-2 lg:block lg:min-h-28 ${day.date == schedule.today ? 'bg-base-100 font-semibold ring-2 ring-primary ring-inset' : 'bg-base-100'}"
-         href="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}">
-        <time class="min-w-16 font-bold" datetime="${day.date}">${day.date.dayOfMonth}<span class="lg:sr-only">日（${day.getWeekday()}）</span></time>
-        <span class="min-w-0 break-all leading-6 lg:block">
-          <span class="block text-xs text-base-content/75 lg:mt-1">${day.getKindLabel()}</span>
-          <c:forEach var="item" items="${day.items}">
-            <span class="mt-1 block"><span class="sr-only"><c:out value="${item.kind}"/></span><c:out value="${item.name}"/></span>
-          </c:forEach>
-        </span>
-      </a>
-    </c:forEach>
-  </div>
+<div class="month-grid">
+  <c:forEach var="weekday" items="${['月','火','水','木','金','土','日']}"><span>${weekday}</span></c:forEach>
+  <c:forEach begin="1" end="${schedule.days[0].date.dayOfWeek.value - 1}"><span></span></c:forEach>
+  <c:forEach var="day" items="${schedule.days}">
+    <button type="button" class="month-cell" data-kind="${day.kind}" aria-haspopup="dialog"
+       aria-current="${day.date==schedule.today?'date':'false'}"
+       aria-label="${day.getDateLabel()} ${day.getKindLabel()} 学校予定${day.items.size()}件 就職関連予定${day.appointments.size()}件"
+       hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}" hx-target="#schedule-detail" hx-swap="innerHTML" hx-push-url="false">
+      <time datetime="${day.date}">${day.date.dayOfMonth}<small>${day.getKindLabel()}</small></time>
+      <c:if test="${not empty day.items}">
+        <span class="badge tone-chip" data-kind="SCHOOL"><span class="long"><c:out value="${day.items[0].name}"/><c:if test="${day.items.size()>1}"> 他${day.items.size()-1}件</c:if></span><span class="count">学校${day.items.size()}</span></span>
+      </c:if>
+      <c:if test="${not empty day.appointments}">
+        <span class="badge tone-chip" data-kind="JOB"><span class="long">就職関連予定 ${day.appointments.size()}件</span><span class="count">就活${day.appointments.size()}</span></span>
+      </c:if>
+    </button>
+  </c:forEach>
 </div>

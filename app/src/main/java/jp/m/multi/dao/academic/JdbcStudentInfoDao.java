@@ -18,8 +18,24 @@ import jp.m.multi.dto.academic.QualificationEdit;
 import jp.m.multi.dto.academic.StudentEdit;
 import jp.m.multi.dto.academic.StudentInfoDto.Editor;
 import jp.m.multi.dao.Jdbc;
+import jp.m.multi.dto.academic.StudentInfoDto.CareerDigest;
 
 public final class JdbcStudentInfoDao implements StudentInfoDao {
+    @Override
+    public CareerDigest careerDigest(Connection c, long student) throws SQLException {
+        return Jdbc.query(c, """
+                SELECT totals.applications,n.application_id,n.company_name,DATE_FORMAT(n.starts_at,'%m/%d %H:%i')
+                FROM (SELECT COUNT(*) applications FROM job_application a WHERE a.student_id=?
+                      AND EXISTS (SELECT 1 FROM application_progress p WHERE p.application_id=a.application_id)) totals
+                LEFT JOIN (SELECT a.application_id,co.company_name,d.starts_at
+                           FROM job_application a JOIN selection_step d USING(application_id)
+                           JOIN company co USING(company_id)
+                           WHERE a.student_id=? AND d.starts_at>=CURRENT_TIMESTAMP AND d.state_code='PLANNED'
+                           ORDER BY d.starts_at,d.selection_id LIMIT 1) n ON TRUE
+                """, r -> new CareerDigest(r.getInt(1), r.getObject(2, Long.class), r.getString(3), r.getString(4)),
+                student, student).getFirst();
+    }
+
     @Override
     public Profile profile(Connection c, long student, long account) throws SQLException {
         return readProfile(c, student, account);
@@ -267,6 +283,14 @@ public final class JdbcStudentInfoDao implements StudentInfoDao {
                 return rows;
             }
         }
+    }
+
+    @Override
+    public List<Integer> qualificationYears(Connection c, long student) throws SQLException {
+        return Jdbc.query(c, """
+                SELECT DISTINCT YEAR(exam_date) - (MONTH(exam_date)<4)
+                FROM qualification_attempt WHERE student_id=?
+                """, r -> r.getInt(1), student);
     }
 
     @Override

@@ -1,6 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <form method="get" action="${directoryUrl}" aria-label="生徒の検索条件"
       class="grid grid-cols-2 items-end gap-3 rounded-box bg-base-200 p-4 text-sm md:grid-cols-4 lg:grid-cols-6">
+  <c:if test="${not empty param.section}"><input type="hidden" name="section" value="${param.section}"></c:if>
   <label class="col-span-2 grid gap-1.5 font-medium">
     学籍番号・氏名・所属
     <input type="search" class="input w-full font-normal" name="q" maxlength="201"
@@ -39,6 +40,7 @@
   </label>
   <div class="col-span-2 flex items-center gap-2 md:justify-end lg:col-span-6">
     <button type="submit" class="btn btn-primary flex-1 md:flex-none">生徒を検索</button>
-    <a href="${directoryUrl}" class="btn btn-ghost">条件を解除</a>
+    <c:url var="resetDirectory" value="/app/academic/students"><c:if test="${focusedRecord}"><c:param name="section" value="${param.section}"/></c:if></c:url>
+    <a href="<c:out value='${resetDirectory}'/>" class="btn btn-ghost">条件を解除</a>
   </div>
 </form>

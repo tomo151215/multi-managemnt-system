@@ -49,8 +49,8 @@ abstract class DocumentAction extends Action {
         request.setAttribute("documents", page);
         request.setAttribute("certificateBlock", DocumentService.blockedReason(page));
         boolean student = Web.getLoginUser(request).getAccountType() == jp.m.multi.dto.auth.AccountType.STUDENT;
-        if (student) request.setAttribute("activeTab", "documents");
+        request.setAttribute("activeTab", "documents");
         PageView.render(request, response, student ? "履歴書・証明書" : "履歴書",
-                student ? "career" : "academic", "documents/index");
+                "career", "documents/index");
     }
 }

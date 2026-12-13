@@ -38,6 +38,7 @@ import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.auth.LoginUserDto;
 
 public final class StudentInfoService {
+    private enum Display { DASHBOARD, SECTION, FULL_RECORD }
     private final DataSource dataSource;
     private final StudentInfoDao info;
     private final StudentAttendanceDao attendance;
@@ -53,14 +54,32 @@ public final class StudentInfoService {
         this.schoolClock = schoolClock;
     }
 
-    public StudentInfoDto load(LoginUserDto actor, StudentInfoFilter filter) throws SQLException {
+    public StudentInfoDto.Dashboard dashboard(LoginUserDto actor) throws SQLException {
         requireStudent(actor);
-        return snapshot(c -> read(c, actor, actor.getProfileId(), filter, LocalDate.now(schoolClock)));
+        long id = actor.getProfileId();
+        var filter = new StudentInfoFilter(null, "profile", 0, "all", null, "all", 1);
+        return snapshot(c -> new StudentInfoDto.Dashboard(
+                read(c, actor, id, filter, LocalDate.now(schoolClock), Display.DASHBOARD, false), info.careerDigest(c, id)));
+    }
+
+    public StudentInfoDto load(LoginUserDto actor, StudentInfoFilter filter) throws SQLException {
+        return load(actor, filter, true);
+    }
+
+    public StudentInfoDto load(LoginUserDto actor, StudentInfoFilter filter, boolean includeActivity) throws SQLException {
+        requireStudent(actor);
+        return snapshot(c -> read(c, actor, actor.getProfileId(), filter, LocalDate.now(schoolClock), Display.SECTION, includeActivity));
     }
 
     public StudentInfoDto loadForStaff(LoginUserDto actor, long student, StudentInfoFilter filter) throws SQLException {
+        return loadForStaff(actor, student, filter, true, false);
+    }
+
+    public StudentInfoDto loadForStaff(LoginUserDto actor, long student, StudentInfoFilter filter,
+            boolean includeActivity, boolean focused) throws SQLException {
         requireStaff(actor);
-        return snapshot(c -> read(c, actor, student, filter, LocalDate.now(schoolClock)));
+        return snapshot(c -> read(c, actor, student, filter, LocalDate.now(schoolClock),
+                focused ? Display.SECTION : Display.FULL_RECORD, includeActivity));
     }
 
     public byte[] attendancePdf(LoginUserDto actor, long student, LocalDate from, LocalDate through, String note)
@@ -323,16 +342,20 @@ public final class StudentInfoService {
         }
     }
 
-    private StudentInfoDto read(Connection c, LoginUserDto actor, long student, StudentInfoFilter f, LocalDate today)
-            throws SQLException {
+    private StudentInfoDto read(Connection c, LoginUserDto actor, long student, StudentInfoFilter f, LocalDate today,
+            Display display, boolean includeActivity) throws SQLException {
+        boolean dashboard = display == Display.DASHBOARD;
+        boolean full = display == Display.FULL_RECORD;
         boolean staff = actor.getAccountType() == AccountType.STAFF;
         Profile profile = staff ? info.profileForStaff(c, student) : info.profile(c, student, actor.getAccountId());
         if (staff && profile == null) throw new NoSuchElementException("指定された生徒は見つかりません。");
         if (profile == null) throw new SecurityException("生徒情報を参照できません。");
         List<Membership> memberships = info.memberships(c, student, today);
-        List<Qualification> exams = info.qualifications(c, student);
+        boolean withExams = full || f.tab().equals("qualifications");
+        List<Qualification> exams = withExams ? info.qualifications(c, student) : List.of();
         var years = new TreeSet<Integer>(Comparator.reverseOrder());
         memberships.forEach(m -> years.add(m.year()));
+        if (!dashboard && !withExams) years.addAll(info.qualificationYears(c, student));
         exams.forEach(q -> years.add(q.getYear()));
         // 要件 3.1・6.3・8.1。次年度の事前登録で当年度の初期表示を切り替えない。
         int current = today.minusMonths(3).getYear();
@@ -357,7 +380,8 @@ public final class StudentInfoService {
             status = "履修開始前";
         }
         List<Qualification> selectedExams = exams.stream().filter(q -> q.getYear() == year).toList();
-        AttendanceDto report = attendance(c, student, year, today, until, f);
+        AttendanceDto report = dashboard || full || f.tab().equals("attendance") || f.tab().equals("subjects")
+                ? attendance(c, student, year, today, until, f, includeActivity) : null;
         List<GradeDto> marks = List.of();
         if (f.tab().equals("grades")) {
             var visible = staff ? grades.gradesForStaff(c, student, year) : grades.grades(c, student, year);
@@ -366,10 +390,11 @@ public final class StudentInfoService {
                             || g.state().equals("PUBLIC") == f.publication().equals("public")).toList();
         }
         return new StudentInfoDto(profile, List.copyOf(years), year, today, terms, affiliation, status,
-                report, grades.summary(c, student, year), marks, selectedExams,
+                report, dashboard || full || f.tab().equals("grades") ? grades.summary(c, student, year) : null,
+                marks, selectedExams,
                 selectedExams.stream().filter(Qualification::isPassed).count(),
                 staff && f.tab().equals("qualifications") ? info.qualificationNames(c) : List.of(),
-                staff ? info.editor(c, student) : null);
+                full ? info.editor(c, student) : null);
     }
 
     private static String status(Profile profile, Membership term, LocalDate asOf) {
@@ -382,7 +407,7 @@ public final class StudentInfoService {
     }
 
     private AttendanceDto attendance(Connection c, long student, int year, LocalDate today,
-            LocalDate until, StudentInfoFilter f) throws SQLException {
+            LocalDate until, StudentInfoFilter f, boolean includeActivity) throws SQLException {
         List<Count> counts = attendance.counts(c, student, year, today);
         int total = 0;
         int credited = 0;
@@ -407,6 +432,7 @@ public final class StudentInfoService {
             subjects = AttendanceReport.subjects(attendance.plans(c, student, year, nextMonday, until),
                     counts, nextMonday, until);
         }
-        return new AttendanceDto(total, credited, byStatus, history, more, subjects);
+        return new AttendanceDto(total, credited, byStatus, history, more, subjects,
+                includeActivity && f.tab().equals("attendance") ? attendance.activity(c, student, year, today) : List.of());
     }
 }

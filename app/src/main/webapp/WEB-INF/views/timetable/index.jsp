@@ -2,53 +2,52 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <c:url var="scheduleUrl" value="/app/timetable/index" />
 <c:set var="tab" value="${schedule.tab}"/>
-<c:set var="periodNames" value="${{'day':'日','week':'週','month':'月'}}"/>
 <div class="space-y-5" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none"
      hx-push-url="true" hx-sync="#dashboard-menu:replace">
-  <header class="flex flex-wrap items-center justify-between gap-3">
-    <h1 data-page-heading tabindex="-1" class="text-2xl font-bold tracking-tight">時間割・年間日程</h1>
+  <header class="workspace-head">
+    <h1 data-page-heading tabindex="-1">時間割</h1>
     <nav aria-label="表示期間" class="tabs tabs-box">
-      <c:forEach var="key" items="${['day','week','month']}">
-        <a class="tab px-5 font-semibold ${tab == key ? 'tab-active' : ''}" aria-current="${tab == key ? 'page' : 'false'}"
-           href="${scheduleUrl}?tab=${key}&amp;date=${schedule.date}&amp;scope=${schedule.scope}">${periodNames[key]}別</a>
+      <c:forEach var="option" items="${[['day','日別'],['week','週別'],['month','月別'],['year','年間']]}">
+        <a class="tab ${tab == option[0] ? 'tab-active' : ''}" aria-current="${tab == option[0] ? 'page' : 'false'}"
+           href="${scheduleUrl}?tab=${option[0]}&amp;date=${schedule.date}&amp;scope=${schedule.scope}">${option[1]}</a>
       </c:forEach>
     </nav>
   </header>
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <nav aria-label="日付を移動" class="flex flex-wrap items-center gap-1">
-      <c:if test="${not empty schedule.previous}">
-        <a class="btn btn-ghost" href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.previous}&amp;scope=${schedule.scope}">前${periodNames[tab]}</a>
-      </c:if>
-      <a class="btn" href="${scheduleUrl}?tab=${tab}&amp;scope=${schedule.scope}">${tab == 'day' ? '今日' : tab == 'week' ? '今週' : '今月'}</a>
-      <c:if test="${not empty schedule.next}">
-        <a class="btn btn-ghost" href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.next}&amp;scope=${schedule.scope}">翌${periodNames[tab]}</a>
-      </c:if>
+  <div class="schedule-tools">
+    <nav aria-label="期間を移動" class="join">
+      <c:if test="${not empty schedule.previous}"><a aria-label="前の期間" class="btn join-item" rel="prev" href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.previous}&amp;scope=${schedule.scope}">‹</a></c:if>
+      <span class="join-item period-label px-2">${schedule.getPeriodLabel()}</span>
+      <c:if test="${not empty schedule.next}"><a aria-label="次の期間" class="btn join-item" rel="next" href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.next}&amp;scope=${schedule.scope}">›</a></c:if>
     </nav>
-    <form method="get" action="${scheduleUrl}" class="flex flex-wrap items-center gap-2">
+    <form action="${scheduleUrl}" method="get" class="flex flex-wrap items-center gap-2">
       <input type="hidden" name="tab" value="${tab}">
       <input type="hidden" name="scope" value="${schedule.scope}">
-      <label for="schedule-date" class="text-sm font-semibold">日付</label>
-      <input class="input w-auto" type="date" name="date" id="schedule-date" value="${schedule.date}" min="1000-04-01" max="9999-03-31" required>
-      <button type="submit" class="btn">表示</button>
+      <input aria-label="日付を指定" type="date" class="input w-44" name="date" id="schedule-date" value="${schedule.date}" min="1000-04-01" max="9999-03-31" required>
+      <button class="btn">表示</button>
     </form>
   </div>
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <c:if test="${tab != 'day'}"><h2 class="text-lg font-bold tabular-nums"><c:out value="${schedule.getPeriodLabel()}"/></h2></c:if>
+  <c:if test="${schedule.staff}">
+    <div class="workspace-head">
+      <nav class="tabs tabs-border" aria-label="授業の表示対象">
+        <c:forEach var="k" items="${['mine','all']}">
+          <a class="tab ${schedule.scope==k?'tab-active':''}" href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.date}&amp;scope=${k}">${k=='mine'?'担当授業':'全コース'}</a>
+        </c:forEach>
+      </nav>
+      <p class="quiet">就活予定は担任クラスのみ</p>
+    </div>
+  </c:if>
+  <div class="schedule-legend">
+    <c:forEach var="legend" items="${[['OPEN','開校日'],['HOLIDAY','休日'],['VACATION','休暇'],['CLOSED','休校'],['UNSET','未設定']]}">
+      <span data-kind="${legend[0]}">${legend[1]}</span>
+    </c:forEach>
+    <c:if test="${tab!='year'}"><span data-kind="SCHOOL">学校行事</span><span data-kind="JOB">就職活動</span></c:if>
+  </div>
+  <div data-schedule-view="${tab}" class="space-y-4">
     <c:choose>
-      <c:when test="${tab == 'month'}"><p class="text-sm text-base-content/75">${schedule.days[0].getSchoolYear()}年度の学校共通日程</p></c:when>
-      <c:when test="${schedule.staff}">
-        <nav aria-label="授業の表示対象" class="tabs tabs-border">
-          <a class="tab font-semibold ${schedule.scope == 'mine' ? 'tab-active' : ''}" aria-current="${schedule.scope == 'mine' ? 'page' : 'false'}"
-             href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.date}&amp;scope=mine">自分の担当</a>
-          <a class="tab font-semibold ${schedule.scope == 'all' ? 'tab-active' : ''}" aria-current="${schedule.scope == 'all' ? 'page' : 'false'}"
-             href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.date}&amp;scope=all">全コース</a>
-        </nav>
-      </c:when>
-      <c:otherwise><p class="break-all text-sm text-base-content/75"><c:out value="${schedule.viewer}"/>さんの履修授業</p></c:otherwise>
+      <c:when test="${tab == 'year'}"><%@ include file="annual.jspf" %></c:when>
+      <c:when test="${tab == 'month'}"><%@ include file="calendar.jspf" %></c:when>
+      <c:otherwise><%@ include file="weekly.jspf" %></c:otherwise>
     </c:choose>
   </div>
-  <c:choose>
-    <c:when test="${tab == 'month'}"><%@ include file="calendar.jspf" %></c:when>
-    <c:otherwise><%@ include file="weekly.jspf" %></c:otherwise>
-  </c:choose>
 </div>
+<%@ include file="dialog.jspf" %>

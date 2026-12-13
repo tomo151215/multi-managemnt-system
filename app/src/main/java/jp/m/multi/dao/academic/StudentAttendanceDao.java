@@ -20,6 +20,7 @@ public interface StudentAttendanceDao {
     Map<Long,List<Plan>> batchPlans(Connection c, List<Long> ids, int year, LocalDate monday, LocalDate end)
             throws SQLException;
     List<PeriodTotal> totals(Connection c, long student, LocalDate from, LocalDate through, LocalDate today) throws SQLException;
+    List<Lesson> activity(Connection c, long student, int year, LocalDate today) throws SQLException;
     List<Lesson> history(Connection c, long student, int year, LocalDate today, StudentInfoFilter filter)
             throws SQLException;
     List<Plan> plans(Connection c, long student, int year, LocalDate nextMonday, LocalDate until)

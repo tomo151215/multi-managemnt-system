@@ -1,0 +1,29 @@
+<%@ page pageEncoding="UTF-8" %>
+<ui:panel id="new-application" title="応募企業を登録">
+  <form action="${saveUrl}" method="post" class="space-y-4 text-sm" data-new-application>
+    <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+    <input type="hidden" name="token" value="${requestToken}">
+    <label class="grid gap-2 font-semibold">企業名・ふりがなで検索
+      <input class="input w-full" type="search" placeholder="企業名を入力" data-filter-companies autocomplete="off">
+    </label>
+    <div class="company-options">
+      <c:forEach var="co" items="${master.companies}">
+        <label data-company class="wrap-anywhere" data-no-translate>
+          <input class="radio radio-sm" name="company" value="${co.id}" type="radio" required>
+          <span><c:out value="${co.name}"/><small class="quiet block"><c:out value="${co.kana}"/></small></span>
+        </label>
+      </c:forEach>
+      <p class="quiet py-3" data-no-company ${empty master.companies?'':'hidden'}>一致する企業はありません。下から新しく登録できます。</p>
+    </div>
+    <label class="flex items-center gap-2 font-semibold"><input type="radio" class="radio radio-sm" name="company" value="0" required>新しい企業を登録</label>
+    <fieldset data-new-company class="grid gap-3 rounded-box bg-base-200 p-4" hidden disabled>
+      <p class="quiet">企業情報は全員が利用できます。同名の企業がないか確認してください。</p>
+      <label>企業名<input name="name" class="input mt-1 w-full" maxlength="180" required></label>
+      <label>ふりがな<input name="kana" class="input mt-1 w-full" maxlength="180" required></label>
+      <label>Webサイト（任意）<input name="website" type="url" maxlength="500" class="input mt-1 w-full"></label>
+    </fieldset>
+    <label class="grid gap-2">自分の応募メモ（任意）<textarea class="textarea w-full" name="memo"></textarea></label>
+    <p class="quiet">最初は「検討中」として保存します。応募したら案件の詳細から実際の応募を登録してください。</p>
+    <button class="btn btn-primary" name="operation" value="create">案件を作成</button>
+  </form>
+</ui:panel>

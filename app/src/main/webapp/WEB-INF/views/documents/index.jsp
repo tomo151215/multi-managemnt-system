@@ -1,11 +1,20 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <c:set var="isOwner" value="${sessionScope.loginUser.accountType == 'STUDENT'}" />
 <c:url var="documentList" value="/app/documents/index">
     <c:param name="student" value="${documents.studentId}" />
     <c:param name="tab" value="documents" />
 </c:url>
 <c:url var="certificatePost" value="/app/documents/certificate" />
+<nav class="tabs tabs-border mb-6 flex-wrap" aria-label="就職活動メニュー" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+    <c:url var="jobsUrl" value="${isOwner?'/app/career/applications':'/app/career/overview'}"/>
+    <a class="tab min-h-11" href="${jobsUrl}">進捗・統計</a>
+    <a class="tab min-h-11" href="${jobsUrl}?tab=${isOwner?'reservations':'teacher-reservation'}">会場予約</a>
+    <c:choose><c:when test="${isOwner}"><span class="tab tab-active min-h-11 font-bold" aria-current="page">履歴書・証明書</span></c:when>
+      <c:otherwise><a href="<c:url value='/app/academic/students'/>?section=documents" class="tab tab-active min-h-11 font-bold">生徒の履歴書</a></c:otherwise>
+    </c:choose>
+</nav>
 <p class="mb-6 wrap-anywhere text-sm text-base-content/80" data-no-translate>
     <c:out value="${documents.profile.number}" />　<c:out value="${documents.profile.name}" />
     <c:if test="${not empty documents.affiliation}">
@@ -14,15 +23,22 @@
         </span>
     </c:if>
 </p>
-<c:choose>
-    <c:when test="${not empty certificateMail}">
+<div hx-boost="true" hx-target="#dashboard-page" hx-push-url="true" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
+<c:if test="${not empty certificateMail}">
+    <ui:panel id="confirm-application" title="申請内容の確認" show="${true}">
+      <div hx-push-url="false">
         <%@ include file="confirmation.jspf" %>
-    </c:when>
-    <c:when test="${not empty documents.resume}">
+      </div>
+    </ui:panel>
+</c:if>
+<c:if test="${not empty documents.resume}">
+    <ui:panel id="edit-resume" title="履歴書" show="${true}">
+        <div hx-boost="false">
         <c:set var="draft" value="${empty submittedResume ? documents.resume : submittedResume}" />
         <%@ include file="resume.jspf" %>
-    </c:when>
-    <c:otherwise>
+        </div>
+    </ui:panel>
+</c:if>
         <div class="grid gap-10 ${isOwner ? 'lg:grid-cols-2' : 'max-w-2xl'}">
             <section class="min-w-0" aria-labelledby="resume-list-title">
                 <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -69,8 +85,14 @@
                 </c:choose>
             </section>
             <c:if test="${isOwner}">
-                <%@ include file="certificate.jspf" %>
+                <div class="space-y-4">
+                    <h2 class="text-xl font-bold">証明書</h2>
+                    <p class="quiet">成績証明書・卒業見込み証明書の申請文面を作成します。</p>
+                    <button class="btn" type="button" data-dialog="apply-certificate">証明書を申請</button>
+                    <ui:panel id="apply-certificate" title="証明書申請" show="${not empty certificateError or param.mode=='edit'}">
+                        <div hx-push-url="false"><%@ include file="certificate.jspf" %></div>
+                    </ui:panel>
+                </div>
             </c:if>
         </div>
-    </c:otherwise>
-</c:choose>
+</div>

@@ -36,7 +36,7 @@
 /* 短い一覧へ切り替えても、閲覧中のタブがスクロール領域の末端に押し下げられないようにする。 */
 #student-tabs { min-block-size: calc(100dvh - var(--navbar-height)); }
 
-@media (max-width: 639px) {
+@media (width < 48rem) {
     .student-info-page .card-body { padding: 1rem; }
     .student-info-page .stats {
         display: grid;

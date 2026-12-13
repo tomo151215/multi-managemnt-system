@@ -2,7 +2,7 @@
 <div class="max-w-3xl">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-xl font-bold">${draft.id == 0 ? '履歴書を新しく作成' : '履歴書を編集'}</h2>
-        <a class="link text-sm underline-offset-4" href="<c:out value='${documentList}' />">一覧へ戻る</a>
+
     </div>
     <c:if test="${not empty resumeError}">
         <p role="alert" class="alert alert-error alert-soft mb-5" tabindex="-1" autofocus><c:out value="${resumeError}" /></p>

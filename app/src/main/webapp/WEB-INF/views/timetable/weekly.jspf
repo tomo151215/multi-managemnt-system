@@ -1,7 +1,8 @@
 <%@ page pageEncoding="UTF-8" %>
-<div class="space-y-6 tabular-nums">
+<c:set var="jobTypes" value="${{'CONSIDER':'受験検討','BRIEFING':'会社説明会','DOCUMENT':'書類選考','WEB_TEST':'WEBテスト','WRITTEN':'筆記試験','INTERVIEW_1':'1次面接','INTERVIEW_2':'2次面接','INTERVIEW_3':'3次面接','INTERVIEW_4':'4次面接','FINAL':'最終面接'}}"/>
+<div class="agenda ${schedule.tab}">
   <c:forEach var="day" items="${schedule.days}">
-    <section class="border-b border-base-300" aria-labelledby="day-${day.date}">
+    <section data-kind="${day.kind}" aria-labelledby="day-${day.date}">
       <header class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-t-lg px-4 py-3 ${day.date == schedule.today ? 'bg-primary/10' : 'bg-base-200'}">
         <h2 id="day-${day.date}" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg font-bold">
           <c:if test="${day.date == schedule.today}"><span class="badge badge-primary badge-sm">今日</span></c:if>
@@ -13,7 +14,7 @@
             </c:when>
             <c:otherwise><time datetime="${day.date}">${day.getDateLabel()}</time></c:otherwise>
           </c:choose>
-          <span class="text-sm font-semibold">${day.getKindLabel()}</span>
+          <span class="text-sm font-semibold ink">${day.getKindLabel()}</span>
           <c:if test="${schedule.staff and day.kind == 'OPEN'}">
             <a class="btn btn-sm min-h-10" href="<c:url value='/app/timetable/change'/>?date=${day.date}">日別変更</a>
           </c:if>
@@ -23,16 +24,35 @@
       <c:if test="${not empty day.items}">
         <ul aria-label="学校の予定" class="flex flex-wrap gap-x-6 gap-y-2 border-b border-base-200 px-4 py-3 text-sm">
           <c:forEach var="item" items="${day.items}">
-            <li class="break-all"><span class="mr-2 font-semibold"><c:out value="${item.kind}"/></span><c:out value="${item.name}"/></li>
+            <li class="break-all ink" data-kind="SCHOOL"><span class="mr-2 font-semibold"><c:out value="${item.kind}"/></span><c:out value="${item.name}"/></li>
           </c:forEach>
         </ul>
+      </c:if>
+      <c:if test="${not empty day.appointments}">
+        <div class="my-2 space-y-1 text-sm" data-kind="JOB">
+          <c:choose>
+            <c:when test="${(schedule.tab=='week' && day.appointments.size()>1) || (day.appointments.size()>3 && empty inDialog)}">
+              <button class="btn tone-chip" aria-haspopup="dialog" hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}"
+                      hx-target="#schedule-detail" hx-swap="innerHTML" hx-push-url="false">就職関連予定 ${day.appointments.size()}件 ›</button>
+            </c:when>
+            <c:otherwise>
+              <h3 class="my-2 font-semibold ink">就職関連予定 ${day.appointments.size()}件</h3>
+              <c:forEach var="job" items="${day.appointments}">
+                <a class="job-row tone-chip" href="<c:url value='/app/career/${schedule.staff ? "overview" : "applications"}'/>?application=${job.application}">
+                  <strong>${job.time}</strong><c:out value="${job.student}"/> <c:out value="${job.company}"/>
+                  <span><c:out value="${jobTypes[job.kind]}" default="${job.kind}"/></span><c:out value="${job.place}"/>
+                </a>
+              </c:forEach>
+            </c:otherwise>
+          </c:choose>
+        </div>
       </c:if>
       <c:if test="${not empty day.notice}"><p class="px-4 py-3 text-sm font-medium"><c:out value="${day.notice}"/></p></c:if>
       <c:choose>
         <c:when test="${not empty day.lessons}">
           <ol class="divide-y divide-base-200">
             <c:forEach var="lesson" items="${day.lessons}">
-              <li class="grid grid-cols-[6.5rem_1fr] items-start gap-x-3 gap-y-1 px-3 py-4 sm:grid-cols-[9rem_1fr_12rem] sm:px-4">
+              <li data-kind="${lesson.kind == 'EVENT' || lesson.kind == 'EXAM' ? lesson.kind : 'LESSON'}" class="grid grid-cols-[6.5rem_1fr] items-start gap-x-3 gap-y-1 px-3 py-4 sm:grid-cols-[9rem_1fr_12rem] sm:px-4">
                 <div class="row-span-2 min-w-0 text-sm sm:row-span-1">
                   <p class="break-all font-semibold"><c:out value="${lesson.period}" default="時限未設定"/></p>
                   <c:if test="${not empty lesson.startsAt}"><p class="mt-1 text-base-content/75">${lesson.startsAt}〜${lesson.endsAt}</p></c:if>

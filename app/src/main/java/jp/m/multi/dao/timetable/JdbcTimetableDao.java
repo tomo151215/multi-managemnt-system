@@ -1,5 +1,7 @@
 package jp.m.multi.dao.timetable;
 
+import jp.m.multi.dto.timetable.TimetableDto.Appointment;
+import jp.m.multi.dao.Jdbc;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -18,6 +20,36 @@ public final class JdbcTimetableDao {
     public record Setup(boolean leave, boolean exited, boolean curriculumMissing, boolean enrollmentMissing,
             boolean timetableMissing, boolean homeroomMissing) { }
     public record Slot(LocalDate date, Lesson lesson) { }
+
+    /** 就活予定は本人または現在の担任に限定。授業の全コース表示とは独立した条件。 */
+    public List<Appointment> appointments(Connection c, LocalDate from, LocalDate to, Long student, long actor)
+            throws SQLException {
+        String scope = student != null ? "a.student_id=?" : """
+                EXISTS (SELECT 1 FROM student_membership m JOIN school_term t USING(term_id)
+                     JOIN term_curriculum tc ON tc.term_curriculum_id=m.term_curriculum_id
+                     JOIN annual_curriculum ac ON ac.curriculum_id=tc.curriculum_id
+                     JOIN homeroom_assignment h ON h.class_id=ac.class_id
+                     WHERE m.student_id=a.student_id AND CURRENT_DATE BETWEEN t.starts_on AND t.ends_on
+                       AND h.staff_id=? AND h.starts_on<=CURRENT_DATE
+                       AND NOT EXISTS(SELECT 1 FROM homeroom_assignment n WHERE n.class_id=h.class_id
+                           AND n.starts_on>h.starts_on AND n.starts_on<=CURRENT_DATE)
+                       AND NOT EXISTS(SELECT 1 FROM student_exit x WHERE x.student_id=m.student_id AND x.exit_on<=CURRENT_DATE))
+                """;
+        return Jdbc.query(c,"""
+                SELECT DATE(d.starts_at),CONCAT(DATE_FORMAT(d.starts_at,'%H:%i'),
+                    COALESCE(DATE_FORMAT(d.ends_at,IF(DATE(d.ends_at)=DATE(d.starts_at),'〜%H:%i','〜%m/%d %H:%i')),'')),
+                    CONCAT(s.family_name,' ',s.given_name),b.company_name,
+                    IF(d.selection_kind='OTHER',d.other_name,d.selection_kind),
+                    COALESCE(r.room_name,d.venue_detail),a.application_id
+                FROM selection_step d JOIN job_application a USING(application_id)
+                JOIN company b USING(company_id) JOIN student s USING(student_id)
+                LEFT JOIN school_booking bk USING(selection_id) LEFT JOIN room r USING(room_id)
+                WHERE d.starts_at>=? AND d.starts_at<? AND
+                """+scope+" ORDER BY d.starts_at,d.selection_id",r -> new Appointment(
+                r.getObject(1,LocalDate.class),r.getString(2),student==null?r.getString(3):null,
+                r.getString(4),r.getString(5),r.getString(6),r.getLong(7)),from.atStartOfDay(),to.plusDays(1).atStartOfDay(),
+                student==null?actor:student);
+    }
 
     public Map<LocalDate, CalendarDay> calendar(Connection c, LocalDate start, LocalDate end) throws SQLException {
         String sql = """

@@ -1,7 +1,11 @@
 <%@ page pageEncoding="UTF-8" %>
 <article class="card border border-base-300 bg-base-100">
   <div class="card-body">
-    <h2 class="card-title">履修科目・成績</h2>
+    <div class="workspace-head"><h2>${record.year}年度の履修科目</h2>
+      <p class="text-sm">履修 <strong>${record.gradeSummary.subjects}</strong> 科目　学期評価 ${record.gradeSummary.publishedMarks} 件
+        <c:if test="${record.gradeSummary.mean!=null}">　公開平均 <strong class="ink"><fmt:formatNumber value="${record.gradeSummary.mean}" maxFractionDigits="2"/> 点</strong></c:if>
+      </p>
+    </div>
     <form method="get" action="${meUrl}" hx-get="${meUrl}" hx-target="#student-results" hx-trigger="change, submit" class="my-2 flex flex-wrap items-end gap-3">
       <input type="hidden" name="year" value="${record.year}"><input type="hidden" name="tab" value="grades">
       <%@ include file="record-context.jspf" %>

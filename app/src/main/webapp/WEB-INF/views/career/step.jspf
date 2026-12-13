@@ -1,16 +1,34 @@
 <%@ page pageEncoding="UTF-8" %>
-<details class="my-4">
-    <summary class="cursor-pointer py-2 font-semibold">${empty step?'選考を追加':'予定を変更'}</summary>
+<button class="btn ${empty step?'btn-primary my-4':''}" type="button" data-dialog="step-${empty step?0:step.id}">${empty step?'＋ 選考を追加':'予定を変更'}</button>
+<ui:panel id="step-${empty step?0:step.id}" title="${empty step?'選考を追加':'選考予定を変更'}">
     <form method="post" action="${saveUrl}" class="mt-2 grid gap-4 text-sm md:grid-cols-2">
         <%@ include file="identity.jspf" %>
-        <label class="grid gap-2">表示順<input class="input w-full" name="order" type="number" min="1" value="${step.orderNo}" required></label>
+        <fieldset class="min-w-0 space-y-2 md:col-span-2" data-order-picker>
+            <legend class="font-semibold">選考を入れる位置</legend>
+            <div class="stages-scroll">
+                <ul class="steps">
+                    <li class="step" data-content="＋"><label>先頭<input class="radio radio-sm" type="radio" name="after" value="0" required
+                        ${empty detail.steps or (not empty step and detail.steps[0].id==step.id)?'checked':''}></label></li>
+                    <c:forEach var="prior" items="${detail.steps}" varStatus="idx">
+                        <c:if test="${empty step or prior.id!=step.id}">
+                            <li class="step step-primary" data-content="${idx.count - (not empty step and prior.orderNo>step.orderNo?1:0)}"><label><c:out value="${prior.kind=='OTHER'?prior.other:kinds[prior.kind]}"/>の後
+                                <c:if test="${not empty prior.start}"><small class="quiet">${fn:substring(prior.start,5,16)}</small></c:if>
+                                <input class="radio radio-sm" type="radio" name="after" value="${prior.id}" required
+                                ${(empty step and idx.last) or (not empty step and not idx.last and detail.steps[idx.index+1].id==step.id)?'checked':''}></label>
+                            </li>
+                        </c:if>
+                    </c:forEach>
+                </ul>
+            </div>
+            <output class="quiet" aria-live="polite"></output>
+        </fieldset>
         <label class="grid gap-2">選考種別
             <select class="select w-full" name="kind" required>
                 <option value="">選択してください</option>
                 <c:forEach var="k" items="${kinds}"><option value="${k.key}" ${step.kind==k.key?'selected':''}>${k.value}</option></c:forEach>
             </select>
         </label>
-        <label class="grid gap-2 md:col-span-2">その他の場合の名称<input class="input w-full" name="other" maxlength="150" value="<c:out value='${step.other}' />"></label>
+        <label class="grid gap-2">その他の場合の名称<input class="input w-full" name="other" maxlength="150" value="<c:out value='${step.other}' />"></label>
         <label class="grid min-w-0 gap-2">開始日時（未定なら空欄）<input class="input w-full" type="datetime-local" step="any" name="starts" value="${step.start.replace(' ','T')}"></label>
         <label class="grid min-w-0 gap-2">終了日時（未定なら空欄）<input class="input w-full" type="datetime-local" step="any" name="ends" value="${step.end.replace(' ','T')}"></label>
         <label class="grid gap-2 md:col-span-2">日時の補足<input class="input w-full" name="note" maxlength="255" value="<c:out value='${step.note}' />"></label>
@@ -20,6 +38,17 @@
             </select>
         </label>
         <label class="grid gap-2">会場の詳細<input class="input w-full" name="location" maxlength="255" value="<c:out value='${step.location}' />"></label>
+        <c:if test="${(empty step or not step.booked) and not empty venues}">
+            <fieldset class="space-y-3 rounded-box bg-base-200 p-4 md:col-span-2">
+                <label class="flex items-center gap-2"><input class="checkbox" type="checkbox" name="reserve" value="yes">選考と同時に校内会場を予約</label>
+                <div data-room-chooser hidden>
+                    <label class="grid gap-1">会場<select name="room" class="select w-full">
+                        <c:forEach var="room" items="${venues}"><option value="${room.room}"><c:out value="${room.roomName}"/></option></c:forEach>
+                    </select></label>
+                    <p class="quiet mt-2">選考日時と同じ時間を予約します。平日の開校時間内で指定してください。<a class="link" target="_blank" rel="noopener" href="${careerUrl}?tab=reservations">空き枠を別画面で確認</a></p>
+                </div>
+            </fieldset>
+        </c:if>
         <button class="btn btn-primary justify-self-start" name="operation" value="step">予定を保存</button>
     </form>
-</details>
+</ui:panel>

@@ -79,7 +79,7 @@
 
 .login-content header { margin-bottom: 1.75rem; }
 
-@media (max-width: 800px) {
+@media (width < 64rem) {
     .login-panel.card {
         grid-template-columns: minmax(0, 1fr);
         max-width: 28rem;
@@ -90,7 +90,13 @@
     .login-toolbar, .login-content header { margin-bottom: 1.25rem; }
 }
 
-@media (max-width: 800px) and (max-height: 660px) {
+@media (width < 48rem) {
+    .login-page { padding: 16px; }
+    .login-toolbar { gap: 10px; }
+    .login-poster :is(img, canvas) { max-width: min(100%, 26svh); }
+}
+
+@media (width < 64rem) and (max-height: 660px) {
     .login-panel .login-poster { display: none; }
 }
 

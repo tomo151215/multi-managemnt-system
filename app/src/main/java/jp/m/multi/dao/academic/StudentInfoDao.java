@@ -16,6 +16,7 @@ import jp.m.multi.dto.academic.StudentEdit;
 import jp.m.multi.dto.academic.StudentInfoDto.Editor;
 
 public interface StudentInfoDao {
+    jp.m.multi.dto.academic.StudentInfoDto.CareerDigest careerDigest(Connection c, long student) throws SQLException;
     Profile profile(Connection c, long student, long account) throws SQLException;
     Profile profileForStaff(Connection c, long student) throws SQLException;
     Editor editor(Connection c, long student) throws SQLException;
@@ -32,6 +33,7 @@ public interface StudentInfoDao {
     List<StudentDirectoryDto.Row> students(Connection c, long staff, int year, LocalDate today,
             StudentDirectoryFilter filter) throws SQLException;
     List<Membership> memberships(Connection c, long student, LocalDate today) throws SQLException;
+    List<Integer> qualificationYears(Connection c, long student) throws SQLException;
     List<Qualification> qualifications(Connection c, long student) throws SQLException;
     List<QualificationName> qualificationNames(Connection c) throws SQLException;
     int saveQualification(Connection c, QualificationEdit edit) throws SQLException;

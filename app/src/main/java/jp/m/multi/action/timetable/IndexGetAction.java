@@ -19,6 +19,14 @@ public class IndexGetAction extends Action {
             TimetableFilter filter = TimetableFilter.parse(request.getParameterMap());
             var service = AppContext.from(request.getServletContext()).getTimetableService();
             request.setAttribute("schedule", service.load(Web.getLoginUser(request), filter));
+            request.setAttribute("activeTab",filter.tab());
+            if ("day".equals(filter.tab()) && PageView.isPartialRequest(request)
+                    && "schedule-detail".equals(request.getHeader("HX-Target"))) {
+                response.setHeader("Cache-Control","private, no-store");
+                response.addHeader("Vary","HX-Target");
+                Web.view(request,response,"timetable/day");
+                return;
+            }
             if (filter.tab().equals("month")) {
                 request.setAttribute("calendarNotice",request.getSession().getAttribute("calendarNotice"));
                 request.setAttribute("calendarError",request.getSession().getAttribute("calendarError"));

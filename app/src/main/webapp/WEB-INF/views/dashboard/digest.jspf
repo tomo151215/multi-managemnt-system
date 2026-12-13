@@ -1,0 +1,29 @@
+<%@ page pageEncoding="UTF-8" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
+<c:url var="academic" value="/app/academic/me"/>
+<c:url var="jobs" value="/app/career/applications"/>
+<c:set var="attendance" value="${record.attendance}"/>
+<c:set var="grades" value="${record.gradeSummary}"/>
+<div class="home-digest">
+  <%@ include file="identity.jspf" %>
+  <nav aria-label="学習と就職活動の概要">
+    <a data-kind="PRESENT" href="${academic}">
+      <span>認定出席ペース</span>
+      <strong><c:choose><c:when test="${attendance.total>0}"><fmt:formatNumber value="${attendance.getPace()}" maxFractionDigits="2"/>%</c:when><c:otherwise>実績なし</c:otherwise></c:choose></strong>
+      <small>認定 ${attendance.credited} / ${attendance.total} コマ</small>
+    </a>
+    <a data-kind="LESSON" href="${academic}?tab=grades">
+      <span>履修・成績</span>
+      <strong>${grades.subjects} 科目</strong>
+      <small><c:choose><c:when test="${grades.mean!=null}">公開平均 <fmt:formatNumber value="${grades.mean}" maxFractionDigits="2"/> 点</c:when><c:otherwise>公開成績なし</c:otherwise></c:choose></small>
+    </a>
+    <a data-kind="JOB" href="${jobs}">
+      <span>就職活動</span>
+      <strong>応募 ${career.applications} 件</strong>
+      <small><c:choose>
+        <c:when test="${not empty career.application}">次の選考　${career.starts}　<c:out value="${career.company}"/></c:when>
+        <c:otherwise>次の選考予定はありません</c:otherwise>
+      </c:choose></small>
+    </a>
+  </nav>
+</div>

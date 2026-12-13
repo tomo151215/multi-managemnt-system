@@ -8,7 +8,11 @@ var destination = new URL(
 // コピー先のフォルダーを作る
 await mkdir(destination, { recursive: true });
 
-// サブメニューの展開にのみ使用。ライセンス表記を含む配布ファイルをそのまま配信する。
+// 集計グラフと画面遷移。外部CDNには接続しない。
+await copyFile(new URL("../node_modules/chart.js/dist/chart.umd.min.js", import.meta.url),
+    new URL("chart.umd.min.js", destination));
+await copyFile(new URL("../node_modules/chart.js/LICENSE.md", import.meta.url),
+    new URL("chart.LICENSE", destination));
 await copyFile(new URL("../node_modules/gsap/dist/gsap.min.js", import.meta.url),
     new URL("gsap.min.js", destination));
 

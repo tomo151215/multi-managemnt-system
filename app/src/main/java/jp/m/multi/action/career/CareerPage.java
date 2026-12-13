@@ -29,6 +29,8 @@ final class CareerPage {
         try {
             if (!staff && req.getParameterValues("student")!=null) throw new SecurityException();
             String tab=f.value("tab","overview");
+            boolean master="companies".equals(tab) || "1".equals(f.value("master",""));
+            if(master) tab="overview";
             String search=f.value("q","");
             if (tab.equals("documents") && !staff) {
                 Web.redirect(req,res,"/app/documents/index");
@@ -36,13 +38,22 @@ final class CareerPage {
             }
             req.setAttribute("staffView",staff);
             req.setAttribute("careerTab",tab);
+            req.setAttribute("activeTab",tab);
             if (tab.equals("overview")) {
+
+                req.setAttribute("masterOpen",master);
+                req.setAttribute("requestToken",UUID.randomUUID().toString());
                 var filters = new Filter(search, f.value("state",""),f.value("kind",""),f.value("result",""),
                         f.value("cohort","course"),f.value("sort","number"),Long.parseLong(f.value("student","0")),
                         Long.parseLong(f.value("application","0")),Integer.parseInt(f.value("page","1")));
                 req.setAttribute("filters",filters);
                 var overview=service.load(actor,filters);
                 req.setAttribute("overview",overview);
+                if (overview.detail()==null) {
+                    req.setAttribute("master",service.companies(actor,Long.parseLong(f.value("company","0")),
+                            master ? f.value("companySearch","") : ""));
+                }
+                if(!staff && overview.detail()!=null) req.setAttribute("venues",context.getBookingService().venues(actor));
                 if(staff && overview.detail()==null) {
                     String applications=f.value("maxApplications","");
                     String offers=f.value("maxOffers","");
@@ -55,12 +66,10 @@ final class CareerPage {
                 String date=f.value("date","");
                 var rooms=context.getBookingService().load(actor,date.isEmpty() ? null : LocalDate.parse(date),search);
                 req.setAttribute("rooms",rooms);
+                req.setAttribute("bookingWeek",context.getBookingService().week(actor,rooms.day(),Long.parseLong(f.value("room","0"))));
                 long selection=Long.parseLong(f.value("selection","0"));
                 if (selection<0 || (selection==0 && req.getParameter("selection")!=null)) throw new NumberFormatException();
                 req.setAttribute("bookingSelection",selection);
-            } else if (tab.equals("companies")) {
-                req.setAttribute("master",service.companies(actor,Long.parseLong(f.value("company","0")),search));
-                req.setAttribute("requestToken",UUID.randomUUID().toString());
             } else {
                 throw new IllegalArgumentException();
             }

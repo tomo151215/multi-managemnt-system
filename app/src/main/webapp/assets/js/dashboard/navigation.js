@@ -32,15 +32,18 @@
     function sync(focus) {
         const page = document.getElementById("dashboard-page");
         if (!page) return;
-        document.title = page.dataset.pageTitle;
+        document.title = window.dashboardI18n?.translate(page.dataset.pageTitle) ?? page.dataset.pageTitle;
         const links = Array.from(document.querySelectorAll("#dashboard-menu a[data-menu-key]"));
-        const group = links.filter(link => link.dataset.menuKey === page.dataset.activeMenu);
-        const selected = group.find(link => link.dataset.tab === page.dataset.activeTab) ?? group[0];
+        const key = ["academic","settings"].includes(page.dataset.activeMenu) ? "home" : page.dataset.activeMenu;
+        const tab = page.dataset.activeMenu === "settings" ? "settings" :
+            page.dataset.activeMenu === "academic" ? "students" : page.dataset.activeTab;
+        const group = links.filter(link => link.dataset.menuKey === key);
+        const selected = group.find(link => link.dataset.tab === tab) ?? group[0];
         links.forEach(link => link.removeAttribute("aria-current"));
         if (selected) {
             selected.setAttribute("aria-current", "page");
             const details = selected.closest("details");
-            if (details) details.open = true;
+            if (details && matchMedia("(width >= 64rem)").matches) details.open = true;
         }
         if (focus) {
             document.getElementById("main-content").scrollTop = 0;

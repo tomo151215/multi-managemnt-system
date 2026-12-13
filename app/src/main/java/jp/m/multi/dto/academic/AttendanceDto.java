@@ -7,7 +7,16 @@ import java.util.List;
 import java.util.Map;
 
 public record AttendanceDto(int total, int credited, Map<String, Integer> counts,
-        List<Lesson> history, boolean more, List<Subject> subjects) {
+        List<Lesson> history, boolean more, List<Subject> subjects, List<Lesson> activity) {
+    public record Day(LocalDate date, List<Lesson> lessons) { }
+
+    public List<Day> days(int year) {
+        var grouped = activity.stream().collect(java.util.stream.Collectors.groupingBy(Lesson::date));
+        var start = LocalDate.of(year, 4, 1);
+        return start.datesUntil(start.plusYears(1))
+                .map(date -> new Day(date, grouped.getOrDefault(date, List.of()))).toList();
+    }
+
     public BigDecimal getPace() { return percent(credited, total); }
 
     public record Lesson(LocalDate date, String period, String subject, String event,

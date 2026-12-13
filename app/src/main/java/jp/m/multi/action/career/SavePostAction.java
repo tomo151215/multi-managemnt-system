@@ -21,7 +21,7 @@ public final class SavePostAction extends Action {
         try {
             var operation=form.value("operation","");
             if (operation.equals("company") || operation.equals("office")) {
-                base+="?tab=companies&company="+form.number("company");
+                base+="?tab=overview&master=1&company="+form.number("company");
             } else if (!operation.equals("create")) {
                 base+="?tab=overview&application="+form.number("application");
             }
@@ -37,12 +37,13 @@ public final class SavePostAction extends Action {
         } catch (SQLException e) {
             String reason = switch (e.getErrorCode()) {
                 case 1062 -> "同じ表示順または登録済みのリクエストです。一覧を確認してください。";
-                case 1452,3819 -> "対象や選考結果に矛盾があります。入力内容を確認してください。";
-                case 1644 -> "在籍状態、応募の進捗、予約中の日程と矛盾する変更はできません。";
+                case 1216,1217,1451,1452,3819 -> "対象や選考結果に矛盾があります。入力内容を確認してください。";
+                case 1213,1205 -> "同時に変更されました。最新の内容を確認してください。";
+                case 1644 -> "在籍・進捗、開校時間、選考日時と前後5分の空きを確認してください。変更は保存されていません。";
                 default -> throw e;
             };
             req.getSession().setAttribute("careerError",reason);
         }
-        Web.redirect(req,res,base);
+        Web.redirectPage(req,res,base);
     }
 }

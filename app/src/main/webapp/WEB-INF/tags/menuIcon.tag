@@ -4,6 +4,9 @@
 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <c:choose>
+        <c:when test="${menuKey == 'qualifications'}">
+            <circle cx="12" cy="9" r="6.5"/><path d="m9 9 2 2 4-4M8 14l-2 8 6-3 6 3-2-8"/>
+        </c:when>
         <c:when test="${menuKey == 'home'}">
             <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-9h6v9"/>
             <path class="home-door" d="M9 12h6v9H9Z" fill="var(--icon-face)"/>

@@ -1,13 +1,13 @@
 <%@ page pageEncoding="UTF-8" %>
-<details>
-    <summary class="cursor-pointer py-2 text-sm font-semibold">${empty qa ? '質問と回答を追加' : '質問と回答を編集'}</summary>
+<button type="button" class="btn btn-sm" data-dialog="qa-${step.id}-${empty qa?0:qa.id}">${empty qa?'質問と回答を追加':'質問と回答を編集'}</button>
+<ui:panel id="qa-${step.id}-${empty qa?0:qa.id}" title="質問と回答">
     <form method="post" action="${saveUrl}" class="grid gap-3 text-sm">
         <%@ include file="identity.jspf" %>
         <input type="hidden" name="qa" value="${empty qa ? 0 : qa.id}">
         <input type="hidden" name="qaVersion" value="${qa.version}">
-        <label class="grid gap-2">表示順<input class="input w-32" type="number" name="order" value="${qa.orderNo}" min="1" required></label>
+        <input type="hidden" name="order" value="${empty qa?0:qa.orderNo}">
         <label class="grid gap-2">質問<textarea class="textarea w-full" name="question" required><c:out value="${qa.question}" /></textarea></label>
         <label class="grid gap-2">回答<textarea class="textarea w-full" name="answer"><c:out value="${qa.answer}" /></textarea></label>
         <button class="btn justify-self-start" name="operation" value="question">質問と回答を保存</button>
     </form>
-</details>
+</ui:panel>

@@ -1,0 +1,57 @@
+.dashboard-shell {
+    --tone-class: #4c51c5;
+    --tone-job: #a74b14;
+    --tone-open: #087461;
+    --tone-holiday: #b53551;
+    --tone-vacation: #2261ae;
+    --tone-muted: #606978;
+    --tone-school: #833aaa;
+    --tone: var(--tone-class);
+    --faint: color-mix(in srgb,var(--color-base-content) 73%,var(--color-base-100));
+    font-variant-numeric:tabular-nums;
+    accent-color:var(--color-primary);
+}
+[data-theme="dark"] .dashboard-shell {
+    --tone-class:#b7baff; --tone-job:#ffb576; --tone-open:#61ddc2;
+    --tone-holiday:#ff91a8; --tone-vacation:#8bcaff; --tone-school:#dba6ff; --tone-muted:#b2c1d0;
+}
+[data-kind="OPEN"],[data-kind="PRESENT"] {--tone:var(--tone-open)}
+[data-kind="HOLIDAY"],[data-kind="ABSENT"] {--tone:var(--tone-holiday)}
+[data-kind="VACATION"],[data-kind="EXCUSED"] {--tone:var(--tone-vacation)}
+[data-kind="CLOSED"],[data-kind="UNSET"],[data-kind="UNCONFIRMED"] {--tone:var(--tone-muted)}
+[data-kind="JOB"],[data-kind="LATE"] {--tone:var(--tone-job)}
+[data-kind="SCHOOL"],[data-kind="EVENT"],[data-kind="EARLY"] {--tone:var(--tone-school)}
+[data-kind="EXAM"] {--tone:var(--tone-holiday)}
+[data-kind="NORMAL"],[data-kind="HR"],[data-kind="LESSON"] {--tone:var(--tone-class)}
+.ink {color:var(--tone)}
+.tone-chip {color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,var(--color-base-100));border:none}
+.dashboard-shell :focus-visible {outline-offset:3px;outline:2px solid var(--color-primary)}
+.dashboard-shell h1 {font-size:clamp(1.3rem,2vw,1.65rem);letter-spacing:.01em;line-height:1.4}
+.dashboard-shell h2 {line-height:1.5}
+.workspace-head {display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}
+.workspace-head h1,.workspace-head h2 {font-weight:700}
+.workspace-head h2 {font-size:1.075rem}
+.workspace-head .tabs {flex-wrap:wrap}
+.workspace-head .tab {min-height:40px;font-weight:600}
+.workspace-head .tab-active {color:var(--shell-ink)}
+.quiet {font-size:.84rem; color:var(--faint);line-height:1.6}
+.workspace-dialog {z-index:30;background:rgb(9 15 35 / .42);overscroll-behavior:contain}
+.workspace-dialog .modal-box {width:min(94vw,46rem);max-width:none;max-height:90dvh;overscroll-behavior:contain; padding:0;}
+.workspace-dialog .dialog-head {position:sticky;z-index:4;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:var(--color-base-100);border-bottom:1px solid var(--shell-line);}
+.dialog-head h2 {font-weight:700;font-size:1.08rem;overflow-wrap:anywhere}
+.workspace-dialog .dialog-body {padding:20px 22px 24px;min-width:0}
+.dashboard-shell .chart-box {position:relative;height:215px;min-width:0;margin-block:14px}
+.dashboard-shell .chart-box canvas {max-width:100%}
+.dashboard-shell .btn {height:auto; min-height:40px;line-height:1.4;white-space:normal}
+.dashboard-shell .btn.btn-sm {min-height:36px}
+.dashboard-shell .btn.btn-circle {min-height:0;}
+.dashboard-shell .btn.btn-square {min-height:40px; width:40px;}
+.dashboard-shell .btn.dashboard-menu-trigger {width:44px}
+@media (width < 48rem){
+    .workspace-dialog .modal-box {width:100%;max-height:94dvh;border-radius:20px 20px 0 0}
+    .workspace-dialog {align-items:end}
+    .workspace-dialog .dialog-head,.workspace-dialog .dialog-body {padding-inline:16px}
+    .workspace-dialog .dialog-body {padding-bottom:max(24px,env(safe-area-inset-bottom))}
+    .dashboard-shell .dashboard-content .btn {min-height:42px}
+    .workspace-head .tab {padding-inline:12px}
+}

@@ -8,7 +8,7 @@
 <c:set var="states" value="${{'PUBLIC':'公開中','PRIVATE':'非公開','MISSING':'未入力','INCOMPLETE':'設定未完了','UNAVAILABLE':'算出不可'}}" />
 <c:set var="sorts" value="${{'number':'学籍番号順','kana':'ふりがな順','term':'学期順','subject':'科目名順','high':'点数が高い順','low':'点数が低い順','band':'年間評価順'}}" />
 <section class="space-y-5" hx-boost="true" hx-target="#dashboard-page" hx-push-url="true" hx-swap="outerHTML show:top">
-  <nav class="tabs tabs-border" aria-label="成績管理">
+  <nav class="tabs tabs-border flex-wrap" aria-label="成績管理">
     <c:forEach var="tab" items="${['index','registration']}">
       <c:url var="tabUrl" value="/app/grades/index">
         <c:param name="tab" value="${tab}" />
@@ -22,6 +22,7 @@
       <a href="<c:out value='${tabUrl}' />" class="tab font-semibold ${tab == filters.tab ? 'tab-active' : ''}"
          aria-current="${tab == filters.tab ? 'page' : 'false'}">${tab == 'index' ? '成績閲覧' : '成績登録・訂正'}</a>
     </c:forEach>
+    <a class="tab font-semibold" href="<c:url value='/app/academic/students'/>?section=grades">生徒別の履修・成績</a>
   </nav>
   <c:if test="${saved}"><p role="status" class="alert alert-success">評価点と公開状況を保存しました。</p></c:if>
   <%@ include file="filters.jspf" %>

@@ -19,7 +19,7 @@ import jp.m.multi.util.Web;
 import static jp.m.multi.action.academic.StudentRecordPage.value;
 
 public class StudentsGetAction extends Action {
-    private static final Set<String> LIST = Set.of("listYear", "listTerm", "scope", "q", "sort", "listPage");
+    private static final Set<String> LIST = Set.of("listYear", "listTerm", "scope", "q", "sort", "listPage", "section");
 
     @Override
     public AccessLevel getAccessLevel() {
@@ -37,6 +37,12 @@ public class StudentsGetAction extends Action {
                     throw new IllegalArgumentException("指定できない表示条件です。");
                 }
             }
+            String section = value(request, "section", "students");
+            if (!Set.of("students", "qualifications", "documents", "attendance", "grades").contains(section)) {
+                throw new IllegalArgumentException("一覧の種類を確認してください。");
+            }
+            request.setAttribute("activeTab", section);
+            request.setAttribute("focusedRecord", !section.equals("students"));
             String year = value(request, "listYear", null);
             var search = new StudentDirectoryFilter(year == null ? null : Integer.valueOf(year),
                     Integer.parseInt(value(request, "listTerm", "0")), value(request, "scope", "all"),
@@ -49,12 +55,29 @@ public class StudentsGetAction extends Action {
                 request.setAttribute("directory", service.directory(actor, search));
                 request.setAttribute("removalResult",request.getSession().getAttribute("removalResult"));
                 request.getSession().removeAttribute("removalResult");
-                PageView.render(request, response, "生徒要録", "academic", "academic/students");
+                String title = switch (section) {
+                    case "qualifications" -> "資格情報";
+                    case "grades" -> "生徒別の履修・成績";
+                    case "attendance" -> "生徒別の出欠";
+                    case "documents" -> "生徒の履歴書";
+                    default -> "生徒要録";
+                };
+                String menu = switch (section) {
+                    case "documents" -> "career";
+                    case "students" -> "home";
+                    default -> section;
+                };
+                PageView.render(request, response, title, menu, "academic/students");
                 return;
             }
             long id = StudentRecordPage.studentId(request);
             var filter = StudentRecordPage.filters(request);
-            request.setAttribute("record", service.loadForStaff(actor, id, filter));
+            if (!section.equals("students") && !filter.tab().equals(section)
+                    && !(section.equals("attendance") && filter.tab().equals("subjects"))) {
+                throw new IllegalArgumentException("一覧と個票の種類が一致しません。");
+            }
+            request.setAttribute("record", service.loadForStaff(actor, id, filter,
+                    StudentRecordPage.includeActivity(request), !section.equals("students")));
             request.setAttribute("filters", filter);
             request.setAttribute("staffStudentId", id);
             if (Long.valueOf(id).equals(request.getSession().getAttribute(StudentPostAction.NOTICE))) {

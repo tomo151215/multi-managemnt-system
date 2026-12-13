@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <article class="card border border-base-300 bg-base-100">
   <div class="card-body gap-4">
-    <h2 class="card-title" id="qualification-history">資格取得一覧</h2>
+    <h2 class="card-title" id="qualification-history">${record.year}年度の受験履歴　<span class="badge badge-soft badge-success">合格 ${record.passes} 件</span></h2>
     <c:if test="${staffView}">
       <c:if test="${qualificationSaved}"><p role="status" class="alert alert-success">受験記録を保存しました。</p></c:if>
       <c:choose>
@@ -14,9 +14,21 @@
     </c:if>
     <c:choose>
       <c:when test="${empty record.qualifications}"><p class="rounded-xl bg-base-200/60 p-5 text-sm">この年度の受験履歴はありません。</p></c:when>
-      <c:otherwise><ul class="divide-y divide-base-300">
+      <c:otherwise>
+        <div data-exams>
+          <div class="flex flex-wrap items-end gap-3 text-sm">
+            <label class="grid min-w-0 flex-1 gap-1">資格名<input type="search" class="input w-full" data-exam-name></label>
+            <label class="grid gap-1">結果<select class="select w-auto" data-exam-result>
+              <option value="">すべて</option><option value="PASSED">合格</option>
+              <option value="PENDING">結果待ち</option><option value="FAILED">不合格</option>
+            </select></label>
+          </div>
+          <p class="quiet my-3" data-exam-total aria-live="polite">${record.qualifications.size()} 件・新しい順</p>
+          <ol class="steps steps-vertical exam-steps">
         <c:forEach var="q" items="${record.qualifications}">
-          <li class="py-4 first:pt-0 last:pb-0">
+          <li data-exam="${q.result}" data-name="<c:out value='${q.name}'/>" data-content="${q.result=='PASSED'?'✓':q.result=='PENDING'?'…':'×'}"
+              class="step ${q.result=='PASSED'?'step-success':q.result=='PENDING'?'step-warning':'step-error'}">
+            <div class="exam-entry">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="font-semibold"><c:out value="${q.name}" /> <span class="text-sm font-normal text-base-content/70">第${q.attempt}回</span></h3>
               <span class="badge" data-tone="${q.result == 'PASSED' ? 'positive' : q.result == 'PENDING' ? 'warning' : 'negative'}">${q.result == 'PASSED' ? '合格' : q.result == 'PENDING' ? '結果待ち' : '不合格'}</span>
@@ -39,9 +51,10 @@
               <c:set var="creating" value="${false}" />
               <%@ include file="qualification-form.jspf" %>
             </c:if>
+            </div>
           </li>
         </c:forEach>
-      </ul></c:otherwise>
+      </ol></div></c:otherwise>
     </c:choose>
   </div>
 </article>

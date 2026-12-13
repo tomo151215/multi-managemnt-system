@@ -17,15 +17,32 @@ public final class BookingService {
 
     public BookingService(DataSource source, Clock clock) { this.source=source; this.clock=clock; }
 
+    public jp.m.multi.dto.career.Career.Week week(LoginUserDto actor, LocalDate date, long room) throws SQLException {
+        long owner=CareerService.owner(actor);
+        checkDate(date);
+        try(var c=source.getConnection()) { return dao.week(c,owner,date,room,LocalDateTime.now(clock)); }
+    }
+
+    public java.util.List<jp.m.multi.dto.career.Career.Slot> venues(LoginUserDto actor) throws SQLException {
+        CareerService.owner(actor);
+        try(var c=source.getConnection()) { return dao.venues(c); }
+    }
+
     public Rooms load(LoginUserDto actor, LocalDate date, String search) throws SQLException {
         long owner = CareerService.owner(actor);
-        if (date != null) checkDate(date);
+        if (date == null) {
+            date = LocalDate.now(clock);
+            if (date.getDayOfWeek().getValue() > 5) {
+                date = date.with(java.time.temporal.TemporalAdjusters.next(java.time.DayOfWeek.MONDAY));
+            }
+        }
+        checkDate(date);
         try (var c = source.getConnection()) {
             c.setReadOnly(true);
             c.setTransactionIsolation(java.sql.Connection.TRANSACTION_REPEATABLE_READ);
             c.setAutoCommit(false);
             try {
-                var result = dao.rooms(c,owner,date==null ? LocalDate.now(clock) : date,search==null ? "" : search);
+                var result = dao.rooms(c,owner,date,search==null ? "" : search);
                 c.commit();
                 return result;
             } catch (SQLException | RuntimeException e) {

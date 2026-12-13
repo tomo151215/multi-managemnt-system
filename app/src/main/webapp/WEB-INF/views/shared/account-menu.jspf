@@ -36,8 +36,17 @@
             </div>
         </fieldset>
 
-        <div class="mt-5 space-y-2 border-t border-base-300 pt-4">
-            <a href="<c:url value='/app/auth/password' />" class="btn btn-block">
+        <div class="mt-5 space-y-2 border-t border-base-300 pt-4" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+            <c:choose>
+                <c:when test="${account.accountType == 'STAFF'}">
+                    <a href="<c:url value='/app/academic/students'/>" class="btn btn-block">生徒要録</a>
+                    <a href="<c:url value='/app/settings/index'/>" class="btn btn-block">学校設定</a>
+                </c:when>
+                <c:otherwise>
+                    <a href="<c:url value='/app/academic/me?tab=profile'/>" class="btn btn-block">本人情報</a>
+                </c:otherwise>
+            </c:choose>
+            <a hx-boost="false" href="<c:url value='/app/auth/password' />" class="btn btn-block">
                 <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="5" y="10" width="14" height="11" rx="2" />
                     <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />

@@ -12,7 +12,7 @@ public record TimetableFilter(String tab, LocalDate date, String scope) {
     public static final TimetableFilter TODAY = new TimetableFilter("day", null, "mine");
 
     public TimetableFilter {
-        if (!Set.of("day", "week", "month").contains(tab) || !Set.of("mine", "all").contains(scope)) {
+        if (!Set.of("day", "week", "month", "year").contains(tab) || !Set.of("mine", "all").contains(scope)) {
             throw new IllegalArgumentException("時間割の表示期間と対象を確認してください。");
         }
         if (date != null && (date.isBefore(FIRST_DAY) || date.isAfter(LAST_DAY))) {

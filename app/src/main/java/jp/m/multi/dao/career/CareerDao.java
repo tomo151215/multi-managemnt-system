@@ -35,6 +35,17 @@ public final class CareerDao {
                     f.kind(),f.kind(),f.result(),f.result(),(f.page()-1L)*30);
     }
 
+    /** 応募一覧で認可された案件だけを1回で取得する。 */
+    public java.util.Map<Long,List<Stage>> stages(Connection c,List<Application> apps) throws SQLException {
+        if(apps.isEmpty()) return java.util.Map.of();
+        String params=String.join(",",java.util.Collections.nCopies(apps.size(),"?"));
+        return query(c,"SELECT application_id,selection_kind,other_name,state_code,result_code FROM selection_step "
+                +"WHERE application_id IN ("+params+") ORDER BY application_id,sort_no",
+                r->new Stage(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5)),
+                apps.stream().map(Application::id).toArray())
+                .stream().collect(java.util.stream.Collectors.groupingBy(Stage::application));
+    }
+
     public Detail detail(Connection c, long owner, long id) throws SQLException {
         var app = query(c, APPLICATION + " AND a.application_id=?", CareerDao::map, owner,owner,id)
                 .stream().findFirst().orElseThrow(SecurityException::new);
@@ -43,7 +54,7 @@ public final class CareerDao {
                        d.state_code,d.result_code,d.venue_code,d.venue_detail,d.row_version,b.selection_id IS NOT NULL
                 FROM selection_step d LEFT JOIN school_booking b USING(selection_id)
                 WHERE d.application_id=? ORDER BY d.sort_no
-                """, r -> new Step(r.getLong(1),r.getInt(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),
+                """, r -> new Step(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),
                     r.getString(7),r.getString(8),r.getString(9),r.getString(10),r.getString(11),r.getLong(12),
                     r.getBoolean(13)),id);
         var questions = query(c, """

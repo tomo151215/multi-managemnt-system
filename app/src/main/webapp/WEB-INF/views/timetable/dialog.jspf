@@ -1,0 +1,9 @@
+<%@ page pageEncoding="UTF-8" %>
+<dialog id="schedule-dialog" aria-labelledby="schedule-title" class="modal workspace-dialog" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+    <div class="modal-box">
+        <div class="dialog-head"><h2 id="schedule-title">この日の予定</h2>
+            <form method="dialog" hx-boost="false"><button class="btn btn-circle btn-ghost text-xl" aria-label="閉じる">×</button></form>
+        </div>
+        <div id="schedule-detail" class="dialog-body" aria-live="polite"></div>
+    </div>
+</dialog>

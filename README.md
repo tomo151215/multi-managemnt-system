@@ -2,13 +2,14 @@
 
 生徒・教職員向けの学校管理Webアプリケーション。リポジトリのルートを VS Code で開き、ビルドは `app/` で実行します。
 
-**旧構成を利用中の方は、更新前に [app への移行手順](doc/app移行手順.md) を確認してください。** すでに更新した場合も、旧フォルダから接続設定を復元できます。
+**別PCで `main` を取得したら、[別PCへの移行手順](doc/別PCへの移行手順.md) に沿ってDB、接続設定、Tomcatを準備してください。** 旧構成からの更新と、新規クローンの両方に対応しています。
 
 ## 目的別ガイド
 
 | 目的 | 参照先 |
 | --- | --- |
-| 開発環境を準備する | [環境構築](doc/環境構築.md) ・ [データベースセットアップ](doc/データベースセットアップ.md) |
+| 別PCに開発環境を準備する | [別PCへの移行手順](doc/別PCへの移行手順.md) |
+| デモデータで検証する | [検証データと受入SQL](doc/データベースセットアップ.md) |
 | 仕様を確認する | [要件定義書](doc/要件定義書.md) ・ [論理ER図](doc/論理ER図.drawio.pdf) ・ [物理テーブル設計](doc/物理テーブル設計.html) |
 | 画面と業務ルールを照合する | [画面実装計画・運用と検証結果](doc/画面実装計画.md) ・ [DBML](dbml/) |
 | 個人記録の削除・障害対応を確認する | [削除時の確認と写真の復旧](doc/画面実装計画.md#個人記録の手動削除) ・ [検証DBの復旧試験](doc/検証DBの復旧試験.md) |
@@ -38,11 +39,9 @@ ddl/
   verify/                  DB検証用SQL
   tools/                   データ準備用スクリプト
 doc/                       仕様・設計・手順書と参考資料
-  img/setup/               環境構築の図
-  img/login/               ログイン画面の参考画像・旧案
 ```
 
-DBの初期構築は `ddl/setup_database.ps1` が基本4表を作成し、`ddl/create_features.sql` の順に残りの定義を適用します。新規テーブルの追加時は実行順と設計資料も更新してください。
+検証DBの初期構築では `ddl/setup_database.ps1` が基本4表と `ddl/create_features.sql` に列挙した定義を適用し、デモデータを投入します。新規テーブルの追加時は実行順と設計資料も更新してください。
 
 ## ビルドとテスト
 
@@ -68,4 +67,6 @@ Tomcat に `app/target/multi-management-system` を登録し、VM引数 `-Dapp.l
 
 ## UIの開発
 
-情報の優先順位、余白、文字サイズ、操作性の点検には [Impeccable](https://github.com/pbakaus/impeccable) を使います。[GSAP Core](https://github.com/greensock/gsap-skills) はメニュー展開時の短い動きに使い、動きを減らす設定では省略します。両スキルはローカルの `.agents/skills` に導入しています。ブラウザー用のGSAPは `npm.cmd run build` でローカル配信用にコピーされます。
+情報の優先順位、余白、文字サイズ、操作性の点検には [Impeccable](https://github.com/pbakaus/impeccable) を使います。daisyUI の部品をベースに、[GSAP Core](https://github.com/greensock/gsap-skills) でメニューの展開、時間割の切り替え、モーダルの表示、学生証の傾きを表現します。動きを減らす設定では遷移の演出を省略します。スキルは `.agents/skills` にあります。
+
+`npm.cmd run build` で GSAP と Chart.js をローカル配信用にコピーします。Chart.js は出欠・就活のグラフが必要な画面で読み込みます。[画面実装計画](doc/画面実装計画.md)に表示範囲と動作確認の手順をまとめています。
