@@ -47,7 +47,7 @@ class TimetableServiceTest {
 
     @Test
     void todayInJapanUsesTheStudentProfileAndDistinguishesIncompleteSetup() throws Exception {
-        when(dao.calendar(c, day, day)).thenReturn(Map.of(day, new CalendarDay("OPEN", 1, List.of())));
+        when(dao.calendar(c, day, day)).thenReturn(Map.of(day, new CalendarDay("OPEN", 1, null, List.of())));
         when(dao.setup(c, day, day, 2L)).thenReturn(Map.of(day, new Setup(false,false,false,false,true,false)));
         var result = service.load(student, TimetableFilter.TODAY);
         assertEquals(day, result.today());
@@ -59,7 +59,7 @@ class TimetableServiceTest {
     @Test
     void weekCrossesSchoolYearAndSupportsBothStaffScopes() throws Exception {
         LocalDate first = day.minusDays(2), last = day.plusDays(4);
-        when(dao.calendar(c, first, last)).thenReturn(Map.of(day, new CalendarDay("OPEN", 1, List.of())));
+        when(dao.calendar(c, first, last)).thenReturn(Map.of(day, new CalendarDay("OPEN", 1, null, List.of())));
         var result = service.load(staff, new TimetableFilter("week", day, "mine"));
         assertEquals(7, result.days().size());
         assertEquals(2025, result.days().getFirst().getSchoolYear());
@@ -72,7 +72,7 @@ class TimetableServiceTest {
 
     @Test
     void monthlyViewDoesNotQueryLessons() throws Exception {
-        when(dao.calendar(c, day, day.plusDays(29))).thenReturn(Map.of(day, new CalendarDay("OPEN", 1, List.of())));
+        when(dao.calendar(c, day, day.plusDays(29))).thenReturn(Map.of(day, new CalendarDay("OPEN", 1, null, List.of())));
         assertEquals(30, service.load(student, new TimetableFilter("month", day, "mine")).days().size());
         verify(dao).calendar(c, day, day.plusDays(29));
         verify(dao).appointments(c,day,day.plusDays(29),2L,2L);

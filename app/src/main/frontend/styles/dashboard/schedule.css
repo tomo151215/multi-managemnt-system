@@ -1,4 +1,4 @@
-.schedule-tools {display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.schedule-tools {display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
 .schedule-tools .join {align-items:stretch;border:1px solid var(--shell-line);border-radius:var(--radius-field);}
 .schedule-tools .join-item {border:0;box-shadow:none;background:none;display:grid;place-items:center;}
 .schedule-tools .join .btn {width:42px;font-size:1.55rem;color:var(--shell-ink)}
@@ -11,7 +11,7 @@
 .month-grid {gap:1px;background:var(--shell-line);border:1px solid var(--shell-line);border-radius:12px;overflow:hidden}
 .month-grid>span,.annual-month>span {font-size:.75rem;color:var(--faint);text-align:center;padding:6px 0}
 .month-grid>span {background:var(--color-base-200)}
-.month-cell {min-height:115px;text-align:left;background:var(--color-base-100);display:flex;flex-direction:column;align-items:start;gap:5px;padding:10px;cursor:pointer;transition:background .16s}
+.month-cell {min-height:115px;text-align:left;background:color-mix(in srgb,var(--tone) 6%,var(--color-base-100));display:flex;flex-direction:column;align-items:start;gap:5px;padding:10px;cursor:pointer;transition:background .16s}
 .month-cell:hover {background:var(--shell-tint)}
 .month-cell time {display:flex;justify-content:space-between;align-items:center;width:100%;font-weight:bold}
 .month-cell time small {font-size:.73rem;font-weight:500;color:var(--tone)}
@@ -25,21 +25,6 @@
 .annual-month button:hover {box-shadow:inset 0 0 0 1px currentColor}
 .annual-month [data-kind=CLOSED] {background:var(--tone-muted);color:var(--color-base-100)}
 .annual-month [data-kind=UNSET] {background:none}
-.agenda {display:grid;gap:16px}
-.agenda section {min-width:0}
-.agenda header {padding:10px 14px;border-bottom:1px solid var(--shell-line)}
-.agenda header h2 {font-size:1rem}
-.agenda ol {display:grid;gap:8px;padding-block:10px}
-.agenda ol li {border-inline-start:4px solid var(--tone);border-radius:4px 12px 12px 4px;background:color-mix(in srgb,var(--tone) 6%,var(--color-base-100))}
-.agenda ol li>div:first-child {color:var(--tone)}
-.agenda.week {grid-template-columns:repeat(auto-fit,minmax(min(100%,14.5rem),1fr));align-items:start}
-.agenda.week section {border-top:2px solid var(--tone)}
-.agenda.week ol li {display:flex;flex-direction:column;padding:12px;font-size:.9rem}
-.agenda.week ol li>div:first-child {display:flex;align-items:baseline;gap:10px}
-.agenda.week ol li>div:last-child {display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.agenda.week header h2 {font-size:.94rem}
-.agenda .job-row {display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:10px 12px;border-radius:8px;overflow-wrap:anywhere}
-.agenda a.job-row:hover {text-decoration:underline}
 @media(width < 48rem){
   .month-cell {gap:3px;min-height:78px;padding:6px 3px}
   .month-cell time {justify-content:center;color:var(--tone);font-size:.85rem;}
@@ -49,6 +34,5 @@
   .schedule-tools .join {width:100%}
   .schedule-tools .period-label {flex:1;min-width:0;font-size:.91rem}
   .month-cell {background:color-mix(in srgb,var(--tone) 5%,var(--color-base-100))}
-  .agenda.week {grid-template-columns:1fr;}
   .schedule-legend {gap:6px 10px;font-size:.72rem}
 }

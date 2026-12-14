@@ -40,9 +40,9 @@ class StudentInfoServiceTest {
     private final LoginUserDto student = new LoginUserDto(5, 1, AccountType.STUDENT, "", "", 1, "");
     private final LoginUserDto staff = new LoginUserDto(6, 2, AccountType.STAFF, "", "", 1, "");
     private final StudentInfoFilter marks = new StudentInfoFilter(null, "grades", 0, "all", null, "all", 1);
-    private final Profile profile = new Profile("1", "", "", null, null, null, "", null, null, null, null, null, null, null);
+    private final Profile profile = new Profile("1", "", "", null, null, null, "", null, null, null, null, null, null, null, true);
 
-    @Test void homeUsesOnlyOwnSummariesAndNoIndividualRecords() throws SQLException {
+    @Test void homeUsesOnlyOwnSummariesAndQualifications() throws SQLException {
         var attendance = mock(StudentAttendanceDao.class);
         var service = new StudentInfoService(db,info,attendance,grades,clock);
         when(db.getConnection()).thenReturn(c);
@@ -52,7 +52,7 @@ class StudentInfoServiceTest {
         verify(info).careerDigest(c,1);
         verify(attendance).counts(c,1,2026,LocalDate.now(clock));
         verify(grades).summary(c,1,2026);
-        verify(info,never()).qualifications(any(),anyLong());
+        verify(info).qualifications(c,1);
         verifyNoMoreInteractions(attendance,grades);
     }
 

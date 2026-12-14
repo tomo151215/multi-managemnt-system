@@ -11,7 +11,7 @@ Windowsの開発・検証環境向けです。コマンドは指定がなけれ�
 | Maven・npmの実行場所 | `multi-management-system/` | `app/` |
 | 接続設定 | `multi-management-system/config/DB_Connection.properties` | `app/config/DB_Connection.properties` |
 | Tomcatのデプロイ元 | `multi-management-system/target/multi-management-system` | `app/target/multi-management-system` |
-| テーブル作成SQL | `ddl/` 直下 | `ddl/tables/` |
+| テーブル作成SQL | `ddl/` 直下 | `ddl/schema/tables/` |
 
 表のパスは外側のリポジトリ直下からの相対パスです。接続設定、DB、アップロード写真、Tomcat登録は各PCにあります。必要なものは元PCも確認し、接続設定はアクセスを制限した場所に控えます。TomcatのVM引数で写真の保存先を指定していた場合は、その場所も控えます。
 
@@ -55,7 +55,7 @@ Test-Path -LiteralPath .\ddl\setup_database.ps1
 
 ### 3-A. 現行DDLとデモデータで検証DBを作る
 
-この例では同じPCのMySQLに `multi_management_test` を作成します。まずMySQLを起動し、サーバーとDB名を確認します。別ホスト・ポートを使う場合は、この節と接続設定で同じ値を使います。
+この例では同じPCのMySQLに `multi_management_test` を作成します。まずMySQLを起動し、サーバーとDB名を確認します。別のローカルポートを使う場合は、この節と接続設定で同じ値を使います。
 
 ```powershell
 mysql.exe --protocol=TCP --host=127.0.0.1 --port=3306 -u root -p --execute="SELECT VERSION(), @@hostname, @@port; SHOW DATABASES LIKE 'multi_management_test';"
@@ -67,7 +67,7 @@ mysql.exe --protocol=TCP --host=127.0.0.1 --port=3306 -u root -p --execute="SELE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1 -Server 127.0.0.1 -Port 3306 -Database multi_management_test -User root
 ```
 
-`checks_passed` と `All tables and test data were prepared successfully.` を確認します。このスクリプトはスキーマ作成後にデモデータを投入します。途中で失敗した場合は最初のエラーを確認してください。テストデータがロールバックされても表などの定義は残るため、再試行には新しいDB名を使えます。`-ResetDatabase` は指定したDBを削除するオプションです。
+`checks_passed=53` と `Installed multi_management_test. Students 60 / staff 10.` を確認します。チームで既存のローカルDBを作り直す場合は、[削除対象と一括導入の手順](../ddl/README.md)を確認してから `-ResetDatabase` を付けてください。既存の全データが消えます。バックアップの自動作成はありません。
 
 アプリ用の接続ユーザーを準備します。以下はローカルの専用ユーザー `multi_app` を新規発行するSQLの例です。管理ユーザーでMySQLに接続し、プレースホルダーをそのPC用のパスワードに置き換えて実行します。ユーザーが既にある場合は既存の認証情報を使い、対象DBの権限を確認します。
 
@@ -98,11 +98,11 @@ USE multi_management_moved;
 SOURCE C:/mms-transfer/current.sql
 ```
 
-復元時にエラーがないこと、テーブル・ビュー・トリガー・ストアドプロシージャの構成が元と一致することを確認します。生徒・教職員・出欠・成績・予約の件数と、写真の保存キーに対応するファイルも照合します。移行先でアプリ用ユーザーに対象スキーマの権限を設定して手順4へ進みます。復元先にはデモ初期化スクリプトを実行しないでください。照合の詳しい観点は、[検証DBの復旧試験](検証DBの復旧試験.md) にあります。
+復元時にエラーがないこと、テーブル・ビュー・トリガー・ストアド関数・ストアドプロシージャの構成が元と一致することを確認します。生徒・教職員・出欠・成績・予約の件数と、写真の保存キーに対応するファイルも照合します。移行先でアプリ用ユーザーに対象スキーマの権限を設定して手順4へ進みます。復元先にはデモ初期化スクリプトを実行しないでください。照合の詳しい観点は、[検証DBの復旧試験](検証DBの復旧試験.md) にあります。
 
 ### 3-C. 旧スキーマの業務データを引き継ぐ
 
-旧版のDBを直接接続する前に、元DBの定義と現行の [DBML](../dbml/)・[DDL](../ddl/tables/)・[業務ルールSQL](../ddl/business_rules.sql) を照合します。リポジトリにある既存DB向けSQLは、[天気キャッシュの個別更新](../ddl/migrations/upgrade_miyazaki_weather_cache.sql) です。旧版全体から現行スキーマへ変換するSQLはありません。
+復元したDBを現行アプリに接続する前に、[学校日キーと予定の移行](データベースセットアップ.md#学校日キーと予定の移行) に従って列とビューを照合します。天気キャッシュは[個別更新](../ddl/migrations/upgrade_miyazaki_weather_cache.sql)の対象を確認してください。これ以外の差分は [DBML](../dbml/) と [DDLの実行順](../ddl/schema/install.sql) を照合します。
 
 1. 元DBのダンプと写真を保全し、別の検証環境で元DBを復元します。
 2. 未使用の現行スキーマを用意し、旧列から新列へ割り当てる項目、必須値の補完方法、主キー・外部キー、履歴の扱いを決めます。変換と初回の運用用データ準備は、元DBの状態に合わせた作業です。
@@ -155,7 +155,7 @@ VM引数の例です。
 ## 6. 起動と切り替えを確認する
 
 1. Tomcatを起動し、[ログイン画面](http://localhost:8080/multi-management-system/app/auth/login) を開きます。VS Codeが公開を要求する場合は **Publish Server (Full)** を実行します。
-2. 3-Aでは [デモアカウント一覧](../ddl/test_data/demo_accounts.txt) の生徒・教職員でログインします。時間割、出欠・成績、就活、写真を開き、選んだ検証DBのデータが表示されることを確認します。
+2. 3-Aでは [デモアカウント一覧](../ddl/README.md#テスト用ログイン) の生徒・教職員でログインします。時間割、出欠・成績、就活、写真を開き、選んだ検証DBのデータが表示されることを確認します。
 3. 3-B・3-Cでは復元・変換先の承認済みアカウントでログインし、対象年度の代表記録と写真・PDFを照合します。集計の差や写真の欠落があれば接続の切り替えを保留します。
 4. 正常に動作した後、旧フォルダに残る設定の複製や `target`、`node_modules` を確認します。元DBとバックアップは必要な保全期間に合わせて管理します。
 

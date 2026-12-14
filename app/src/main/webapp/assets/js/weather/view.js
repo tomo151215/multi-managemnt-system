@@ -67,6 +67,7 @@ export function renderWeather(container, forecast, now, allDays, en) {
         const description = en ? englishWeather[type] : day.telop || unavailable;
         const block = document.createElement("span");
         block.className = "forecast-day";
+        if (index === 0) block.dataset.today = "true";
         const label = document.createElement("span");
         label.className = "forecast-label";
         label.textContent = en && index > 0

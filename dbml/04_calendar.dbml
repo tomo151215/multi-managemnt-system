@@ -8,19 +8,19 @@ Project calendar {
 Table school_day {
   "学校日" date [pk, not null, note: 'day_date']
   "年度" "smallint unsigned" [not null, note: 'year_no']
-  "開校状態" varchar(24) [not null, note: 'day_kind ｜ ascii_bin']
+  "学校例外" varchar(24) [note: 'override_kind ｜ ascii_bin ｜ NULLなら自動判定']
   "更新版番号" "bigint unsigned" [not null, default: 0, note: 'row_version ｜ 更新版番号。比較更新時に1加算']
 
   indexes {
-    ("年度", "開校状態", "学校日") [name: 'ix_school_day_1']
+    ("年度", "学校例外", "学校日") [name: 'ix_school_day_1']
   }
 
   checks {
     `(year((学校日 - interval 3 month)) = 年度)` [name: 'ck_school_day_1']
-    `(開校状態 in ('OPEN','HOLIDAY','CLOSED','VACATION'))` [name: 'ck_school_day_2']
+    `(学校例外 in ('OPEN','HOLIDAY','CLOSED','VACATION'))` [name: 'ck_school_day_2']
   }
 
-  Note: '年間日程の日。日付が学校日の識別子。1日に開校状態は1件だけ存在する。'
+  Note: '学校日キー。年度登録時に4月から翌3月の全日付を生成。school_calendar ビューが学校例外、土日・祝休日、通常開校の順に day_kind を決定し、holiday_name は独立して計算する。'
 }
 
 Table calendar_item {
@@ -34,7 +34,7 @@ Table calendar_item {
     "学校日" [name: 'ix_calendar_item_1']
   }
 
-  Note: 'カレンダー予定。同日に複数の表示予定を保持する。表示予定だけで時間割や集計は変化しない。'
+  Note: 'カレンダー予定。学校独自の予定のみ同日に複数登録可能。表示予定だけで時間割や集計は変化しない。'
 }
 
 Table school_period {

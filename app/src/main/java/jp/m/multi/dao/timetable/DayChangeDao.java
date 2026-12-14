@@ -19,7 +19,7 @@ public final class DayChangeDao {
             query(c,"SELECT year_no FROM school_year WHERE year_no=? FOR UPDATE",
                     r -> r.getInt(1),date.minusMonths(3).getYear());
         }
-        var day = query(c,"SELECT day_kind,row_version FROM school_day WHERE day_date=?" + (lock ? " FOR UPDATE" : ""),
+        var day = query(c,"SELECT day_kind,row_version FROM school_calendar WHERE day_date=?" + (lock ? " FOR UPDATE" : ""),
                 r -> new Day(r.getString(1),r.getLong(2)),date).stream().findFirst().orElse(new Day("UNSET",0));
         if (!day.kind().equals("OPEN")) {
             return new DayChangePage(date,day.kind(),day.version(),0,List.of(),List.of(),List.of(),List.of());

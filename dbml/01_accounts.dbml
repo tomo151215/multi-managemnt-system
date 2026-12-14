@@ -27,7 +27,7 @@ Table profile_image {
 Table account {
   "アカウントID" "bigint unsigned" [pk, increment, not null, note: 'account_id']
   "学校配布メールアドレス" varchar(254) [not null, note: 'school_email ｜ ascii_general_ci']
-  "パスワードハッシュ" varchar(255) [not null, note: 'password_hash ｜ ascii_bin']
+  "パスワードハッシュ" varchar(255) [not null, note: 'password_hash ｜ ascii_bin ｜ 変更・再設定・発行は半角英字と数字必須、半角記号任意、12〜72文字。既存ハッシュの照合は維持']
   "利用者区分" varchar(32) [not null, note: 'account_type ｜ 利用者区分。STUDENT / STAFF ｜ ascii_bin']
   "アカウント有効フラグ" "tinyint unsigned" [not null, default: 1, note: 'is_active']
   "作成日時" datetime(6) [not null, default: `CURRENT_TIMESTAMP(6)`, note: 'created_at ｜ 作成日時。Asia/Tokyo']

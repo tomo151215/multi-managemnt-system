@@ -9,7 +9,7 @@
 <c:url var="certificatePost" value="/app/documents/certificate" />
 <nav class="tabs tabs-border mb-6 flex-wrap" aria-label="就職活動メニュー" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
     <c:url var="jobsUrl" value="${isOwner?'/app/career/applications':'/app/career/overview'}"/>
-    <a class="tab min-h-11" href="${jobsUrl}">進捗・統計</a>
+    <a class="tab min-h-11" href="${jobsUrl}">${isOwner?'応募・選考':'進捗・統計'}</a>
     <a class="tab min-h-11" href="${jobsUrl}?tab=${isOwner?'reservations':'teacher-reservation'}">会場予約</a>
     <c:choose><c:when test="${isOwner}"><span class="tab tab-active min-h-11 font-bold" aria-current="page">履歴書・証明書</span></c:when>
       <c:otherwise><a href="<c:url value='/app/academic/students'/>?section=documents" class="tab tab-active min-h-11 font-bold">生徒の履歴書</a></c:otherwise>

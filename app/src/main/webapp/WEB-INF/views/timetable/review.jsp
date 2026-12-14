@@ -15,7 +15,7 @@
     </c:if>
   </dl>
   <c:if test="${change.closes()}">
-    <p role="alert" class="alert alert-warning leading-6">未実績の授業 ${fn:length(plan.lessons)} 件を削除し、未開始の会場予約 ${fn:length(plan.bookings)} 件を取り消します。予約者には自動通知されません。</p>
+    <p role="alert" class="alert alert-warning leading-6">未実績の授業 ${fn:length(plan.lessons)} 件を削除し、未開始の会場予約 ${fn:length(plan.bookings)} 件を取り消します。未実施の選考日時を維持し、会場を未定に戻します。予約者には自動通知されません。</p>
   </c:if>
   <form method="post" action="<c:url value='/app/timetable/calendar'/>" class="flex flex-wrap gap-3">
     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">

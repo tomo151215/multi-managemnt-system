@@ -23,9 +23,17 @@ public final class BookingService {
         try(var c=source.getConnection()) { return dao.week(c,owner,date,room,LocalDateTime.now(clock)); }
     }
 
-    public java.util.List<jp.m.multi.dto.career.Career.Slot> venues(LoginUserDto actor) throws SQLException {
-        CareerService.owner(actor);
-        try(var c=source.getConnection()) { return dao.venues(c); }
+    public java.util.List<jp.m.multi.dto.career.Career.AvailableRoom> available(LoginUserDto actor, long step,
+            LocalDateTime start, LocalDateTime end) throws SQLException {
+        long owner = CareerService.owner(actor);
+        if (owner == 0) throw new SecurityException();
+        var now = LocalDateTime.now(clock);
+        if (step < 0 || start == null || end == null || !start.isAfter(now) || !end.isAfter(start)
+                || !start.toLocalDate().equals(end.toLocalDate()) || start.getDayOfWeek().getValue()>5
+                || start.getSecond()!=0 || start.getNano()!=0 || end.getSecond()!=0 || end.getNano()!=0)
+            throw new IllegalArgumentException("同じ平日の未来の時間帯を1分単位で指定してください。");
+        checkDate(start.toLocalDate());
+        try (var c=source.getConnection()) { return dao.available(c,owner,step,start,end,now); }
     }
 
     public Rooms load(LoginUserDto actor, LocalDate date, String search) throws SQLException {

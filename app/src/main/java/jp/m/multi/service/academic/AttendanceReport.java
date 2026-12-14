@@ -70,6 +70,7 @@ final class AttendanceReport {
         }
         int total = 0;
         int recognized = 0;
+        int absent = 0;
         // 残り予測0でも、今週の予定授業や授業全体が未確定の実績があれば年度確定にしない。
         boolean complete = ready && remaining == 0;
         for (Count count : counts) {
@@ -78,8 +79,9 @@ final class AttendanceReport {
             } else {
                 total += count.lessons();
                 if (credited(count)) recognized += count.lessons();
+                if ("ABSENT".equals(count.status())) absent += count.lessons();
             }
         }
-        return new Subject(name, total, recognized, remaining, ready, complete, List.copyOf(segments));
+        return new Subject(name, total, recognized, remaining, absent, ready, complete, List.copyOf(segments));
     }
 }

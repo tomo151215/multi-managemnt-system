@@ -121,10 +121,10 @@ public final class TimetableService {
                     .collect(java.util.stream.Collectors.groupingBy(TimetableDto.Appointment::date));
         List<Day> days = new ArrayList<>();
         for (LocalDate d = first; !d.isAfter(last); d = d.plusDays(1)) {
-            CalendarDay day = calendar.getOrDefault(d, new CalendarDay("UNSET", 0, List.of()));
+            CalendarDay day = calendar.getOrDefault(d, new CalendarDay("UNSET", 0, null, List.of()));
             boolean open = day.kind().equals("OPEN") && !month && !year;
             List<Lesson> rows = open ? List.copyOf(lessons.getOrDefault(d, List.of())) : List.of();
-            days.add(new Day(d, day.kind(), day.term(), List.copyOf(day.items()), rows,
+            days.add(new Day(d, day.kind(), day.term(), day.holiday(), List.copyOf(day.items()), rows,
                     open ? notice(setup.get(d), staff) : null, appointments.getOrDefault(d,List.of())));
         }
         return new TimetableDto(filter.tab(), filter.scope(), staff, actor.getDisplayName(), today,

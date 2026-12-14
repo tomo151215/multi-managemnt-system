@@ -89,7 +89,7 @@ Table selection_step {
     `(個別結果 in ('UNKNOWN','PASSED','FAILED','NA'))` [name: 'ck_selection_step_9']
   }
 
-  Note: '選考予定・実績。日時・合否対象が未判明でも途中登録できる。合否対象の選考だけが通過・不通過を持ち、対象外はNAとする。'
+  Note: '選考予定・実績。日時・合否対象が未判明でも途中登録できる。学校での開始・終了日時が確定した未実施選考は教室予約と一括保存する。合否対象の選考だけが通過・不通過を持ち、対象外はNAとする。'
 }
 
 Table application_progress {

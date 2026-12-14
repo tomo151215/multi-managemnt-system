@@ -7,13 +7,11 @@
 .stages-scroll .step:has(input:checked) {color:var(--shell-ink);font-weight:700}
 .stages-scroll .step label {display:grid;gap:6px;justify-items:center;cursor:pointer;padding:8px;border-radius:8px}
 .stages-scroll label:has(:checked) {background:var(--shell-selected)}
-.stages-scroll a {text-underline-offset:4px;}
+[data-other-kind][hidden] {display:none}
+[data-availability]:has([data-other-kind][hidden]) label:has([name=kind]) {grid-column:1/-1}
 .career-summary {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:22px;margin-top:1rem}
 .career-app {display:grid;grid-template-columns:minmax(12rem,2fr) minmax(0,3fr) auto;align-items:center;gap:18px;padding:16px 6px;}
 .career-app:hover {background:var(--shell-tint)}
-.career-app .steps {font-size:.75rem}
-.career-app .step {min-width:5.5rem}
-.career-app .step:after {width:1.4rem;height:1.4rem}
 .week-slots {max-height:min(58dvh,40rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--shell-line);border-radius:14px}
 .week-slots table {width:100%;min-width:730px;table-layout:fixed;background:var(--color-base-100);border-collapse:separate;border-spacing:0}
 .week-slots th,.week-slots td {padding:4px;border-inline-end:1px solid var(--shell-line);border-bottom:1px solid var(--shell-line)}
@@ -34,14 +32,11 @@
     .career-summary {grid-template-columns:minmax(0,1fr);gap:0}
 }
 @media(width < 48rem){
-    .week-slots table {min-width:690px}
-    .week-slots tr>:first-child {width:48px}
-    .week-slots :is(button,.booked-time) {font-size:.74rem}
     .career-app {grid-template-columns:1fr auto;gap:8px}
-    .career-app .stages-scroll {grid-row:2;grid-column:1/-1}
+    .career-app .career-track {grid-row:2;grid-column:1/-1}
     .stages-scroll .step {font-size:.75rem}
     .career-actions .btn {padding-inline:10px;font-size:.81rem}
-    .week-slots {max-height:60dvh}
+    .career-actions .btn {min-height:44px}
     .booking-search {display:grid;grid-template-columns:minmax(140px,1.35fr) minmax(0,1fr) auto;gap:5px}
     .booking-search :is(label,input,select) {min-width:0;width:100%;font-size:.825rem}
     .booking-search input[type=date] {padding-inline:6px;font-size:.9rem}
@@ -49,4 +44,60 @@
     .booking-search .btn {padding-inline:9px}
     #career-filter>* {max-width:100%}
     #career-filter .select {max-width:100%}
+}
+
+.career-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.job-overview {display:flex;flex-direction:column;gap:1rem;margin-top:1rem}
+.job-student .career-stats {order:2}
+.job-student .career-list {order:1}
+.career-stats {padding-top:1.2rem;border-top:1px solid var(--seam)}
+.job-student .career-stats>h2 {display:inline-block;margin:0 1rem .7rem 0}
+.job-student #career-filter {display:inline-flex;align-items:center}
+.job-student #career-filter label {display:flex;align-items:center;flex-wrap:wrap}
+.job-search summary {cursor:pointer;padding-block:.9rem;font-size:.9rem;color:var(--tone-class);font-weight:600}
+.career-track {display:flex;flex-wrap:wrap;gap:.6rem 1rem;font-size:.82rem;align-items:flex-start;overflow-wrap:anywhere}
+.career-track [data-state] {display:flex;align-items:baseline;gap:.4rem}
+.career-track [data-state]::before {content:"";flex:none;width:.65rem;height:.65rem;border-radius:50%;border:2px solid var(--tone-class);transition:scale .25s}
+.career-track [data-state="DONE"]::before {background:var(--tone-open);border-color:var(--tone-open)}
+.career-track [data-state="FAILED"]::before {background:var(--tone-holiday);border-color:var(--tone-holiday)}
+.career-app:is(:focus-visible,:hover) [data-state]::before,.career-track li:hover::before {scale:1.35}
+.career-app {border-radius:.75rem;transition:background .2s}
+.career-app .badge {white-space:nowrap}
+.room-chooser {min-width:0;padding:1rem;border-radius:1rem;border:1px solid var(--seam);background:var(--wash)}
+.room-chooser legend {font-weight:700}
+.room-chooser [data-refresh-rooms] {float:right;font-size:.8rem;color:var(--tone-class)}
+.room-chooser p {margin:.3rem 0;line-height:1.7}
+.room-options {display:grid;clear:both;gap:.65rem;padding-top:.5rem}
+.room-options label {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px .75rem;overflow-wrap:anywhere;padding:.9rem;background:var(--paper);border:1px solid var(--seam);border-radius:.65rem;cursor:pointer;transition:background .2s,border-color .2s}
+.room-options input {grid-row:span 2}
+.room-options label:has(:checked),.room-options label:hover {border-color:var(--tone-class);background:var(--soft)}
+.slot-agenda {display:none}
+@media (width < 48rem) {
+    .week-slots {display:none}
+    .slot-agenda {display:block}
+    .slot-agenda section {display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.3rem;align-items:baseline;padding:.8rem 0;border-top:1px solid var(--seam);font-size:.84rem}
+    .slot-agenda h3 {font-weight:650}
+    .slot-agenda .btn {width:100%;min-height:44px;margin-bottom:.25rem;padding-inline:.2rem}
+    .career-actions>div:last-child {flex-direction:row-reverse;justify-content:start}
+    .job-student #career-filter label {display:grid}
+    .career-stats .table :is(th,td) {padding:.55rem .4rem;font-size:.76rem}
+    .room-chooser {padding:.75rem}
+    .room-chooser [data-refresh-rooms] {float:none}
+    .career-app {grid-template-columns:minmax(0,1fr) auto}
+    [data-availability]>label {min-width:0;grid-template-columns:minmax(0,1fr)}
+}
+@media (48rem <= width < 64rem) {
+    .room-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .career-summary .chart-box {height:15rem}
+    .week-slots table {min-width:650px}
+}
+@media (64rem <= width < 90rem) {
+    .room-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .career-summary {grid-template-columns:minmax(0,1fr) minmax(21rem,1fr)}
+    .career-stats .table :is(th,td) {padding-inline:.5rem}
+}
+@media (width >= 90rem) {
+    .room-options {grid-template-columns:repeat(3,minmax(0,1fr))}
+    .career-summary {gap:2.5rem}
+    .career-app {padding:1.25rem 1rem}
 }

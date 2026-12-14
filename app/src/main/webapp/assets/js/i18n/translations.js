@@ -4,7 +4,7 @@
     const english = {
         "ホーム":"Home","出欠情報":"Attendance","履修・成績情報":"Courses & Grades","資格情報":"Qualifications",
         "出欠":"Attendance","就活":"Jobs","日別":"Day","週別":"Week","月間カレンダー":"Month",
-        "年間カレンダー":"Year","本人情報":"Profile","進捗・統計":"Progress & Statistics","会場予約":"Venues",
+        "年間カレンダー":"Year","応募・選考":"Applications & interviews", "応募先と選考":"Applications & selection", "応募と内定の比較":"Applications & offers","進捗・統計":"Progress & Statistics","会場予約":"Venues",
         "学校設定":"Settings","履歴書・証明書申請":"Resume & Certificates","科目別コマ数":"Attendance by Subject",
         "月別":"Month", "年間":"Year", "この日の予定":"Day details",
         "プロフィール":"Profile", "生徒の履歴書":"Student resumes", "履歴書・証明書":"Resume & certificates",

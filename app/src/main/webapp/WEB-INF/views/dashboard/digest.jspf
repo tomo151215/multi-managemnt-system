@@ -1,29 +1,37 @@
 <%@ page pageEncoding="UTF-8" %>
-<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
-<c:url var="academic" value="/app/academic/me"/>
-<c:url var="jobs" value="/app/career/applications"/>
-<c:set var="attendance" value="${record.attendance}"/>
-<c:set var="grades" value="${record.gradeSummary}"/>
-<div class="home-digest">
-  <%@ include file="identity.jspf" %>
-  <nav aria-label="学習と就職活動の概要">
-    <a data-kind="PRESENT" href="${academic}">
-      <span>認定出席ペース</span>
-      <strong><c:choose><c:when test="${attendance.total>0}"><fmt:formatNumber value="${attendance.getPace()}" maxFractionDigits="2"/>%</c:when><c:otherwise>実績なし</c:otherwise></c:choose></strong>
-      <small>認定 ${attendance.credited} / ${attendance.total} コマ</small>
-    </a>
-    <a data-kind="LESSON" href="${academic}?tab=grades">
-      <span>履修・成績</span>
-      <strong>${grades.subjects} 科目</strong>
-      <small><c:choose><c:when test="${grades.mean!=null}">公開平均 <fmt:formatNumber value="${grades.mean}" maxFractionDigits="2"/> 点</c:when><c:otherwise>公開成績なし</c:otherwise></c:choose></small>
-    </a>
-    <a data-kind="JOB" href="${jobs}">
-      <span>就職活動</span>
-      <strong>応募 ${career.applications} 件</strong>
-      <small><c:choose>
-        <c:when test="${not empty career.application}">次の選考　${career.starts}　<c:out value="${career.company}"/></c:when>
-        <c:otherwise>次の選考予定はありません</c:otherwise>
-      </c:choose></small>
-    </a>
-  </nav>
-</div>
+<c:set var="a" value="${record.attendance}"/>
+<c:set var="g" value="${record.gradeSummary}"/>
+<section class="home-study">
+  <h2>${record.year}年度の学習状況</h2>
+  <div class="home-plots">
+    <c:forEach var="metric" items="${[['PRESENT','出席率',a.getPace(),'%'],['LESSON','公開平均',g.mean,'点']]}">
+      <div data-kind="${metric[0]}">
+        <svg viewBox="0 0 88 88" aria-hidden="true">
+          <circle cx="44" cy="44" r="38"/>
+          <c:if test="${metric[2]!=null}"><circle class="plot-arc" cx="44" cy="44" r="38" pathLength="100" stroke-dasharray="${metric[2]} 100"/></c:if>
+        </svg>
+        <span>${metric[1]}<strong><c:choose>
+          <c:when test="${metric[2]!=null}"><fmt:formatNumber value="${metric[2]}" maxFractionDigits="2"/><small>${metric[3]}</small></c:when>
+          <c:otherwise>—</c:otherwise>
+        </c:choose></strong></span>
+      </div>
+    </c:forEach>
+  </div>
+  <p class="quiet">認定 ${a.credited} / ${a.total} コマ　履修 ${g.subjects} 科目</p>
+</section>
+<section class="home-updates">
+  <div data-kind="SCHOOL">
+    <h2>資格</h2><strong class="ink">合格 ${record.passes} 件</strong>
+    <p><c:choose><c:when test="${not empty record.qualifications}">
+      <c:set var="latest" value="${record.qualifications[0]}"/>
+      <c:out value="${latest.name}"/>　${latest.result=='PENDING'?'結果待ち':latest.result=='PASSED'?'合格':'不合格'}
+    </c:when><c:otherwise>今年度の受験記録はありません。</c:otherwise></c:choose></p>
+  </div>
+  <div data-kind="JOB">
+    <h2>就職活動</h2><strong class="ink">応募 ${career.applications} 件</strong>
+    <p><c:choose>
+      <c:when test="${not empty career.application}">次の選考　${career.starts}　<c:out value="${career.company}"/></c:when>
+      <c:otherwise>次の選考予定はありません。</c:otherwise>
+    </c:choose></p>
+  </div>
+</section>

@@ -4,23 +4,30 @@
 <div class="student-id">
   <button class="id-card" type="button" aria-pressed="false" aria-label="学生証の表裏を切り替える" aria-describedby="id-front" data-student-card>
     <span class="id-face" id="id-front">
-      <span class="id-line"><strong>学生証</strong> <span lang="en">STUDENT ID</span></span>
+      <span class="id-line"><strong>学生証</strong><span>${record.year}年度</span><span class="id-valid">${p.active?'有効':'無効'}</span></span>
       <span class="id-person" data-no-translate>
         <c:choose>
           <c:when test="${not empty p.photoKey}"><img src="<c:url value='/app/academic/me-photo'/>" alt="生徒の顔写真"></c:when>
-          <c:otherwise><span class="id-placeholder"><svg viewBox="0 0 64 72" aria-hidden="true"><circle cx="32" cy="25" r="15"/><path d="M4 70Q4 45 32 45T60 70Z"/></svg></span></c:otherwise>
+          <c:otherwise><span class="id-placeholder">写真未登録</span></c:otherwise>
         </c:choose>
         <span><small><c:out value="${p.kana}"/></small><strong><c:out value="${p.name}"/></strong>
-          <span><c:out value="${m.course}"/></span> <c:out value="${m.getClassLabel()}"/>
+          <span>学籍番号　<b><c:out value="${p.number}"/></b></span>
         </span>
       </span>
-      <span class="id-line"><span>学籍番号　<b data-no-translate><c:out value="${p.number}"/></b></span><span>裏面 ↻</span></span>
+      <span class="id-facts">
+        <span>学科</span><b><c:out value="${m.department}" default="未登録"/></b>
+        <span>コース</span><b><c:out value="${m.course}" default="未登録"/></b>
+        <span>学年</span><b><c:out value="${m.getClassLabel()}" default="未登録"/></b>
+        <span>担任</span><b><c:out value="${m.teacher}" default="未登録"/></b>
+      </span>
+      <span class="id-bottom"><span>学校配布メール（ID）<b data-no-translate><c:out value="${p.email}"/></b></span><span>裏面</span></span>
     </span>
     <span class="id-face id-reverse" id="id-back" aria-hidden="true">
-      <span class="id-line"><strong>${record.year}年度</strong><span>${record.status}</span></span>
-      <span>学科　<c:out value="${m.department}" default="未登録"/><br>担任　<c:out value="${m.teacher}" default="未登録"/></span>
-      <span>学校配布メール<br><b data-no-translate><c:out value="${p.email}"/></b></span>
-      <span class="id-line"><span><c:out value="${p.name}"/></span><span>表面 ↻</span></span>
+      <span class="id-line"><strong>連絡先</strong><span class="id-valid">${p.active?'有効':'無効'}</span></span>
+      <span>連絡用メールアドレス<b data-no-translate><c:out value="${p.contactEmail}" default="未登録"/></b></span>
+      <span>住所<b data-no-translate><c:if test="${not empty p.postalCode}">〒<c:out value="${p.postalCode}"/>　</c:if><c:out value="${p.address}" default="未登録"/></b></span>
+      <span>電話番号<b data-no-translate><c:out value="${p.phone}" default="未登録"/></b></span>
+      <span class="id-bottom"><b data-no-translate><c:out value="${p.name}"/></b><span>表面</span></span>
     </span>
   </button>
 </div>

@@ -8,7 +8,7 @@
           <c:forEach var="label" items="${['月','火','水','木','金','土','日']}"><span>${label}</span></c:forEach>
           <c:forEach begin="1" end="${day.date.dayOfWeek.value-1}"><span></span></c:forEach>
     </c:if>
-    <button data-kind="${day.kind}" class="tone-chip" aria-label="${day.getDateLabel()} ${day.getKindLabel()}" title="${day.getKindLabel()}"
+    <button data-kind="${day.kind}" class="tone-chip" aria-label="${day.getDateLabel()} ${day.getKindLabel()} ${day.holiday}" title="${day.getKindLabel()} ${day.holiday}"
             hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}" hx-target="#schedule-detail" hx-swap="innerHTML" hx-push-url="false" aria-haspopup="dialog">${day.date.dayOfMonth}</button>
     <c:if test="${day.date.dayOfMonth == day.date.lengthOfMonth()}"></div></section></c:if>
   </c:forEach>

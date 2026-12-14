@@ -52,7 +52,7 @@ public final class JdbcStudentInfoDao implements StudentInfoDao {
                 SELECT s.student_number, CONCAT_WS(' ',s.family_name,s.given_name) AS name,
                        CONCAT_WS(' ',s.family_name_kana,s.given_name_kana) AS kana,
                        s.birth_date,s.gender,s.phone,a.school_email,s.contact_email,
-                       s.postal_code,s.address,s.address_kana,s.photo_key,x.exit_on,x.exit_kind
+                       s.postal_code,s.address,s.address_kana,s.photo_key,x.exit_on,x.exit_kind,s.is_active AND a.is_active AS active
                 FROM student s JOIN account a USING(account_id)
                 LEFT JOIN student_exit x USING(student_id)
                 WHERE s.student_id=?
@@ -66,7 +66,7 @@ public final class JdbcStudentInfoDao implements StudentInfoDao {
                         r.getObject("birth_date", LocalDate.class), r.getString("gender"), r.getString("phone"),
                         r.getString("school_email"), r.getString("contact_email"), r.getString("postal_code"),
                         r.getString("address"), r.getString("address_kana"), r.getString("photo_key"), r.getObject("exit_on", LocalDate.class),
-                        r.getString("exit_kind"));
+                        r.getString("exit_kind"), r.getBoolean("active"));
             }
         }
     }

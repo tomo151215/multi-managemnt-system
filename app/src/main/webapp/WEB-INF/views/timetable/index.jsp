@@ -16,15 +16,19 @@
   <div class="schedule-tools">
     <nav aria-label="期間を移動" class="join">
       <c:if test="${not empty schedule.previous}"><a aria-label="前の期間" class="btn join-item" rel="prev" href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.previous}&amp;scope=${schedule.scope}">‹</a></c:if>
-      <span class="join-item period-label px-2">${schedule.getPeriodLabel()}</span>
+      <c:choose>
+        <c:when test="${tab=='day'}">
+          <form action="${scheduleUrl}" method="get" class="period-label join-item">
+            <input type="hidden" name="tab" value="day">
+            <input type="hidden" name="scope" value="${schedule.scope}">
+            <input aria-label="日付を指定" type="date" name="date" id="schedule-date" value="${schedule.date}" min="1000-04-01" max="9999-03-31" required>
+            <noscript><button>表示</button></noscript>
+          </form>
+        </c:when>
+        <c:otherwise><span class="join-item period-label px-2">${schedule.getPeriodLabel()}</span></c:otherwise>
+      </c:choose>
       <c:if test="${not empty schedule.next}"><a aria-label="次の期間" class="btn join-item" rel="next" href="${scheduleUrl}?tab=${tab}&amp;date=${schedule.next}&amp;scope=${schedule.scope}">›</a></c:if>
     </nav>
-    <form action="${scheduleUrl}" method="get" class="flex flex-wrap items-center gap-2">
-      <input type="hidden" name="tab" value="${tab}">
-      <input type="hidden" name="scope" value="${schedule.scope}">
-      <input aria-label="日付を指定" type="date" class="input w-44" name="date" id="schedule-date" value="${schedule.date}" min="1000-04-01" max="9999-03-31" required>
-      <button class="btn">表示</button>
-    </form>
   </div>
   <c:if test="${schedule.staff}">
     <div class="workspace-head">
@@ -36,12 +40,14 @@
       <p class="quiet">就活予定は担任クラスのみ</p>
     </div>
   </c:if>
+  <c:if test="${schedule.staff or tab=='month'}">
   <div class="schedule-legend">
-    <c:forEach var="legend" items="${[['OPEN','開校日'],['HOLIDAY','休日'],['VACATION','休暇'],['CLOSED','休校'],['UNSET','未設定']]}">
+    <c:if test="${schedule.staff}">    <c:forEach var="legend" items="${[['OPEN','開校日'],['HOLIDAY','休日'],['VACATION','休暇'],['CLOSED','休校'],['UNSET','未設定']]}">
       <span data-kind="${legend[0]}">${legend[1]}</span>
-    </c:forEach>
+    </c:forEach></c:if>
     <c:if test="${tab!='year'}"><span data-kind="SCHOOL">学校行事</span><span data-kind="JOB">就職活動</span></c:if>
   </div>
+  </c:if>
   <div data-schedule-view="${tab}" class="space-y-4">
     <c:choose>
       <c:when test="${tab == 'year'}"><%@ include file="annual.jspf" %></c:when>

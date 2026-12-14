@@ -18,7 +18,7 @@ public class BcryptPasswordHasher implements PasswordHasher {
     @Override
     public String hash(char[] password) {
         if (!isValidPassword(password)) {
-            throw new IllegalArgumentException("Password must be 1 to 72 UTF-8 bytes");
+            throw new IllegalArgumentException("Invalid password length");
         }
         return encoder.encode(CharBuffer.wrap(password));
     }

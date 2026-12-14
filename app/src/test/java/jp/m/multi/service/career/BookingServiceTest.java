@@ -44,6 +44,30 @@ class BookingServiceTest {
     }
 
     @Test
+    void invalidAvailabilityRequestsDoNotReadBookings() {
+        var from=day.atTime(start);
+        var to=day.atTime(end);
+        assertThrows(SecurityException.class, () -> service.available(staff,0,from,to));
+        assertThrows(IllegalArgumentException.class, () -> service.available(student,-1,from,to));
+        assertThrows(IllegalArgumentException.class, () -> service.available(student,0,null,to));
+        assertThrows(IllegalArgumentException.class, () -> service.available(student,0,from.minusHours(1),to));
+        assertThrows(IllegalArgumentException.class, () -> service.available(student,0,from,to.plusDays(1)));
+        assertThrows(IllegalArgumentException.class, () -> service.available(student,0,from.plusDays(3),to.plusDays(3)));
+        assertThrows(IllegalArgumentException.class, () -> service.available(student,0,from,from));
+        assertThrows(IllegalArgumentException.class, () -> service.available(student,0,from.plusNanos(1000),to));
+        verifyNoInteractions(source);
+    }
+
+    @Test
+    void cannotExcludeAnotherStudentsBookingFromAvailability() throws SQLException {
+        when(rows.next()).thenReturn(false);
+        assertThrows(SecurityException.class, () -> service.available(student,45,day.atTime(start),day.atTime(end)));
+        verify(check).setObject(1,45L);
+        verify(check).setObject(2,23L);
+        verify(c,times(1)).prepareStatement(anyString());
+    }
+
+    @Test
     void rejectsWeekendCurrentMinuteSecondsAndOutsideSelection() {
         assertThrows(IllegalArgumentException.class, () -> service.replace(student,1,7,3L,
                 day.plusDays(3),start,end,null,null));

@@ -12,7 +12,7 @@ Table school_year {
     `(年度 between 1000 and 9998)` [name: 'ck_school_year_1']
   }
 
-  Note: '学校年度。4月1日の西暦をキーとする。末日は翌年3月31日。'
+  Note: '学校年度。4月1日の西暦をキーとする。末日は翌年3月31日。登録時に tr_school_year_ai が年度内の全日付を作り、school_calendar で土日と日本の祝休日を自動判定する。'
 }
 
 Table school_term {

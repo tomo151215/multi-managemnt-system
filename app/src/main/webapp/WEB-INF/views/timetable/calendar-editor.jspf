@@ -8,7 +8,7 @@
     <form method="post" action="${editorUrl}" class="space-y-4">
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
       <input type="hidden" name="operation" value="review">
-      <p class="text-sm leading-6">1日だけ変更するときは、終了日を空欄にしてください。期間を指定すると、期間内のすべての日に反映します。</p>
+      <p class="text-sm leading-6">土日・祝日は自動で休日になります。通常と異なる開校日や学校独自の休暇を指定してください。1日だけ変更するときは、終了日を空欄にしてください。期間を指定すると、期間内のすべての日に反映します。</p>
       <div class="flex flex-wrap items-end gap-3 text-sm font-medium">
         <label>開始日
           <input class="input mt-1 block w-auto" name="first" type="date" min="1000-04-01" max="9999-03-31" value="${schedule.date}" required>
@@ -27,8 +27,8 @@
         </label>
       </div>
       <fieldset class="space-y-3">
-        <legend class="font-semibold">カレンダー予定を追加（任意）</legend>
-        <p class="text-sm text-base-content/80">予定を追加しても、授業区分や出欠は変わりません。</p>
+        <legend class="font-semibold">学校独自の予定を追加（任意）</legend>
+        <p class="text-sm text-base-content/80">祝休日の入力は不要です。ここで行事や試験を追加しても、授業区分や出欠は変わりません。</p>
         <div class="grid gap-3 text-sm font-medium sm:grid-cols-[12rem_1fr]">
           <label class="min-w-0">予定種別
             <input class="input mt-1 block w-full" name="itemKind" maxlength="80" placeholder="例　行事">

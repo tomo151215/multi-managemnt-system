@@ -67,8 +67,9 @@ html:has(.dashboard-shell) {
 @media (prefers-reduced-motion: reduce) {
     .dashboard-shell,
     .dashboard-sidebar *,
-    .dashboard-navbar *,
-    #dashboard-page, #dashboard-page * {
+    .dashboard-navbar *, .dashboard-navbar *::before, .dashboard-navbar *::after,
+    .workspace-dialog, .workspace-dialog *,
+    #dashboard-page, #dashboard-page *, #dashboard-page *::before, #dashboard-page *::after {
         transition: none !important;
         animation: none !important;
     }

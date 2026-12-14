@@ -9,7 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import jp.m.multi.action.Action;
 import jp.m.multi.action.AccessLevel;
 import jp.m.multi.config.AppContext;
-import jp.m.multi.security.PasswordPolicy;
 import jp.m.multi.util.PageView;
 import jp.m.multi.util.Web;
 
@@ -41,7 +40,6 @@ public class IndexGetAction extends Action {
                         Web.singleParameter(request, "q"), Web.singleParameter(request, "type"),
                         Web.singleParameter(request, "status"), Web.singleParameter(request, "sort")));
                 }
-                request.setAttribute("passwordRequirements", PasswordPolicy.REQUIREMENTS);
             } else {
                 request.setAttribute("settings", context.getSettingsService().load(actor, tab));
                 request.setAttribute("addToken", MasterPostAction.issue(request,tab));
@@ -51,7 +49,7 @@ public class IndexGetAction extends Action {
             return;
         }
         for (var key : tab.equals("account") ? List.of("accountNotice","accountError")
-                                            : List.of("settingsNotice","settingsError")) {
+                                            : List.of("settingsNotice","settingsError","registeredYear")) {
             request.setAttribute(key, request.getSession().getAttribute(key));
             request.getSession().removeAttribute(key);
         }

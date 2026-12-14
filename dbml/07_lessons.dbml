@@ -110,7 +110,7 @@ Table lesson {
 Table school_day {
   "学校日" date [pk, not null, note: 'day_date']
 
-  Note: '年間日程の日。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
+  Note: '学校日キー。外部参照のキーを抜粋。全列は 04_calendar.dbml に掲載。'
 }
 
 Table term_curriculum {

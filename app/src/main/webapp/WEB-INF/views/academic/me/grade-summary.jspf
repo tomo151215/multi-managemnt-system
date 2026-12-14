@@ -1,0 +1,36 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="periods" value="${['','前期','後期','年間']}"/>
+<c:set var="states" value="${{'MISSING':'未確定','PRIVATE':'非公開','INCOMPLETE':'設定未完了','UNAVAILABLE':'未確定'}}"/>
+<p class="quiet">同じ年度・科目・期間の公開点で比較しています。順位は上位ほど長い棒で示し、偏差値の中央線は50です。全員同点の場合、偏差値は算出できません。</p>
+<c:if test="${empty record.gradeYears}"><p>該当する履修科目はありません。</p></c:if>
+<c:forEach var="selection" items="${record.gradeYears}">
+  <section>
+    <h2>${selection.key}年度</h2>
+    <table class="mark-list">
+      <thead><tr><th>科目</th><th>期間</th><th>得点</th><th>科目平均</th><th>順位</th><th>偏差値</th><th>年間評価</th></tr></thead>
+      <tbody>
+        <c:forEach var="g" items="${selection.value}">
+          <tr>
+            <th scope="row"><c:out value="${g.subject}"/><c:if test="${not empty g.requirement}"><small>${g.requirement=='REQUIRED'?'必修':'選択'}</small></c:if></th>
+            <td>${periods[g.period]}</td>
+            <c:choose>
+              <c:when test="${g.score!=null}">
+                <td data-caption="得点"><strong><fmt:formatNumber value="${g.score}" maxFractionDigits="2"/></strong>点<div class="meter"><i data-fill="${g.score}"></i></div></td>
+                <td data-caption="科目平均" data-kind="UNSET"><fmt:formatNumber value="${g.mean}" minFractionDigits="2" maxFractionDigits="2"/>点<div class="meter"><i data-fill="${g.mean}"></i></div></td>
+                <td data-caption="順位" data-kind="PRESENT">${g.standing} / ${g.population}<div class="meter"><i data-fill="${100*(g.population-g.standing+1)/g.population}"></i></div></td>
+                <td data-caption="偏差値" data-kind="SCHOOL">
+                  <c:choose><c:when test="${g.deviation!=null}">
+                    <fmt:formatNumber value="${g.deviation}" minFractionDigits="2" maxFractionDigits="2"/>
+                    <div class="meter deviation"><i data-fill="${g.deviation}"></i></div>
+                  </c:when><c:otherwise>算出不可</c:otherwise></c:choose>
+                </td>
+                <td data-caption="年間評価"><c:choose><c:when test="${not empty g.band}"><b class="tone-chip" data-kind="${g.band=='D'?'ABSENT':'LESSON'}">${g.band}</b></c:when><c:otherwise>—</c:otherwise></c:choose></td>
+              </c:when>
+              <c:otherwise><td colspan="5" class="quiet">${states[g.state]}</td></c:otherwise>
+            </c:choose>
+          </tr>
+        </c:forEach>
+      </tbody>
+    </table>
+  </section>
+</c:forEach>

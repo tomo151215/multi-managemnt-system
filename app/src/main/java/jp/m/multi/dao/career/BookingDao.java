@@ -28,7 +28,7 @@ public final class BookingDao {
         var hours=jp.m.multi.dao.Jdbc.query(c,"""
                 SELECT d.day_date,CONCAT(LEFT(s.opens_at,5),' 〜 ',LEFT(s.closes_at,5)),
                     CEIL(TIME_TO_SEC(s.opens_at)/60),LEAST(1439,FLOOR(TIME_TO_SEC(s.closes_at)/60))
-                FROM school_day d JOIN school_setting s ON s.setting_id=1
+                FROM school_calendar d JOIN school_setting s ON s.setting_id=1
                 WHERE d.day_kind='OPEN' AND d.day_date BETWEEN ? AND ?
                 """,r->java.util.Map.entry(r.getObject(1,LocalDate.class),new Hours(r.getString(2),r.getInt(3),r.getInt(4))),
                 monday,monday.plusDays(4)).stream().collect(java.util.stream.Collectors.toMap(java.util.Map.Entry::getKey,java.util.Map.Entry::getValue));
@@ -54,12 +54,40 @@ public final class BookingDao {
         return new Week(monday,days,rooms,selected.room());
     }
 
+    /** 対象生徒の選考だけを除外する。空き枠に他人の名前や選考IDは含めない。 */
+    public List<AvailableRoom> available(Connection c, long owner, long step,
+            LocalDateTime from, LocalDateTime to, LocalDateTime now) throws SQLException {
+        if (step!=0 && query(c,"""
+                SELECT 1 FROM selection_step s JOIN job_application a USING(application_id)
+                WHERE s.selection_id=? AND a.student_id=? AND s.state_code='PLANNED'
+                """, r->true,step,owner).isEmpty()) throw new SecurityException();
+        var day=from.toLocalDate();
+        var hours=query(c,"""
+                SELECT CEIL(TIME_TO_SEC(s.opens_at)/60),LEAST(1439,FLOOR(TIME_TO_SEC(s.closes_at)/60))
+                FROM school_setting s JOIN school_calendar d ON d.day_date=? AND d.day_kind='OPEN'
+                WHERE s.setting_id=1 AND NOT EXISTS (
+                    SELECT 1 FROM student_membership m JOIN school_term t USING(term_id)
+                    WHERE m.student_id=? AND m.status_code='LEAVE' AND d.day_date BETWEEN t.starts_on AND t.ends_on)
+                """, r->new Hours("",r.getInt(1),r.getInt(2)),day,owner);
+        if (hours.isEmpty()) return List.of();
+        var slots=query(c,"""
+                SELECT r.room_id,r.room_name,LEFT(b.starts_at,5),LEFT(b.ends_at,5)
+                FROM room r LEFT JOIN school_booking b ON b.room_id=r.room_id AND b.day_date=? AND b.selection_id<>?
+                WHERE r.room_use='SELECTION' ORDER BY r.room_name,r.room_id,b.starts_at
+                """,r->new Slot(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),null,null),day,step);
+        int earliest=day.equals(now.toLocalDate()) ? now.toLocalTime().toSecondOfDay()/60+1 : 0;
+        return freeSlots(slots,Math.max(hours.getFirst().firstMinute(),earliest),hours.getFirst().lastMinute())
+                .stream().filter(s -> !from.toLocalTime().isBefore(LocalTime.parse(s.start()))
+                        && !to.toLocalTime().isAfter(LocalTime.parse(s.end())))
+                .map(s -> new AvailableRoom(s.room(),s.roomName(),s.start(),s.end())).toList();
+    }
+
     // 生徒には他人の選考ID、氏名、操作者、企業を返さない。
     public Rooms rooms(Connection c, long owner, LocalDate date, String search) throws SQLException {
         var hours = query(c, """
                 SELECT CONCAT(s.opens_at,' ～ ',s.closes_at),
                        CEIL(TIME_TO_SEC(s.opens_at)/60),LEAST(1439,FLOOR(TIME_TO_SEC(s.closes_at)/60))
-                FROM school_day d JOIN school_setting s ON s.setting_id=1
+                FROM school_calendar d JOIN school_setting s ON s.setting_id=1
                 WHERE d.day_date=? AND d.day_kind='OPEN' AND WEEKDAY(d.day_date)<5
                 """, r -> new Hours(r.getString(1),r.getInt(2),r.getInt(3)),date).stream().findFirst().orElse(null);
         var slots = query(c, """

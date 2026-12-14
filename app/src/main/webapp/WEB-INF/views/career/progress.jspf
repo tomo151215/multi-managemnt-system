@@ -1,12 +1,18 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:set var="stats" value="${overview.stats}" />
-<div class="career-actions mb-4 flex flex-wrap items-center justify-between gap-2">
-    <a class="link link-hover text-sm" href="#application-list" hx-boost="false">応募案件を見る ↓</a>
+<div class="career-actions">
+    <div>
+        <h2 id="application-list" class="text-lg font-bold">応募先と選考</h2>
+        <c:if test="${not staffView}"><p class="quiet">応募先を開くと、選考の追加・教室予約・結果の記録ができます。</p></c:if>
+    </div>
     <div class="flex flex-wrap items-center gap-2">
-    <button type="button" data-dialog="company-directory" class="btn">企業・事業所を管理</button>
-    <c:if test="${not staffView}"><button type="button" data-dialog="new-application" class="btn btn-primary">＋ 応募企業を登録</button></c:if>
+        <button type="button" data-dialog="company-directory" class="btn btn-ghost">企業・事業所を管理</button>
+        <c:if test="${not staffView}"><button type="button" data-dialog="new-application" class="btn btn-primary">＋ 応募企業を登録</button></c:if>
     </div>
 </div>
+<div class="job-overview ${staffView?'':'job-student'}">
+<section class="career-stats">
+    <h2 class="text-lg font-bold mb-3">応募と内定の比較</h2>
 <form id="career-filter" action="${careerUrl}" method="get" class="flex flex-wrap items-end gap-3 text-sm">
     <input name="tab" type="hidden" value="overview">
     <c:if test="${staffView}">
@@ -37,7 +43,7 @@
 </form>
 <c:choose>
     <c:when test="${not empty stats}">
-        <h2 class="mt-6 text-lg font-bold" data-no-translate><c:out value="${stats.student}" /></h2>
+        <c:if test="${staffView}"><h3 class="mt-6 text-lg font-bold" data-no-translate><c:out value="${stats.student}" /></h3></c:if>
         <p class="mt-1 text-sm text-base-content/80">在学中の全年度の実応募を集計しています。比較対象は本人を含む現在の在籍者${stats.size}人です。</p>
         <div class="career-summary">
         <div class="chart-box"><canvas data-chart="career" aria-label="応募・現在の内定・累計内定の本人と平均・中央値の比較" role="img"></canvas></div>
@@ -98,9 +104,10 @@
         </c:choose>
     </details>
 </c:if>
-<div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-6">
-    <h2 id="application-list" class="scroll-mt-6 text-lg font-bold">応募案件</h2>
-</div>
+</section>
+<section class="career-list" aria-labelledby="application-list">
+<details class="job-search" ${staffView or not empty filters.search or not empty filters.state or not empty filters.kind or not empty filters.result?'open':''}>
+    <summary>応募先を絞り込む</summary>
 <div class="my-4 flex flex-wrap items-end gap-3 text-sm">
     <label class="grid max-w-full gap-2">${staffView ? '学籍番号・氏名・企業名' : '企業名'}
         <input form="career-filter" name="q" class="input w-full" value="<c:out value='${filters.search}' />" maxlength="254">
@@ -118,6 +125,7 @@
     <button form="career-filter" class="btn">絞り込む</button>
     <a class="btn btn-ghost" href="${careerUrl}">解除</a>
 </div>
+</details>
 <ul class="divide-y divide-base-300 border-y border-base-300" data-no-translate>
     <c:forEach var="a" items="${overview.applications}" end="29">
         <li><a class="career-app" href="${careerUrl}?tab=overview&amp;application=${a.id}">
@@ -125,13 +133,13 @@
                 <strong class="link link-hover"><c:out value="${a.company}" /></strong>
                 <span class="mt-1 block text-sm text-base-content/80"><c:if test="${staffView}"><c:out value="${a.student}" />　</c:if>作成日 ${a.opened}</span>
             </span>
-            <span class="stages-scroll"><span class="steps">
+            <span class="career-track">
               <c:forEach var="s" items="${overview.stages[a.id]}">
-                <span class="step ${s.result=='FAILED'?'step-error':s.status=='DONE'?'step-primary':''}"><c:out value="${s.kind=='OTHER'?s.other:kinds[s.kind]}"/></span>
+                <span data-state="${s.result=='FAILED'?'FAILED':s.status}" title="${s.status=='DONE'?results[s.result]:'予定'}"><c:out value="${s.kind=='OTHER'?s.other:kinds[s.kind]}"/></span>
               </c:forEach>
               <c:if test="${empty overview.stages[a.id]}"><span class="quiet">選考未登録</span></c:if>
-            </span></span>
-            <span class="badge">${progress[a.state]}</span>
+            </span>
+            <span class="badge badge-soft badge-primary">${progress[a.state]}</span>
         </a></li>
     </c:forEach>
 </ul>
@@ -140,3 +148,5 @@
     <c:if test="${filters.page>1}"><button form="career-filter" class="btn" name="page" value="${filters.page-1}">前へ</button></c:if>
     <c:if test="${fn:length(overview.applications)>30}"><button form="career-filter" class="btn" name="page" value="${filters.page+1}">次へ</button></c:if>
 </nav>
+</section>
+</div>

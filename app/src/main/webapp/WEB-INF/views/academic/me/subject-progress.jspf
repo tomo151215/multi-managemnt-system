@@ -1,0 +1,41 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="subjects">
+  <div class="workspace-head"><h2>履修科目ごとの出席状況</h2></div>
+  <p class="quiet">認定の目安は各科目で3分の2以上です。出席と公欠を認定し、遅刻・早退は認定しません。進級の最終判断は教員が行います。</p>
+  <details class="metric-help">
+    <summary>出席率と見込みの見方</summary>
+    <p>出席率は認定コマ数を確定済みの対象コマ数で割った値です。破線は3分の2を示します。欠席数には遅刻・早退を含みません。</p>
+    <p>残りは翌週以降の授業週と週のコマ数から求めた見込みです。必要数は年度末の見込み総数の3分の2を切り上げ、認定済みの数を引いて求めます。残りより必要数が多いと「達成困難」になります。</p>
+  </details>
+  <c:if test="${empty a.subjects}"><p class="quiet">この年度の履修科目はありません。</p></c:if>
+  <div class="subject-plots">
+    <c:forEach var="subject" items="${a.subjects}">
+      <c:set var="pass" value="${3*subject.credited ge 2*subject.total}"/>
+      <c:set var="tone" value="${not subject.ready or subject.total==0?'UNSET':pass?'PRESENT':'ABSENT'}"/>
+      <article data-kind="${tone}">
+        <header><h3><c:out value="${subject.name}"/></h3>
+          <span class="tone-chip">${subject.getPaceLabel()}</span>
+        </header>
+        <div class="credit-plot">
+          <div class="meter" role="img" aria-label="認定 ${subject.credited} / ${subject.total} コマ">
+            <i data-fill="${subject.getPace()}"></i>
+          </div>
+          <strong>${subject.total>0?subject.getPace():'—'}${subject.total>0?'%':''}</strong>
+        </div>
+        <p>認定 ${subject.credited} / ${subject.total} コマ　欠席 ${subject.absent} コマ</p>
+        <div class="outlook">
+          <span class="tone-chip" data-kind="${not subject.ready?'UNSET':subject.getStillRequired()>subject.remaining?'ABSENT':'PRESENT'}">${subject.getOutlook()}</span>
+          <c:if test="${subject.ready and not subject.yearClosed}">残り ${subject.remaining} コマ中 ${subject.getStillRequired()} コマ必要</c:if>
+        </div>
+        <c:if test="${subject.ready and not empty subject.segments}">
+          <details class="metric-help">
+            <summary>予測の根拠</summary>
+            <p>年度末の見込み ${subject.getEstimatedTotal()} コマ、必要な認定数 ${subject.getRequired()} コマ</p>
+            <c:if test="${subject.remaining>0}"><p>残り必要率 ${subject.getRequiredRate()}%　未認定にできる残り ${subject.getAbsenceAllowance()} コマ</p></c:if>
+            <c:forEach var="seg" items="${subject.segments}"><p>${seg.start}〜${seg.end}　週 ${seg.periodsPerWeek} コマ × 残り ${seg.teachingWeeks} 週</p></c:forEach>
+          </details>
+        </c:if>
+      </article>
+    </c:forEach>
+  </div>
+</section>

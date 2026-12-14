@@ -66,16 +66,28 @@ class CalendarServiceTest {
         var years = select("SELECT year_no");
         when(years.next()).thenReturn(true,true,false);
         var days = select("SELECT day_date");
-        when(days.next()).thenReturn(false);
+        when(days.next()).thenReturn(true,true,false);
+        when(days.getObject(1,LocalDate.class)).thenReturn(first,last);
+        when(days.getString(2)).thenReturn("OPEN");
         var insert = mock(PreparedStatement.class);
-        when(select("WITH active AS").next()).thenReturn(false);
-        when(c.prepareStatement(startsWith("CALL check_lesson_day"))).thenReturn(mock(PreparedStatement.class));
-        when(c.prepareStatement(startsWith("INSERT INTO school_day"))).thenReturn(insert);
-        service.saveCalendar(staff,new CalendarPlan(new Change(first,last,"OPEN","",""),Map.of(),List.of(),List.of()));
-        verify(insert).setObject(2,2025);
-        verify(insert).setObject(2,2026);
+        when(c.prepareStatement(startsWith("INSERT INTO calendar_item"))).thenReturn(insert);
+        var state=new DayState("OPEN",0);
+        service.saveCalendar(staff,new CalendarPlan(new Change(first,last,"","行事","交流会"),
+                Map.of(first,state,last,state),List.of(),List.of()));
+        verify(insert).setObject(1,first);
+        verify(insert).setObject(1,last);
         verify(insert,times(2)).executeUpdate();
         verify(c).commit();
+    }
+
+    @Test
+    void incompleteCalendarBlocksWritesInsteadOfCreatingIsolatedDates() throws SQLException {
+        when(select("SELECT year_no").next()).thenReturn(true,true,false);
+        when(select("SELECT day_date").next()).thenReturn(false);
+        var plan=new CalendarPlan(new Change(first,last,"OPEN","",""),Map.of(),List.of(),List.of());
+        assertThrows(IllegalArgumentException.class,()->service.saveCalendar(staff,plan));
+        verify(c,never()).prepareStatement(startsWith("INSERT"));
+        verify(c).rollback();
     }
 
     @Test
@@ -83,7 +95,9 @@ class CalendarServiceTest {
         var years = select("SELECT year_no");
         when(years.next()).thenReturn(true,false);
         var days = select("SELECT day_date");
-        when(days.next()).thenReturn(false);
+        when(days.next()).thenReturn(true,false);
+        when(days.getObject(1,LocalDate.class)).thenReturn(first);
+        when(days.getString(2)).thenReturn("OPEN");
         var lessons = select("SELECT l.lesson_id");
         when(lessons.next()).thenReturn(true,false);
         when(lessons.getBoolean(3)).thenReturn(true);
@@ -96,12 +110,12 @@ class CalendarServiceTest {
         var years = select("SELECT year_no");
         when(years.next()).thenReturn(true,true,false);
         var days = select("SELECT day_date");
-        when(days.next()).thenReturn(true,false);
-        when(days.getObject(1,LocalDate.class)).thenReturn(first);
+        when(days.next()).thenReturn(true,true,false);
+        when(days.getObject(1,LocalDate.class)).thenReturn(first,last);
         when(days.getString(2)).thenReturn("OPEN");
         when(days.getLong(3)).thenReturn(3L);
         var expected = new CalendarPlan(new Change(first,last,"OPEN","行事","交流会"),
-                Map.of(first,new DayState("OPEN",2)),List.of(),List.of());
+                Map.of(first,new DayState("OPEN",2),last,new DayState("OPEN",3)),List.of(),List.of());
         assertThrows(IllegalArgumentException.class, () -> service.saveCalendar(staff,expected));
         verify(c).rollback();
         verify(c,never()).commit();

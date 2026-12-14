@@ -197,7 +197,7 @@ public class AccountAdminDao {
                 """, row -> row.getObject(1, LocalDate.class), staffId, endDate));
         dates.addAll(query(connection, """
                 SELECT d.day_date FROM weekly_placement p JOIN weekly_template w USING(template_id)
-                JOIN school_day d ON d.day_date BETWEEN w.valid_from AND w.valid_to
+                JOIN school_calendar d ON d.day_date BETWEEN w.valid_from AND w.valid_to
                     AND d.day_kind = 'OPEN' AND WEEKDAY(d.day_date) + 1 = p.weekday_no
                 LEFT JOIN day_change x ON x.day_date = d.day_date AND x.original_placement_id = p.placement_id
                 WHERE p.staff_id = ? AND d.day_date > ? AND x.change_id IS NULL
@@ -206,7 +206,7 @@ public class AccountAdminDao {
         // 振替・追加では採用配置の曜日や適用期間によらず、変更先の開校日で判定する。
         dates.addAll(query(connection, """
                 SELECT x.day_date FROM weekly_placement p JOIN day_change x ON x.content_placement_id = p.placement_id
-                JOIN school_day d ON d.day_date = x.day_date AND d.day_kind = 'OPEN'
+                JOIN school_calendar d ON d.day_date = x.day_date AND d.day_kind = 'OPEN'
                 WHERE p.staff_id = ? AND x.day_date > ?
                 ORDER BY x.day_date LIMIT 1 FOR SHARE
                 """, row -> row.getObject(1, LocalDate.class), staffId, endDate));

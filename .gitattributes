@@ -1,0 +1,2 @@
+# diagrams.net stores the editable model inside a binary PDF.
+doc/*.drawio.pdf binary

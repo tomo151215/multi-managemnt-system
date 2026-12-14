@@ -33,15 +33,27 @@ app/
   src/test/                Javaとフロントエンドのテスト
 dbml/                      テーブル定義、物理列名、参照関係と制約
 ddl/
-  tables/                  テーブル別の作成SQL
+  README.md                各PCでの一括導入とテスト用ログイン情報
+  setup_database.ps1       ローカルDBの作成・再構築・事前検証
+  schema/                  構築順、tables/ 配下の52表、学校暦と業務制約
   migrations/              既存DB向けの変更SQL
-  test_data/               検証データと投入時の検査SQL
+  seed/                    6コース各10人・教職員10人のテストデータ
   verify/                  DB検証用SQL
   tools/                   データ準備用スクリプト
 doc/                       仕様・設計・手順書と参考資料
 ```
 
-検証DBの初期構築では `ddl/setup_database.ps1` が基本4表と `ddl/create_features.sql` に列挙した定義を適用し、デモデータを投入します。新規テーブルの追加時は実行順と設計資料も更新してください。
+**既存DBでの更新**　アプリを切り替える前に [学校日キーと予定の移行手順](doc/データベースセットアップ.md#学校日キーと予定の移行) を確認してください。授業・出欠連絡・予約などは同じ日付キーを参照し、土日・祝休日の判定は [学校暦の定義](ddl/schema/calendar.sql) に集約しています。
+
+## 開発DBの一括導入
+
+[チーム用の手順・ログインIDとパスワード](ddl/README.md)を確認し、Tomcatを停止してリポジトリ直下で実行します。**次のコマンドはローカルの指定DBを削除して作り直します。バックアップは作りません。** 空のDBに新規導入する場合は `-ResetDatabase` を省き、事前検証だけなら `-CheckOnly` に置き換えてください。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1 -Database multi_management_system -User root -ResetDatabase
+```
+
+[DDLの実行順](ddl/schema/install.sql)と[データの投入順](ddl/seed/install.sql)を管理しています。追加・削除時には検査と設計資料も更新してください。
 
 ## ビルドとテスト
 
@@ -69,4 +81,4 @@ Tomcat に `app/target/multi-management-system` を登録し、VM引数 `-Dapp.l
 
 情報の優先順位、余白、文字サイズ、操作性の点検には [Impeccable](https://github.com/pbakaus/impeccable) を使います。daisyUI の部品をベースに、[GSAP Core](https://github.com/greensock/gsap-skills) でメニューの展開、時間割の切り替え、モーダルの表示、学生証の傾きを表現します。動きを減らす設定では遷移の演出を省略します。スキルは `.agents/skills` にあります。
 
-`npm.cmd run build` で GSAP と Chart.js をローカル配信用にコピーします。Chart.js は出欠・就活のグラフが必要な画面で読み込みます。[画面実装計画](doc/画面実装計画.md)に表示範囲と動作確認の手順をまとめています。
+`npm.cmd run build` で GSAP と Chart.js をローカル配信用にコピーします。Chart.js は就活の比較グラフなどで読み込みます。生徒用の出欠・成績・資格は時限別のマップ、年度別の履修表、受験履歴から確認できます。[画面実装計画](doc/画面実装計画.md)に表示範囲と動作確認の手順をまとめています。

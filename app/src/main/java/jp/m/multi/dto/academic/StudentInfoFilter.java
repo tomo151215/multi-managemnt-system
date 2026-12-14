@@ -10,7 +10,7 @@ public record StudentInfoFilter(Integer year, String tab, int term, String atten
 
     public StudentInfoFilter {
         if ((year != null && (year < 1000 || year > 9998))
-                || !Set.of("profile", "attendance", "subjects", "grades", "qualifications").contains(tab)
+                || !Set.of("attendance", "subjects", "grades", "qualifications").contains(tab)
                 || term < 0 || term > 3 || (term == 3 && !tab.equals("grades"))
                 || !Set.of("all", "PRESENT", "EXCUSED", "LATE", "EARLY", "ABSENT", "UNCONFIRMED").contains(attendance)
                 || !Set.of("all", "public", "unpublished").contains(publication)

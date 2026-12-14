@@ -21,7 +21,7 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
              JOIN subject_offering o ON o.offering_id=e.offering_id
              JOIN lesson l ON l.offering_id=e.offering_id
              JOIN lesson_student mine ON mine.lesson_id=l.lesson_id AND mine.student_id=e.student_id
-             JOIN school_day d ON d.day_date=l.day_date AND d.day_kind='OPEN'
+             JOIN school_calendar d ON d.day_date=l.day_date AND d.day_kind='OPEN'
              LEFT JOIN completed_lesson done ON done.lesson_id=l.lesson_id
              LEFT JOIN attendance a ON a.lesson_id=done.lesson_id AND a.student_id=e.student_id
              WHERE e.student_id IN (%s) AND t.year_no=?
@@ -35,7 +35,7 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
                 WITH facts AS (
                     SELECT done.offering_id,a.attendance_code,done.counts_as_period
                     FROM completed_lesson done JOIN attendance a USING(lesson_id)
-                    JOIN school_day d ON d.day_date=done.day_date AND d.day_kind='OPEN'
+                    JOIN school_calendar d ON d.day_date=done.day_date AND d.day_kind='OPEN'
                     WHERE a.student_id=? AND done.day_date BETWEEN ? AND LEAST(?,?)
                 )
                 SELECT t.year_no,sub.subject_name,
@@ -90,10 +90,11 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
     public List<Lesson> activity(Connection c, long student, int year, LocalDate today) throws SQLException {
         // 履歴のページ・絞り込みとは独立した年度の実績。確定前の入力値は表示しない。
         return Jdbc.query(c, """
-                SELECT l.day_date,l.period_name,l.subject_name,l.event_name,l.lesson_kind,a.attendance_code
+                SELECT l.day_date,l.period_name,l.subject_name,l.event_name,l.lesson_kind,a.attendance_code,
+                       LEFT(l.starts_at,5),LEFT(l.ends_at,5)
                 """ + LESSONS.formatted("?") + " AND l.day_date<=? ORDER BY l.day_date,l.starts_at,l.lesson_id",
                 r -> new Lesson(r.getObject(1, LocalDate.class), r.getString(2), r.getString(3), r.getString(4),
-                        r.getString(5), r.getString(6), null), student, year, today);
+                        r.getString(5), r.getString(6), null, r.getString(7), r.getString(8)), student, year, today);
     }
 
     @Override
@@ -122,7 +123,7 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
                 while (r.next()) {
                     rows.add(new Lesson(r.getObject("day_date", LocalDate.class), r.getString("period_name"),
                             r.getString("subject_name"), r.getString("event_name"), r.getString("lesson_kind"),
-                            r.getString("attendance_code"), r.getObject("credit", Integer.class)));
+                            r.getString("attendance_code"), r.getObject("credit", Integer.class), null, null));
                 }
                 return rows;
             }

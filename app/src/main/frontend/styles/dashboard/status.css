@@ -17,7 +17,7 @@
     gap: .6rem;
 }
 
-.status-content > time, .forecast-day {
+.status-content > time {
     animation: status-enter 180ms ease-out;
 }
 
@@ -131,22 +131,23 @@
     stroke: currentColor;
     stroke-width: 2.4;
     stroke-linecap: round;
-    animation: weather-float 3.4s ease-in-out infinite;
 }
 
-.forecast-day:nth-child(2) .forecast-icon { animation-delay: -1s; }
-.forecast-day:nth-child(3) .forecast-icon { animation-delay: -2s; }
-g.weather-sun { color: #f09817; transform-origin: center; animation: sunshine 16s linear infinite; }
+g.weather-sun { color:#f09817; transform-origin:center; }
 .weather-partlyCloudy { color: #9bafc7; }
 .weather-rain, .weather-sunRain { color: #3681dd; }
 .weather-storm { color: #8065ca; }
 .weather-snow, .weather-fog { color: #15a8b8; }
-.weather-drops, path.weather-snow { animation: weather-drip 1.7s ease-in infinite; }
-
-@keyframes weather-float {
-    0%, 100% { transform: translateY(.5px); }
-    50% { transform: translateY(-1.5px); }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+    #dashboard-status[data-mode="today"]:hover, .forecast-day[data-today]:hover {
+        & g.weather-sun {animation:sunshine 3s linear infinite}
+        & .weather-drops, & path.weather-snow {animation:weather-drip .8s ease-in infinite}
+        & .weather-cloud, & .weather-fog path {animation:cloud-drift 1.1s ease-in-out alternate infinite}
+        & .weather-storm path:last-child {animation:lightning .85s steps(2) infinite}
+    }
 }
+@keyframes cloud-drift {to {transform:translateX(2px)}}
+@keyframes lightning {45%,80% {opacity:.12}}
 @keyframes sunshine { to { transform: rotate(360deg); } }
 @keyframes weather-drip {
     0% { transform: translateY(-2px); opacity: 0; }

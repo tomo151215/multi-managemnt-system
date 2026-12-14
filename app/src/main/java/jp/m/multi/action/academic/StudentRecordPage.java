@@ -59,7 +59,6 @@ final class StudentRecordPage {
         boolean staff = request.getAttribute("staffStudentId") != null;
         String menu = switch (tab) {
             case "grades", "qualifications" -> tab;
-            case "profile" -> "home";
             default -> "attendance";
         };
         boolean fullRecord = staff && !Boolean.TRUE.equals(request.getAttribute("focusedRecord"));
@@ -67,7 +66,6 @@ final class StudentRecordPage {
             title = switch (menu) {
                 case "grades" -> "履修・成績情報";
                 case "qualifications" -> "資格情報";
-                case "home" -> "プロフィール";
                 default -> "出欠情報";
             };
         }

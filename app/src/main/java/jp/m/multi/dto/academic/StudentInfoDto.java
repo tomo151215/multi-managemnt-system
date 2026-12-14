@@ -6,7 +6,7 @@ import java.util.List;
 /** 生徒の個票1ページ。年度は当年度・学期所属・受験履歴から選択する。 */
 public record StudentInfoDto(Profile profile, List<Integer> years, int year, LocalDate today,
         List<Membership> memberships, Membership affiliation, String status,
-        AttendanceDto attendance, GradeDto.Summary gradeSummary, List<GradeDto> grades,
+        AttendanceDto attendance, GradeDto.Summary gradeSummary, List<GradeDto> grades, java.util.Map<Integer,List<GradeDto>> gradeYears,
         List<Qualification> qualifications, long passes, List<QualificationName> qualificationNames, Editor editor) {
 
     public record Dashboard(StudentInfoDto record, CareerDigest career) { }
@@ -17,7 +17,7 @@ public record StudentInfoDto(Profile profile, List<Integer> years, int year, Loc
 
     public record Profile(String number, String name, String kana, LocalDate birthDate,
             String gender, String phone, String email, String contactEmail, String postalCode,
-            String address, String addressKana, String photoKey, LocalDate exitOn, String exitKind) {
+            String address, String addressKana, String photoKey, LocalDate exitOn, String exitKind, boolean active) {
         public String getRecipient() {
             return contactEmail == null || contactEmail.isBlank() ? email : contactEmail.strip();
         }

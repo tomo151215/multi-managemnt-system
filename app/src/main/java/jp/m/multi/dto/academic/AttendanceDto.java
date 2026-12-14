@@ -20,7 +20,7 @@ public record AttendanceDto(int total, int credited, Map<String, Integer> counts
     public BigDecimal getPace() { return percent(credited, total); }
 
     public record Lesson(LocalDate date, String period, String subject, String event,
-            String kind, String status, Integer credit) { }
+            String kind, String status, Integer credit, String starts, String ends) { }
 
     /** テンプレートごとの予測根拠。休暇週を引いた完全な授業週だけを扱う。 */
     public record Segment(int term, LocalDate start, LocalDate end, int periodsPerWeek,
@@ -28,7 +28,7 @@ public record AttendanceDto(int total, int credited, Map<String, Integer> counts
         public int getRemaining() { return periodsPerWeek * teachingWeeks; }
     }
 
-    public record Subject(String name, int total, int credited, int remaining, boolean ready,
+    public record Subject(String name, int total, int credited, int remaining, int absent, boolean ready,
             boolean yearClosed, List<Segment> segments) {
         public BigDecimal getPace() { return percent(credited, total); }
         public int getEstimatedTotal() { return total + remaining; }

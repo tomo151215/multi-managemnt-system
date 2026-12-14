@@ -136,7 +136,7 @@ public final class WeeklyDao {
         return query(c, """
                 SELECT d.day_date,d.row_version,p.placement_id,p.period_id,o.subject_kind='HR',p.offering_id,
                        p.staff_id,p.room_id,p.layout_id,en.student_id,a.row_no,a.col_no
-                FROM school_day d JOIN (%s) p ON p.weekday_no=WEEKDAY(d.day_date)+1
+                FROM school_calendar d JOIN (%s) p ON p.weekday_no=WEEKDAY(d.day_date)+1
                 JOIN subject_offering o ON o.offering_id=p.offering_id AND o.term_curriculum_id=?
                 LEFT JOIN enrollment en ON en.offering_id=p.offering_id AND NOT EXISTS (
                     SELECT 1 FROM student_exit x WHERE x.student_id=en.student_id AND x.exit_on<d.day_date)
@@ -180,7 +180,7 @@ public final class WeeklyDao {
         LocalDate end=w.end();
         String guard=lock?" FOR UPDATE":"";
         if (lock) {
-            query(c,"SELECT day_date FROM school_day WHERE day_date BETWEEN ? AND ? ORDER BY day_date FOR UPDATE",
+            query(c,"SELECT day_date FROM school_calendar WHERE day_date BETWEEN ? AND ? ORDER BY day_date FOR UPDATE",
                     r->r.getString(1),start,end);
         }
         var placements=query(c,"""
@@ -284,7 +284,7 @@ public final class WeeklyDao {
         if(query(c,"""
                 SELECT s.staff_id FROM staff s JOIN account a USING(account_id)
                 WHERE s.staff_id=? AND s.is_active AND a.is_active AND s.employment_status<>'RETIRED'
-                  AND NOT EXISTS(SELECT 1 FROM school_day d WHERE d.day_kind='OPEN'
+                  AND NOT EXISTS(SELECT 1 FROM school_calendar d WHERE d.day_kind='OPEN'
                     AND d.day_date BETWEEN ? AND ? AND WEEKDAY(d.day_date)+1=?
                     AND (d.day_date<s.employment_start_date OR d.day_date>s.employment_end_date))
                 FOR SHARE
@@ -334,7 +334,7 @@ public final class WeeklyDao {
                          LEFT JOIN enrollment e ON e.offering_id=o.offering_id AND e.student_id=m.student_id
                          WHERE m.term_curriculum_id=tc.term_curriculum_id AND m.status_code='ENROLLED'
                          AND o.requirement='REQUIRED' AND e.student_id IS NULL) THEN '必修科目の履修が不足しています。'
-                    WHEN EXISTS (SELECT 1 FROM school_day d WHERE d.day_date BETWEEN t.starts_on AND t.ends_on
+                    WHEN EXISTS (SELECT 1 FROM school_calendar d WHERE d.day_date BETWEEN t.starts_on AND t.ends_on
                          AND d.day_kind='OPEN' AND NOT EXISTS(SELECT 1 FROM weekly_template w WHERE
                          w.term_curriculum_id=tc.term_curriculum_id AND d.day_date BETWEEN w.valid_from AND w.valid_to))
                          THEN '週時間割版のない開校日があります。'

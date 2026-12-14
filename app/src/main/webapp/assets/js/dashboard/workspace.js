@@ -87,14 +87,6 @@
         openPanel(panel);
     }
 
-    function reserve(form) {
-        const { reserve, room, venue, starts, ends } = form.elements;
-        if (reserve.checked) venue.value = "SCHOOL";
-        form.querySelector("[data-room-chooser]").hidden = !reserve.checked;
-        room.disabled = !reserve.checked;
-        room.required = starts.required = ends.required = reserve.checked;
-    }
-
     function companyMode(form) {
         const fields = form.querySelector("[data-new-company]");
         fields.hidden = fields.disabled = form.elements.company.value !== "0";
@@ -139,11 +131,6 @@
         if (target.matches("[data-new-application] [name=company]")) companyMode(target.form);
         if (target.matches("#booking-selection")) selectStep(target.form);
         if (target.matches("[data-order-picker] input")) describePosition(target);
-        if (target.matches("[name=reserve]")) reserve(target.form);
-        if (target.matches("[name=venue]") && target.form?.elements.reserve && target.value !== "SCHOOL") {
-            target.form.elements.reserve.checked = false;
-            reserve(target.form);
-        }
     });
     document.addEventListener("click", e => {
         const fit = e.target.closest("[data-fit-selection]");
@@ -195,17 +182,25 @@
     });
 
     const ready = new WeakSet();
-    function init(source) {
+    function init() {
         const page = document.getElementById("dashboard-page");
         if (!page || ready.has(page)) return;
         ready.add(page);
         setupCard(page.querySelector("[data-student-card]"));
-        enter(page.querySelector(".home-digest"), { y: 8, opacity: .8 });
-        enter(page.querySelector("[data-schedule-view]"), { x: source?.rel === "prev" ? -18 : 18, opacity: .72 });
-        page.querySelectorAll("[name=reserve]").forEach(check => reserve(check.form));
+        const home = page.querySelector(".home-digest");
+        if (home) {
+            const now = new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Tokyo", hour:"2-digit", minute:"2-digit"}).format(new Date());
+            const upcoming = [...home.querySelectorAll("[data-end]")].find(row => row.dataset.end > now);
+            if (upcoming) upcoming.setAttribute("aria-current", "time");
+            enter(home, {y: 6, opacity: .8});
+            if (window.gsap && motion.matches) {
+                gsap.from(home.querySelectorAll(".plot-arc"), {strokeDasharray:"0 100",duration:.85, stagger:.08,ease:"power2.out"});
+            }
+        }
+        enter(page.querySelector("[data-schedule-view]"), { opacity: .54 });
         openPanel(page.querySelector("dialog[data-open-on-load]"));
     }
-    document.addEventListener("htmx:afterSettle", event => init(event.detail.requestConfig?.elt));
+    document.addEventListener("htmx:afterSettle", init);
     document.addEventListener("htmx:historyRestore", () => init());
     init();
 })();

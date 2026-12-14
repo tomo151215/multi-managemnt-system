@@ -53,7 +53,6 @@ final class CareerPage {
                     req.setAttribute("master",service.companies(actor,Long.parseLong(f.value("company","0")),
                             master ? f.value("companySearch","") : ""));
                 }
-                if(!staff && overview.detail()!=null) req.setAttribute("venues",context.getBookingService().venues(actor));
                 if(staff && overview.detail()==null) {
                     String applications=f.value("maxApplications","");
                     String offers=f.value("maxOffers","");

@@ -18,6 +18,7 @@ public final class SavePostAction extends Action {
         var actor=Web.getLoginUser(req);
         String base=actor.getAccountType()==AccountType.STAFF ? "/app/career/overview" : "/app/career/applications";
         var form=new CareerForm(req.getParameterMap());
+        String problem=null;
         try {
             var operation=form.value("operation","");
             if (operation.equals("company") || operation.equals("office")) {
@@ -31,9 +32,9 @@ public final class SavePostAction extends Action {
             Web.error(req,res,403,"この操作を行う権限がありません。");
             return;
         } catch (NumberFormatException | DateTimeParseException e) {
-            req.getSession().setAttribute("careerError","日時と番号を確認してください。");
+            problem="日時と番号を確認してください。";
         } catch (IllegalArgumentException e) {
-            req.getSession().setAttribute("careerError",e.getMessage());
+            problem=e.getMessage();
         } catch (SQLException e) {
             String reason = switch (e.getErrorCode()) {
                 case 1062 -> "同じ表示順または登録済みのリクエストです。一覧を確認してください。";
@@ -42,7 +43,16 @@ public final class SavePostAction extends Action {
                 case 1644 -> "在籍・進捗、開校時間、選考日時と前後5分の空きを確認してください。変更は保存されていません。";
                 default -> throw e;
             };
-            req.getSession().setAttribute("careerError",reason);
+            problem=reason;
+        }
+        if (problem!=null) {
+            if ("true".equalsIgnoreCase(req.getHeader("HX-Request")) && "step".equals(req.getParameter("operation"))) {
+                res.setStatus(422);
+                res.setContentType("text/plain;charset=UTF-8");
+                res.getWriter().write(problem);
+                return;
+            }
+            req.getSession().setAttribute("careerError",problem);
         }
         Web.redirectPage(req,res,base);
     }

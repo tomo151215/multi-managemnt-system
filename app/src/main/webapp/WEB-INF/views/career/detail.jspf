@@ -45,9 +45,9 @@
     <c:if test="${editable}"><%@ include file="step.jspf" %></c:if>
 </div>
 <c:if test="${empty detail.steps}"><p class="mt-3 text-sm">登録された選考はありません。</p></c:if>
-<div class="stages-scroll mt-4"><ol class="steps">
+<div class="mt-4"><ol class="career-track">
     <c:forEach var="stage" items="${detail.steps}">
-        <li class="step ${stage.result=='FAILED'?'step-error':stage.status=='DONE'?'step-primary':''}">
+        <li data-state="${stage.result=='FAILED'?'FAILED':stage.status}">
             <a href="#selection-${stage.id}" hx-boost="false" class="link-hover"><c:out value="${stage.kind=='OTHER'?stage.other:kinds[stage.kind]}"/>
             <small class="block">${stage.status=='DONE'?results[stage.result]:'予定'}</small></a>
         </li>
@@ -64,8 +64,8 @@
                 <c:out value="${step.start}" default="日程未定" /><c:if test="${not empty step.end}"> ～ <c:out value="${step.end}" /></c:if>
                 <c:out value="${step.note}" />　${places[step.venue]} <c:out value="${step.location}" />
             </p>
-            <c:if test="${step.status=='PLANNED' or step.booked}">
-                <a class="link text-sm" href="${careerUrl}?tab=${bookingTab}&amp;selection=${step.id}">${step.booked?'校内会場の予約を確認':'校内会場を予約'}</a>
+            <c:if test="${not empty step.room}">
+                <a class="link text-sm" href="${careerUrl}?tab=${bookingTab}&amp;selection=${step.id}">予約済み　<c:out value="${step.roomName}"/> ・ 予約を確認</a>
             </c:if>
             <c:if test="${editable}">
                 <c:if test="${step.status=='PLANNED'}">

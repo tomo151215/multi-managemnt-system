@@ -18,7 +18,7 @@ class DocumentServiceTest {
     private static final LoginUserDto OWNER = new LoginUserDto(2, 31, AccountType.STUDENT, "", "", 1, "");
     private static final LoginUserDto STAFF = new LoginUserDto(1, 9, AccountType.STAFF, "", "", 1, "");
     private static final Profile PROFILE = new Profile("123", "田中 一郎", "たなか いちろう", null,
-            null, null, "student@example.ac.jp", null, null, null, null, null, null, null);
+            null, null, "student@example.ac.jp", null, null, null, null, null, null, null, true);
     private static final Membership TERM = new Membership(2026, 2, LocalDate.of(2026, 10, 1),
             LocalDate.of(2027, 3, 31), "ENROLLED", "情報科", "情報処理", 2, "A", null, true, true);
     private static final Contact CONTACT = new Contact("担当 教員", "teacher@example.ac.jp", true);

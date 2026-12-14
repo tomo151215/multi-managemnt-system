@@ -21,9 +21,30 @@
   </form>
   <p class="quiet">空いている時間帯を選び、選考を指定します。連続した空き時間内で1分単位の調整ができます。前後5分の間隔を確保した空き枠を表示しています。</p>
   <c:if test="${empty bookingWeek.rooms}"><p>選考用の教室が登録されていません。</p></c:if>
-  <c:if test="${empty rooms.choices}"><p role="status" class="alert alert-soft">予約できる選考がありません。<a class="link" href="${careerUrl}">進捗・統計へ</a></p></c:if>
+  <c:if test="${empty rooms.choices}"><p role="status" class="alert alert-soft">予約できる選考がありません。<a class="link" href="${careerUrl}">${staffView?'進捗・統計へ':'応募先を開く'}</a></p></c:if>
   <c:set var="hours" value="${bookingWeek.getHours()}"/>
   <c:if test="${not empty bookingWeek.days}">
+    <div class="slot-agenda">
+      <c:forEach var="d" items="${bookingWeek.days}" varStatus="i">
+        <section>
+          <h3>${d.day.monthValue}/${d.day.dayOfMonth}（${['月','火','水','木','金'][i.index]}）</h3>
+          <div>
+            <c:if test="${empty d.free}"><span class="quiet">${empty d.hours?'予約対象外':'空きなし'}</span></c:if>
+            <c:forEach var="slot" items="${d.free}">
+              <button class="tone-chip btn" type="button" data-kind="OPEN" data-dialog="booking-dialog"
+                  data-day="${d.day}" data-room="<c:out value='${slot.roomName}'/>" data-start="${slot.start}" data-end="${slot.end}"
+                  data-min="${slot.start}" data-max="${slot.end}" ${empty rooms.choices?'disabled':''}>
+                  空き　${slot.start} – ${slot.end}
+              </button>
+            </c:forEach>
+            <c:forEach var="slot" items="${d.slots}">
+              <c:if test="${not empty slot.start}"><p class="quiet">${slot.start} – ${slot.end}　<c:out value="${slot.owner}" default="使用中"/>
+                <c:if test="${staffView}">　<c:out value="${slot.operator}"/></c:if></p></c:if>
+            </c:forEach>
+          </div>
+        </section>
+      </c:forEach>
+    </div>
     <div class="week-slots" role="region" aria-label="会場の週間予定" tabindex="0">
       <table>
         <caption class="sr-only">利用時間を選ぶと、選考を指定して予約できます。</caption>
@@ -69,7 +90,7 @@
     <c:if test="${empty hours}"><p class="quiet">この週に予約できる時間はありません。</p></c:if>
   </c:if>
   <%@ include file="booking-form.jspf" %>
-  <details ${bookingSelection>0?'open':''}>
+  <details ${not staffView or bookingSelection>0?'open':''}>
     <summary class="cursor-pointer py-3 font-semibold">${staffView?'予約一覧':'自分の予約'}・変更と取消</summary>
     <div class="reservation-choices divide-y divide-base-300 text-sm">
       <c:set var="bookings" value="${0}"/>
@@ -91,6 +112,7 @@
                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}"><input type="hidden" name="operation" value="cancel">
                 <input type="hidden" name="selection" value="${b.selection}"><input type="hidden" name="version" value="${b.version}">
                 <input type="hidden" name="day" value="${b.date}">
+                <p>予定中の選考は日時を残して会場を「未定」に戻します。実施済みの選考記録はそのままです。</p>
                 <label><input type="checkbox" name="confirm" value="1" required class="checkbox"> この予約を取り消す</label>
                 <button class="btn btn-error btn-soft">予約を取り消す</button>
               </form>

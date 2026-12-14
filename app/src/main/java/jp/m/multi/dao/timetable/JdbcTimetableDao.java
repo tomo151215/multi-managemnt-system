@@ -16,7 +16,7 @@ import jp.m.multi.dto.timetable.TimetableDto.Lesson;
 
 /** 要件 2.3、3.2、4。日程・予定、課程の準備状況、授業を別に読む。 */
 public final class JdbcTimetableDao {
-    public record CalendarDay(String kind, int term, List<Item> items) { }
+    public record CalendarDay(String kind, int term, String holiday, List<Item> items) { }
     public record Setup(boolean leave, boolean exited, boolean curriculumMissing, boolean enrollmentMissing,
             boolean timetableMissing, boolean homeroomMissing) { }
     public record Slot(LocalDate date, Lesson lesson) { }
@@ -53,8 +53,8 @@ public final class JdbcTimetableDao {
 
     public Map<LocalDate, CalendarDay> calendar(Connection c, LocalDate start, LocalDate end) throws SQLException {
         String sql = """
-                SELECT d.day_date,d.day_kind,t.term_no,i.item_id,i.row_version,i.item_kind,i.item_name
-                FROM school_day d
+                SELECT d.day_date,d.day_kind,d.holiday_name,t.term_no,i.item_id,i.row_version,i.item_kind,i.item_name
+                FROM school_calendar d
                 LEFT JOIN school_term t ON t.year_no=d.year_no AND d.day_date BETWEEN t.starts_on AND t.ends_on
                 LEFT JOIN calendar_item i ON i.day_date=d.day_date
                 WHERE d.day_date BETWEEN ? AND ? ORDER BY d.day_date,i.item_id
@@ -67,7 +67,7 @@ public final class JdbcTimetableDao {
                 while (r.next()) {
                     LocalDate date = r.getObject("day_date", LocalDate.class);
                     if (!result.containsKey(date)) {
-                        result.put(date, new CalendarDay(r.getString("day_kind"), r.getInt("term_no"), new ArrayList<>()));
+                        result.put(date, new CalendarDay(r.getString("day_kind"), r.getInt("term_no"), r.getString("holiday_name"), new ArrayList<>()));
                     }
                     if (r.getString("item_name") != null) {
                         result.get(date).items().add(new Item(r.getLong("item_id"), r.getLong("row_version"),
@@ -99,7 +99,7 @@ public final class JdbcTimetableDao {
                        MAX(tc.timetable_ready=0 OR w.template_id IS NULL) AS timetable_missing,
                        MAX(NOT EXISTS (SELECT 1 FROM homeroom_assignment h
                            WHERE h.class_id=ac.class_id AND h.starts_on<=d.day_date)) AS homeroom_missing
-                FROM school_day d
+                FROM school_calendar d
                 JOIN school_term t ON t.year_no=d.year_no AND d.day_date BETWEEN t.starts_on AND t.ends_on
                 """ + curriculum + """
                 LEFT JOIN weekly_template w ON w.term_curriculum_id=tc.term_curriculum_id
@@ -128,7 +128,7 @@ public final class JdbcTimetableDao {
     // 並行選択を混同しないよう、取消・振替の判定には必ず変更元の配置IDを含める。
     private static final String LESSONS = """
             WITH open_days AS (
-                SELECT day_date FROM school_day WHERE day_date BETWEEN ? AND ? AND day_kind='OPEN'
+                SELECT day_date FROM school_calendar WHERE day_date BETWEEN ? AND ? AND day_kind='OPEN'
             ), plans AS (
                 SELECT d.day_date,p.period_id,p.placement_id,'NORMAL' AS display_kind,NULL AS event_id
                 FROM open_days d JOIN weekly_template w ON d.day_date BETWEEN w.valid_from AND w.valid_to
@@ -162,13 +162,15 @@ public final class JdbcTimetableDao {
             SELECT u.day_date,u.lesson_id IS NULL AS planned,u.period_name,
                    TIME_FORMAT(u.starts_at,'%H:%i:%s') AS start_time,TIME_FORMAT(u.ends_at,'%H:%i:%s') AS end_time,
                    u.lesson_kind,COALESCE(u.event_name,u.subject_name) AS title,u.staff_name,u.room_name,
-                   ac.course_name,ac.class_name
+                   ac.course_name,ac.class_name,/*attendance*/ AS attendance_code
             FROM slots u JOIN term_curriculum tc ON tc.term_curriculum_id=u.term_curriculum_id
             JOIN annual_curriculum ac ON ac.curriculum_id=tc.curriculum_id
             """;
 
     private static final String PERSONAL = """
             JOIN enrollment e ON e.offering_id=u.offering_id AND e.student_id=?
+            LEFT JOIN completed_lesson done ON done.lesson_id=u.lesson_id
+            LEFT JOIN attendance a ON a.lesson_id=done.lesson_id AND a.student_id=e.student_id
             LEFT JOIN student_exit x ON x.student_id=e.student_id
             WHERE (u.lesson_id IS NULL AND (x.exit_on IS NULL OR u.day_date<=x.exit_on))
                 OR EXISTS (SELECT 1 FROM lesson_student ls WHERE ls.lesson_id=u.lesson_id AND ls.student_id=e.student_id)
@@ -177,7 +179,7 @@ public final class JdbcTimetableDao {
     public List<Slot> lessons(Connection c, LocalDate start, LocalDate end, Long student, Long teacher)
             throws SQLException {
         String restriction = student != null ? PERSONAL : teacher != null ? " WHERE u.staff_id=? " : "";
-        String sql = LESSONS + restriction + " ORDER BY u.day_date,u.starts_at,ac.course_name,ac.class_name,title,u.lesson_id";
+        String sql = LESSONS.replace("/*attendance*/", student == null ? "NULL" : "a.attendance_code") + restriction + " ORDER BY u.day_date,u.starts_at,ac.course_name,ac.class_name,title,u.lesson_id";
         List<Slot> result = new ArrayList<>();
         try (PreparedStatement st = c.prepareStatement(sql)) {
             st.setObject(1, start);
@@ -189,7 +191,7 @@ public final class JdbcTimetableDao {
                     var lesson = new Lesson(r.getString("period_name"), time(r, "start_time"), time(r, "end_time"),
                             r.getString("lesson_kind"), r.getString("title"), r.getString("staff_name"),
                             r.getString("room_name"), r.getString("course_name"), r.getString("class_name"),
-                            r.getBoolean("planned"));
+                            r.getBoolean("planned"), r.getString("attendance_code"));
                     result.add(new Slot(r.getObject("day_date", LocalDate.class), lesson));
                 }
             }

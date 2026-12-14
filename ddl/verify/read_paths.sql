@@ -1,7 +1,7 @@
 -- テストデータ投入後、専用検証DBを選択して実行。学校日の境界は日本時間。
 -- EXPLAIN ANALYZE の actual time は、当該DB・キャッシュ・並列度での実測値。
 SET time_zone = '+09:00';
-SET @as_of = DATE('2025-11-10');
+SET @as_of = DATE('2026-12-15');
 SET @student = (SELECT student_id FROM student WHERE student_number='2025-001');
 
 -- §6–7 本人の科目別コマ数。未確定授業・HR・試験を分母と分子の両方から除く。
@@ -37,7 +37,7 @@ WITH population AS (
     JOIN term_curriculum tc ON tc.term_curriculum_id=m.term_curriculum_id
     JOIN annual_curriculum c ON c.curriculum_id=tc.curriculum_id
     LEFT JOIN student_exit x ON x.student_id=m.student_id
-    WHERE t.year_no=2025 AND @as_of BETWEEN t.starts_on AND t.ends_on
+    WHERE t.year_no=2026 AND @as_of BETWEEN t.starts_on AND t.ends_on
       AND c.grade_level=2 AND m.status_code='ENROLLED' AND (x.exit_on IS NULL OR x.exit_on>@as_of)
 ), history AS (
     SELECT p.*,ROW_NUMBER() OVER(PARTITION BY p.application_id ORDER BY p.sequence_no DESC) AS latest

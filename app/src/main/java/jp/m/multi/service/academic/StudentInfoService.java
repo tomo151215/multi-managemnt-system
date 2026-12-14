@@ -57,7 +57,7 @@ public final class StudentInfoService {
     public StudentInfoDto.Dashboard dashboard(LoginUserDto actor) throws SQLException {
         requireStudent(actor);
         long id = actor.getProfileId();
-        var filter = new StudentInfoFilter(null, "profile", 0, "all", null, "all", 1);
+        var filter = new StudentInfoFilter(null, "attendance", 0, "all", null, "all", 1);
         return snapshot(c -> new StudentInfoDto.Dashboard(
                 read(c, actor, id, filter, LocalDate.now(schoolClock), Display.DASHBOARD, false), info.careerDigest(c, id)));
     }
@@ -276,7 +276,7 @@ public final class StudentInfoService {
                             counts.getOrDefault(student.id(), List.of()), monday, until);
                     if (reports.isEmpty()) {
                         // 在籍する学期があるのに集計対象の科目がない場合は設定の確認を促す。
-                        reports = List.of(new AttendanceDto.Subject("履修科目なし", 0, 0, 0, false, false, List.of()));
+                        reports = List.of(new AttendanceDto.Subject("履修科目なし", 0, 0, 0, 0, false, false, List.of()));
                     }
                     for (var report : reports) {
                         if (!report.name().contains(subject) || !state.isEmpty() && !state.equals(report.getOutlook())) continue;
@@ -351,7 +351,7 @@ public final class StudentInfoService {
         if (staff && profile == null) throw new NoSuchElementException("指定された生徒は見つかりません。");
         if (profile == null) throw new SecurityException("生徒情報を参照できません。");
         List<Membership> memberships = info.memberships(c, student, today);
-        boolean withExams = full || f.tab().equals("qualifications");
+        boolean withExams = dashboard || full || f.tab().equals("qualifications");
         List<Qualification> exams = withExams ? info.qualifications(c, student) : List.of();
         var years = new TreeSet<Integer>(Comparator.reverseOrder());
         memberships.forEach(m -> years.add(m.year()));
@@ -371,7 +371,7 @@ public final class StudentInfoService {
         // 現年度は効力発生日、過年度は最後に所属した学期を基準にする。
         Membership affiliation = terms.stream().filter(m -> !m.start().isAfter(today)
                         && (profile.exitOn() == null || !m.start().isAfter(profile.exitOn())))
-                .max(Comparator.comparing(Membership::start)).orElse(terms.isEmpty() ? null : terms.getFirst());
+                .max(Comparator.comparing(Membership::start)).orElse(dashboard || terms.isEmpty() ? null : terms.getFirst());
         LocalDate yearEnd = LocalDate.of(year + 1, 3, 31);
         LocalDate until = profile.exitOn() != null && profile.exitOn().isBefore(yearEnd) ? profile.exitOn() : yearEnd;
         String status = status(profile, affiliation, today.isBefore(yearEnd) ? today : yearEnd);
@@ -381,17 +381,27 @@ public final class StudentInfoService {
         }
         List<Qualification> selectedExams = exams.stream().filter(q -> q.getYear() == year).toList();
         AttendanceDto report = dashboard || full || f.tab().equals("attendance") || f.tab().equals("subjects")
-                ? attendance(c, student, year, today, until, f, includeActivity) : null;
+                ? attendance(c, student, year, today, until, f, includeActivity, staff, dashboard) : null;
+        var gradeYears = new LinkedHashMap<Integer,List<GradeDto>>();
         List<GradeDto> marks = List.of();
         if (f.tab().equals("grades")) {
-            var visible = staff ? grades.gradesForStaff(c, student, year) : grades.grades(c, student, year);
-            marks = visible.stream().filter(g -> f.term() == 0 || g.period() == f.term())
-                    .filter(g -> f.publication().equals("all")
-                            || g.state().equals("PUBLIC") == f.publication().equals("public")).toList();
+            var reportYears = new TreeSet<Integer>(Comparator.reverseOrder());
+            reportYears.add(year);
+            if (!staff && f.year() == null) {
+                memberships.stream().filter(m -> !m.start().isAfter(today)).forEach(m -> reportYears.add(m.year()));
+            }
+            for (int academicYear : reportYears) {
+                var visible = staff ? grades.gradesForStaff(c, student, academicYear) : grades.grades(c, student, academicYear);
+                var rows = visible.stream().filter(g -> f.term() == 0 || g.period() == f.term())
+                        .filter(g -> f.publication().equals("all")
+                                || g.state().equals("PUBLIC") == f.publication().equals("public")).toList();
+                if (!rows.isEmpty()) gradeYears.put(academicYear, rows);
+                if (academicYear == year) marks = rows;
+            }
         }
         return new StudentInfoDto(profile, List.copyOf(years), year, today, terms, affiliation, status,
                 report, dashboard || full || f.tab().equals("grades") ? grades.summary(c, student, year) : null,
-                marks, selectedExams,
+                marks, gradeYears, selectedExams,
                 selectedExams.stream().filter(Qualification::isPassed).count(),
                 staff && f.tab().equals("qualifications") ? info.qualificationNames(c) : List.of(),
                 full ? info.editor(c, student) : null);
@@ -407,7 +417,7 @@ public final class StudentInfoService {
     }
 
     private AttendanceDto attendance(Connection c, long student, int year, LocalDate today,
-            LocalDate until, StudentInfoFilter f, boolean includeActivity) throws SQLException {
+            LocalDate until, StudentInfoFilter f, boolean includeActivity, boolean staff, boolean dashboard) throws SQLException {
         List<Count> counts = attendance.counts(c, student, year, today);
         int total = 0;
         int credited = 0;
@@ -422,12 +432,12 @@ public final class StudentInfoService {
                 byStatus.merge(count.status(), count.lessons(), Integer::sum);
             }
         }
-        List<AttendanceDto.Lesson> history = f.tab().equals("attendance")
+        List<AttendanceDto.Lesson> history = staff && f.tab().equals("attendance")
                 ? attendance.history(c, student, year, today, f) : List.of();
         boolean more = history.size() > StudentInfoFilter.PAGE_SIZE;
         if (more) history = List.copyOf(history.subList(0, StudentInfoFilter.PAGE_SIZE));
         List<AttendanceDto.Subject> subjects = List.of();
-        if (f.tab().equals("subjects")) {
+        if (f.tab().equals("subjects") || (!staff && !dashboard && f.tab().equals("attendance"))) {
             LocalDate nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
             subjects = AttendanceReport.subjects(attendance.plans(c, student, year, nextMonday, until),
                     counts, nextMonday, until);

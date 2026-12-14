@@ -1,48 +1,33 @@
 <%@ page pageEncoding="UTF-8" %>
-<section class="study-panel" data-activity>
+<section class="heat" data-year="${record.year}" data-anchor="${empty filters.date?record.today:filters.date}">
   <header class="workspace-head">
-    <div>
-      <h2>${record.year}年度の出欠</h2>
-      <p class="quiet mt-1">認定出席ペース　
-        <strong class="ink" data-kind="PRESENT"><c:choose>
-          <c:when test="${a.total>0}"><fmt:formatNumber value="${a.getPace()}" maxFractionDigits="2"/>%</c:when>
-          <c:otherwise>実績なし</c:otherwise>
-        </c:choose></strong>　認定 ${a.credited} / 実施済み ${a.total} コマ
-      </p>
+    <div><h2>時限ごとの出欠</h2>
+      <p class="quiet">認定出席率　<strong class="ink" data-kind="PRESENT">${a.total>0?a.getPace():'—'}${a.total>0?'%':''}</strong>　認定 ${a.credited} / 実施済み ${a.total} コマ</p>
     </div>
-    <label class="text-sm">濃淡の基準
-      <select class="select w-auto" data-activity-theme>
-        <option value="LESSON">授業数</option>
-        <c:forEach var="key" items="${['PRESENT','EXCUSED','ABSENT','LATE','EARLY','UNCONFIRMED']}">
-          <option value="${key}">${statusLabels[key]}</option>
-        </c:forEach>
-      </select>
-    </label>
-  </header>
-  <div class="activity-scroll" data-kind="LESSON" data-no-translate>
-    <div class="activity-months"><c:forEach items="${[4,5,6,7,8,9,10,11,12,1,2,3]}" var="month"><span>${month}月</span></c:forEach></div>
-    <div class="activity-grid">
-      <c:forEach var="weekday" items="${['月','火','水','木','金','土','日']}"><span>${weekday}</span></c:forEach>
-      <c:forEach var="day" items="${a.days(record.year)}" varStatus="idx">
-        <c:if test="${idx.first}"><c:forEach begin="2" end="${day.date.dayOfWeek.value}"><i></i></c:forEach></c:if>
-        <c:choose>
-          <c:when test="${empty day.lessons}"><i title="${day.date}"></i></c:when>
-          <c:otherwise>
-            <button type="button" data-date="${day.date}" aria-label="${day.date}　${day.lessons.size()}件" aria-controls="activity-detail">
-              <c:forEach var="lesson" items="${day.lessons}"><span hidden data-status="${empty lesson.status?'UNCONFIRMED':lesson.status}"><c:out value="${lesson.period}"/>　<c:out value="${empty lesson.event?lesson.subject:lesson.event}"/>　${empty lesson.status?'未確定':statusLabels[lesson.status]}</span></c:forEach>
-            </button>
-          </c:otherwise>
-        </c:choose>
+    <div class="tabs tabs-box" role="group" aria-label="出欠の表示期間">
+      <c:forEach var="scale" items="${[['day','日別'],['week','週別'],['month','月別'],['year','年間']]}">
+        <button type="button" class="tab" data-scale="${scale[0]}" aria-pressed="${scale[0]=='month'}">${scale[1]}</button>
       </c:forEach>
     </div>
-    <div class="activity-scale">0 件<i></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i>4 件以上</div>
+  </header>
+  <div class="heat-period">
+    <button type="button" class="btn btn-circle btn-ghost" data-move="-1" aria-label="前の期間">‹</button>
+    <output aria-live="polite"></output>
+    <button type="button" class="btn btn-circle btn-ghost" data-move="1" aria-label="次の期間">›</button>
   </div>
-  <div id="activity-detail" aria-live="polite" class="quiet">${empty a.activity?'表示できる授業はありません。':'マスにカーソルを合わせるか、タップすると授業の詳細を確認できます。'}</div>
-  <c:if test="${not empty a.activity}">
-    <div class="attendance-charts">
-      <div><h3>月別の出欠</h3><div class="chart-box"><canvas data-chart="monthly" aria-label="4月から3月までの出欠件数" role="img"></canvas></div></div>
-      <div><h3>年度の内訳</h3><div class="chart-box"><canvas data-chart="breakdown" aria-label="出欠区分ごとの件数" role="img"></canvas></div></div>
-    </div>
-    <p class="quiet">グラフには試験・行事や未確定の授業も含みます。認定出席ペースは算入対象の確定授業から計算します。</p>
-  </c:if>
+  <div class="heat-legend">
+    <c:forEach var="key" items="${['PRESENT','EXCUSED','ABSENT','LATE','EARLY','UNCONFIRMED']}">
+      <span data-kind="${key}">${statusLabels[key]}</span>
+    </c:forEach>
+  </div>
+  <template>
+    <c:forEach var="slot" items="${a.activity}">
+      <c:set var="state" value="${empty slot.status?'UNCONFIRMED':slot.status}"/>
+      <button type="button" data-date="${slot.date}" data-start="${slot.starts}" data-end="${slot.ends}"
+        data-period="<c:out value='${slot.period}'/>" data-kind="${state}"><c:out value="${empty slot.event?slot.subject:slot.event}"/></button>
+    </c:forEach>
+  </template>
+  <div class="heat-body" data-no-translate></div>
+  <div class="heat-info" role="tooltip" aria-live="polite" data-no-translate>マスを選ぶと授業の詳細が表示されます。</div>
+  <p class="quiet">各マスが1コマです。試験とHRは出席率の対象外です。未確定の授業は集計に含めません。</p>
 </section>

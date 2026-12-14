@@ -91,7 +91,7 @@
 
     .logout-arrow { transition: transform 300ms ease; }
     :is(.sidebar-logout-button, .account-logout):is(:hover, :focus-visible) .logout-arrow {
-        transform: translateX(9px);
+        transform: translateX(2px);
     }
 
     [data-theme-choice="light"]:is(:hover, :focus-visible) .icon-sun,

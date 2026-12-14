@@ -1,96 +1,164 @@
-[CmdletBinding()]
+# Windows PowerShell 5.1 / PowerShell 7. Local development databases only.
+[CmdletBinding(DefaultParameterSetName='Install')]
 param(
+    [ValidatePattern('^[A-Za-z][A-Za-z0-9_]{0,63}$')]
     [string]$Database = 'multi_management_system',
+    [ValidatePattern('^[A-Za-z0-9_.-]+$')]
     [string]$User = 'root',
-    [string]$Server = 'localhost',
+    [ValidateSet('localhost','127.0.0.1')]
+    [string]$Server = '127.0.0.1',
+    [ValidateRange(1,65535)]
     [int]$Port = 3306,
-    [switch]$ResetDatabase
+    [SecureString]$Password,
+    [Parameter(ParameterSetName='Install')][switch]$ResetDatabase,
+    [Parameter(ParameterSetName='Test',Mandatory)][switch]$CheckOnly
 )
-
+Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$ddlRoot = $PSScriptRoot
-$password = Read-Host "MySQL password for $User" -AsSecureString
-$passwordText = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
-    [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password))
-$configFile = Join-Path ([IO.Path]::GetTempPath()) "mysql-$([guid]::NewGuid()).cnf"
-
-function Invoke-SqlFile([string]$file) {
-    Write-Host "Executing $(Split-Path $file -Leaf)"
-    $quotedFile = '"' + $file + '"'
-    $args = "--defaults-extra-file=`"$configFile`" --default-character-set=utf8mb4 --database=$Database < $quotedFile"
-    Push-Location $ddlRoot
-    try { cmd.exe /d /c "mysql $args" }
-    finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { return $false }
-    return $true
+if ($Database -in @('mysql','sys','information_schema','performance_schema','ndbinfo')) {
+    throw 'System databases are not valid targets.'
 }
+$client = (Get-Command mysql.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+$utf8 = [Text.UTF8Encoding]::new($false,$true)
 
-try {
-    $config = @"
-[client]
-user=$User
-password=$passwordText
-host=$Server
-port=$Port
-"@
-    [IO.File]::WriteAllText($configFile, $config, [Text.UTF8Encoding]::new($false))
-
-    if ($ResetDatabase) {
-        Write-Host "Resetting database '$Database'..." -ForegroundColor Yellow
-        $resetSql = "DROP DATABASE IF EXISTS ``$Database``; CREATE DATABASE ``$Database`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
-        cmd.exe /d /c "mysql --defaults-extra-file=`"$configFile`" --default-character-set=utf8mb4 -e `"$resetSql`""
-        if ($LASTEXITCODE -ne 0) { throw 'Database reset failed.' }
-    } else {
-        $createSql = "CREATE DATABASE IF NOT EXISTS ``$Database`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
-        cmd.exe /d /c "mysql --defaults-extra-file=`"$configFile`" --default-character-set=utf8mb4 -e `"$createSql`""
-        if ($LASTEXITCODE -ne 0) { throw 'Database creation failed.' }
-    }
-
-    # create_features.sql is the schema master file. It uses SOURCE commands
-    # and must be executed by the mysql client, not as an ordinary SQL file.
-    $baseFiles = @(
-        'tables/create_profile_image_table.sql',
-        'tables/create_account_table.sql',
-        'tables/create_student_table.sql',
-        'tables/create_staff_table.sql'
-    )
-    foreach ($name in $baseFiles) {
-        $file = Join-Path $ddlRoot $name
-        if (-not (Invoke-SqlFile $file)) { throw "Failed: $name" }
-    }
-
-    # create_features.sql is an ordered manifest. Execute each SOURCE target
-    # directly because SOURCE is a mysql-client command, not SQL syntax.
-    $featuresFile = Join-Path $ddlRoot 'create_features.sql'
-    $featureTargets = Get-Content -LiteralPath $featuresFile |
-        Where-Object { $_ -match '^\s*SOURCE\s+(.+?)\s*$' } |
-        ForEach-Object { $Matches[1].Trim() }
-    foreach ($target in $featureTargets) {
-        $file = Join-Path $ddlRoot $target
-        if (-not (Test-Path -LiteralPath $file)) { throw "Missing schema file: $target" }
-        if (-not (Invoke-SqlFile $file)) { throw "Failed: $target" }
-    }
-
-    Write-Host 'All tables were created successfully.' -ForegroundColor Green
-    $fixtureFiles = Get-ChildItem (Join-Path $ddlRoot 'test_data') -Filter '*.sql' -File | Sort-Object Name
-    $fixtureSql = Join-Path ([IO.Path]::GetTempPath()) "mysql-fixtures-$([guid]::NewGuid()).sql"
-    try {
-        $fixtureParts = foreach ($fixture in $fixtureFiles) {
-            "-- $($fixture.Name)"
-            [IO.File]::ReadAllText($fixture.FullName)
+# Resolve the repository manifests before connecting. Feeding a single batch makes
+# errors inside included files fatal, including client versions that continue on SOURCE.
+function Read-InstallBatch([string]$Manifest) {
+    $lines = [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $Manifest),$utf8)
+    $batch = foreach ($line in $lines) {
+        if ($line -match '^SOURCE ((?:schema/(?:tables/)?|seed/|verify/)[a-z0-9_]+\.sql)$') {
+            $name = $Matches[1]
+            "-- $name"
+            [IO.File]::ReadAllText((Join-Path $PSScriptRoot $name),$utf8)
+        } elseif ($line -match '^\s*SOURCE\b') {
+            throw "Invalid include in $Manifest"
+        } else {
+            $line
         }
-        [IO.File]::WriteAllText($fixtureSql, ($fixtureParts -join [Environment]::NewLine), [Text.UTF8Encoding]::new($false))
-        Write-Host 'Loading test data...'
-        $quotedFixture = '"' + $fixtureSql + '"'
-        cmd.exe /d /c "mysql --defaults-extra-file=`"$configFile`" --default-character-set=utf8mb4 --database=$Database < $quotedFixture"
-        if ($LASTEXITCODE -ne 0) { throw 'Test data loading failed.' }
-        Write-Host 'All tables and test data were prepared successfully.' -ForegroundColor Green
     }
-    finally {
-        if (Test-Path $fixtureSql) { Remove-Item $fixtureSql -Force }
+    $sql = $batch -join [Environment]::NewLine
+    if ($sql -match '(?im)^\s*(SOURCE\b|USE\s|(?:DROP|CREATE)\s+(?:DATABASE|SCHEMA)\b)') {
+        throw "Unexpected database or include command in $Manifest"
+    }
+    return $sql
+}
+
+function Invoke-LocalMySql([string]$Sql) {
+    $info = [Diagnostics.ProcessStartInfo]::new()
+    $info.FileName = $client
+    $info.Arguments = "--no-defaults --no-login-paths --protocol=tcp --host=$Server --port=$Port --user=$User --connect-timeout=5 --skip-reconnect --batch --skip-column-names --default-character-set=utf8mb4"
+    $info.UseShellExecute = $false
+    $info.CreateNoWindow = $true
+    $info.RedirectStandardInput = $true
+    $info.RedirectStandardOutput = $true
+    $info.RedirectStandardError = $true
+    $info.StandardOutputEncoding = [Text.Encoding]::UTF8
+    $info.StandardErrorEncoding = [Text.Encoding]::UTF8
+    $process = [Diagnostics.Process]::new()
+    try {
+        # Only this mysql client inherits the password. No command-line secret or option file.
+        $info.EnvironmentVariables['MYSQL_PWD'] = [Net.NetworkCredential]::new('',$Password).Password
+        $process.StartInfo = $info
+        [void]$process.Start()
+        $info.EnvironmentVariables.Remove('MYSQL_PWD')
+        $output = $process.StandardOutput.ReadToEndAsync()
+        $errors = $process.StandardError.ReadToEndAsync()
+        $bytes = $utf8.GetBytes($Sql + [Environment]::NewLine)
+        try { $process.StandardInput.BaseStream.Write($bytes,0,$bytes.Length) }
+        catch [IO.IOException] { if (!$process.HasExited) { throw } }
+        finally { $process.StandardInput.Close() }
+        $process.WaitForExit()
+        $result = $output.GetAwaiter().GetResult().Trim()
+        $reason = $errors.GetAwaiter().GetResult().Trim()
+        if ($process.ExitCode -ne 0) {
+            if ($result) { Write-Host $result }
+            throw "mysql failed. $reason"
+        }
+        return $result
+    } finally {
+        $process.Dispose()
     }
 }
-finally {
-    $passwordText = $null
-    if (Test-Path $configFile) { Remove-Item $configFile -Force }
+
+function Get-TargetStatus {
+    $row = Invoke-LocalMySql @"
+SELECT CONCAT_WS('|',@@server_uuid,@@port,@@read_only,
+ (SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$Database'),
+ (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$Database'),
+ (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$Database' AND table_name IN ('account','student','staff')),
+ (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$Database'),
+ (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$Database'));
+"@
+    $fields = $row.Split('|')
+    if ($fields.Length -ne 8 -or $fields[0] -notmatch '^[a-f0-9-]{36}$' -or
+        [int]$fields[1] -ne $Port -or $fields[2] -ne '0') { throw 'Unexpected MySQL server or port, or read-only server.' }
+    return $fields
 }
+
+$schema = Read-InstallBatch 'schema/install.sql'
+$seed = Read-InstallBatch 'seed/install.sql'
+$acceptance = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'verify/acceptance.sql'),$utf8)
+if ($schema -notmatch 'CREATE TABLE' -or $seed -notmatch 'AS checks_passed' -or $seed -notmatch '(?m)^COMMIT;') {
+    throw 'Incomplete install manifests.'
+}
+if (!$PSBoundParameters.ContainsKey('Password')) {
+    $Password = Read-Host "MySQL password for $User on $Server port $Port" -AsSecureString
+}
+$status = Get-TargetStatus
+$exists = $status[3] -eq '1'
+$populated = [int]$status[4] + [int]$status[6] + [int]$status[7] -gt 0
+if (!$CheckOnly -and $populated) {
+    if (!$ResetDatabase) { throw "Database $Database is not empty. See ddl/README.md before using -ResetDatabase." }
+    if ($status[5] -ne '3') { throw 'Target does not look like a local multi-management database. No changes made.' }
+}
+
+$charset = 'CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci'
+# Do not drop or modify anything on an unexpected server, or while the app is using the target.
+$guard = @"
+SET @ready = IF(@@server_uuid='$($status[0])' AND @@port=$Port AND @@read_only=0
+ AND GET_LOCK('mms-setup-local',0)=1, 'DO 0', 'ABORT_SERVER_CHANGED_OR_SETUP_BUSY');
+PREPARE preflight FROM @ready;
+EXECUTE preflight;
+DEALLOCATE PREPARE preflight;
+"@
+
+if ($CheckOnly -or ($ResetDatabase -and $exists)) {
+    $trial = 'mms_setup_' + [guid]::NewGuid().ToString('N')
+    Write-Host 'Checking the schema, fixtures and acceptance tests in an isolated database...'
+    Invoke-LocalMySql "$guard`nCREATE DATABASE $trial $charset;" | Out-Null
+    try {
+        $report = Invoke-LocalMySql "$guard`nUSE $trial;`n$schema`n$seed`n$acceptance"
+        if (!$report.Contains('acceptance_ok')) { throw 'Acceptance tests did not finish.' }
+        Write-Host ('Preflight passed. ' + [regex]::Match($report,'checks_passed=\d+').Value)
+    } finally {
+        Invoke-LocalMySql "$guard`nDROP DATABASE $trial;" | Out-Null
+    }
+    if ($CheckOnly) { return }
+}
+
+if ($ResetDatabase -and $exists) {
+    $latest = Get-TargetStatus
+    if (($status -join '|') -ne ($latest -join '|')) { throw 'Server or target schema changed. Run setup again.' }
+    Write-Host "Rebuilding $Database on $Server port $Port. No backup will be created." -ForegroundColor Yellow
+    $prepare = @"
+SET @idle = IF(NOT EXISTS(SELECT 1 FROM information_schema.processlist
+  WHERE db='$Database' AND id<>CONNECTION_ID() AND command<>'Sleep')
+  AND NOT EXISTS(SELECT 1 FROM information_schema.innodb_trx WHERE trx_mysql_thread_id<>CONNECTION_ID()),
+  'DO 0','ABORT_CLOSE_ACTIVE_DB_SESSIONS');
+PREPARE check_idle FROM @idle;
+EXECUTE check_idle;
+DEALLOCATE PREPARE check_idle;
+DROP DATABASE ``$Database``;
+CREATE DATABASE ``$Database`` $charset;
+"@
+} elseif (!$exists) {
+    $prepare = "CREATE DATABASE ``$Database`` $charset;"
+} else {
+    $prepare = ''
+}
+Write-Host "Installing 52 tables, business rules and demo data in $Database..."
+$report = Invoke-LocalMySql "$guard`n$prepare`nUSE ``$Database``;`n$schema`n$seed"
+if ($report -notmatch 'checks_passed=\d+') { throw 'The seed checks did not report success.' }
+Write-Host 'school_year  lessons  attendance_rows'
+Write-Host $report
+Write-Host "Installed $Database. Students 60 / staff 10." -ForegroundColor Green

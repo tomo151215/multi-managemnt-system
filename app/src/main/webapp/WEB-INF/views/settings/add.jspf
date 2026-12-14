@@ -7,6 +7,7 @@
         <input type="hidden" name="token" value="${addToken}">
         <c:choose>
             <c:when test="${currentTab=='index'}">
+                <p class="w-full leading-6">年度と前後期を登録すると、4月1日から翌年3月31日までのカレンダーを作成します。土日・祝日・振替休日・国民の休日は自動で休日になります。学校独自の開校日や休暇は、登録後に月別時間割で指定できます。</p>
                 <label class="grid gap-2">学校年度（西暦）<input class="input w-36" name="year" type="number" min="1000" max="9998" required></label>
                 <c:forEach var="dateField" items="${[['first','前期開始日'],['mid','前期終了日'],['next','後期開始日'],['last','後期終了日']]}">
                     <label class="grid gap-2">${dateField[1]}<input type="date" class="input w-auto" name="${dateField[0]}" required></label>

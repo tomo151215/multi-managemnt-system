@@ -10,7 +10,8 @@ public final class Career {
     public record Application(long id, String student, String company, String state, LocalDate opened,
                               String memo, long version, int sequence) { }
     public record Step(long id, long orderNo, String kind, String other, String start, String end, String note,
-                       String status, String result, String venue, String location, long version, boolean booked) { }
+                       String status, String result, String venue, String location, long version, Long room, String roomName) { }
+    public record AvailableRoom(long room, String name, String start, String end) { }
     public record Question(long id, long step, int orderNo, String question, String answer, long version) { }
     public record Detail(Application application, List<Step> steps, List<Question> questions) { }
     public record Company(long id, String name, String kana, String website, long version) { }

@@ -4,7 +4,7 @@
 <c:url var="profileImageUrl" value="${account.profileImagePath}" />
 <details class="dropdown dropdown-end navbar-account" name="navbar-popover">
     <summary class="avatar account-menu-trigger" aria-label="アカウントメニュー" title="アカウントメニュー">
-        <div class="size-8 rounded-full ring-2 ring-primary/45 ring-offset-2 ring-offset-base-100">
+        <div class="size-8 rounded-full">
             <img src="<c:out value='${profileImageUrl}' />" alt="<c:out value='${account.displayName}' />" data-no-translate>
         </div>
     </summary>
@@ -37,22 +37,17 @@
         </fieldset>
 
         <div class="mt-5 space-y-2 border-t border-base-300 pt-4" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
-            <c:choose>
-                <c:when test="${account.accountType == 'STAFF'}">
+            <c:if test="${account.accountType == 'STAFF'}">
                     <a href="<c:url value='/app/academic/students'/>" class="btn btn-block">生徒要録</a>
                     <a href="<c:url value='/app/settings/index'/>" class="btn btn-block">学校設定</a>
-                </c:when>
-                <c:otherwise>
-                    <a href="<c:url value='/app/academic/me?tab=profile'/>" class="btn btn-block">本人情報</a>
-                </c:otherwise>
-            </c:choose>
-            <a hx-boost="false" href="<c:url value='/app/auth/password' />" class="btn btn-block">
+                </c:if>
+            <button type="button" data-dialog="change-password" aria-haspopup="dialog" class="btn btn-block">
                 <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="5" y="10" width="14" height="11" rx="2" />
                     <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
                 </svg>
                 パスワード変更
-            </a>
+            </button>
             <button type="submit" form="dashboard-logout" class="btn btn-block btn-soft btn-error account-logout">
                 <ui:actionIcon name="logout" />
                 ログアウト

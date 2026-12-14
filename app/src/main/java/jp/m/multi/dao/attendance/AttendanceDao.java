@@ -13,7 +13,7 @@ public final class AttendanceDao {
     private static final Gson JSON = new Gson();
 
     public String dayKind(Connection c, LocalDate date) throws SQLException {
-        try (var st = c.prepareStatement("SELECT day_kind FROM school_day WHERE day_date=?")) {
+        try (var st = c.prepareStatement("SELECT day_kind FROM school_calendar WHERE day_date=?")) {
             st.setObject(1, date);
             try (ResultSet r = st.executeQuery()) {
                 return r.next() ? r.getString(1) : "UNSET";
@@ -29,7 +29,7 @@ public final class AttendanceDao {
                        (SELECT COUNT(*) FROM lesson_student ls WHERE ls.lesson_id=l.lesson_id) AS people,
                        (SELECT COUNT(*) FROM attendance a WHERE a.lesson_id=l.lesson_id) AS saved,
                        l.confirmed_at IS NOT NULL AS confirmed,done.lesson_id IS NOT NULL AS completed
-                FROM lesson l JOIN school_day d ON d.day_date=l.day_date AND d.day_kind='OPEN'
+                FROM lesson l JOIN school_calendar d ON d.day_date=l.day_date AND d.day_kind='OPEN'
                 JOIN term_curriculum tc ON tc.term_curriculum_id=l.term_curriculum_id
                 JOIN school_term t ON t.term_id=tc.term_id
                 JOIN annual_curriculum ac ON ac.curriculum_id=tc.curriculum_id

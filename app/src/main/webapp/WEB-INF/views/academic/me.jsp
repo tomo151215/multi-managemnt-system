@@ -5,7 +5,7 @@
 <fmt:setLocale value="ja_JP" />
 <c:set scope="request" var="staffView" value="${not empty staffStudentId}" />
 <c:set scope="request" var="fullRecord" value="${staffView and not focusedRecord}"/>
-<c:set scope="request" var="recordPath" value="${staffView ? '/app/academic/students' : '/app/academic/me'}" />
+<c:set scope="request" var="recordPath" value="/app/academic/students" />
 <c:url scope="request" var="meUrl" value="${recordPath}" />
 <c:set scope="request" var="p" value="${record.profile}" />
 <c:set scope="request" var="a" value="${record.attendance}" />
@@ -52,7 +52,7 @@
           <button class="btn btn-sm btn-primary">表示</button>
         </form>
       </header>
-      <c:if test="${fullRecord or filters.tab=='profile'}"><%@ include file="me/profile.jspf" %></c:if>
+      <c:if test="${fullRecord}"><%@ include file="me/profile.jspf" %></c:if>
       <c:if test="${fullRecord}"><%@ include file="contact.jspf" %></c:if>
       <jsp:include page="me/year.jsp" />
     </div>

@@ -162,10 +162,10 @@
                                 </label>
                                 <p class="text-sm leading-6" id="reset-rules">本人に新しいパスワードを入力してもらってください。<c:out value="${passwordRequirements}" /></p>
                                 <label class="block text-sm font-semibold">新しいパスワード
-                                    <input type="password" required name="newPassword" autocomplete="new-password" minlength="12" aria-describedby="reset-rules" class="input mt-2 h-11 w-full text-base font-normal">
+                                    <input type="password" required name="newPassword" autocomplete="new-password" minlength="12" maxlength="72" pattern="${passwordFormat}" title="${passwordRequirements}" aria-describedby="reset-rules" class="input mt-2 h-11 w-full text-base font-normal">
                                 </label>
                                 <label class="block text-sm font-semibold">新しいパスワード（確認）
-                                    <input type="password" required name="confirmation" autocomplete="new-password" minlength="12" class="input mt-2 h-11 w-full text-base font-normal">
+                                    <input type="password" required name="confirmation" autocomplete="new-password" minlength="12" maxlength="72" pattern="${passwordFormat}" title="${passwordRequirements}" class="input mt-2 h-11 w-full text-base font-normal">
                                 </label>
                                 <button class="btn btn-primary min-h-11 w-full sm:w-auto">パスワードを再設定する</button>
                             </form>

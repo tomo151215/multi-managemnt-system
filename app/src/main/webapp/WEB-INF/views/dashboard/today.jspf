@@ -13,25 +13,13 @@
       <a href="${scheduleUrl}?tab=month" class="btn">今月の予定</a>
     </nav>
   </header>
-  <c:choose>
-    <c:when test="${schedule.staff}">
-      <nav aria-label="業務メニュー" class="flex flex-wrap items-center gap-1 border-t border-base-200 pt-2 text-sm font-semibold">
+  <nav aria-label="業務メニュー" class="flex flex-wrap items-center gap-1 border-t border-base-200 pt-2 text-sm font-semibold">
         <a href="<c:url value='/app/attendance/index'/>?tab=classes" class="btn btn-ghost">出欠を入力</a>
         <a href="${scheduleUrl}?tab=day&amp;scope=all" class="btn btn-ghost">全コースの授業</a>
         <a href="<c:url value='/app/academic/students'/>" class="btn btn-ghost">生徒情報</a>
         <a href="<c:url value='/app/settings/index'/>" class="btn btn-ghost">学校設定</a>
       </nav>
-    </c:when>
-    <c:otherwise><%@ include file="digest.jspf" %></c:otherwise>
-  </c:choose>
   <%@ include file="../timetable/weekly.jspf" %>
-  <c:if test="${not schedule.staff}">
-      <nav aria-label="学習メニュー" class="flex flex-wrap items-center gap-1 border-t border-base-200 pt-2 text-sm font-semibold">
-        <a href="<c:url value='/app/academic/me'/>?tab=profile" class="btn btn-ghost">プロフィール</a>
-        <a href="<c:url value='/app/academic/me'/>?tab=subjects" class="btn btn-ghost">科目別コマ数</a>
-        <a href="<c:url value='/app/academic/me'/>?tab=grades" class="btn btn-ghost">履修科目・成績</a>
-        <a href="<c:url value='/app/academic/me'/>?tab=qualifications" class="btn btn-ghost">資格取得一覧</a>
-      </nav>
-  </c:if>
+
   <%@ include file="../timetable/dialog.jspf" %>
 </div>

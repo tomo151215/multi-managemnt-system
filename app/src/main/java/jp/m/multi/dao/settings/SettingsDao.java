@@ -139,6 +139,14 @@ public final class SettingsDao {
     public void academicYear(Connection c, int year, LocalDate firstStart, LocalDate firstEnd,
                              LocalDate secondStart, LocalDate secondEnd) throws SQLException {
         update(c,"INSERT INTO school_year(year_no) VALUES(?)",year);
+        // 年度、前後期、開校・休日を判定できる全日付を同じ取引で確定する。
+        int days=query(c,"""
+                SELECT COUNT(*) FROM school_calendar
+                WHERE year_no=? AND day_kind IN ('OPEN','HOLIDAY')
+                """,r->r.getInt(1),year).getFirst();
+        if (days!=LocalDate.of(year+1,1,1).lengthOfYear()) {
+            throw new IllegalArgumentException("年間カレンダーを作成できなかったため、年度の登録を取り消しました。");
+        }
         update(c,"""
                 INSERT INTO school_term(year_no,term_no,starts_on,ends_on) VALUES(?,1,?,?),(?,2,?,?)
                 """,year,firstStart,firstEnd,year,secondStart,secondEnd);

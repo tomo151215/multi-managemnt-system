@@ -45,7 +45,7 @@ class AcademicPdfTest {
     static AcademicPdf.Attendance attendance(String note) {
         return new AcademicPdf.Attendance(HEADER, FROM, TODAY, note,
                 List.of(new PeriodTotal(2026, "数学", 20, 16, 1, 1, 2, 1)),
-                Map.of(2026, List.of(new AttendanceDto.Subject("数学", 60, 36, 40, true, false,
+                Map.of(2026, List.of(new AttendanceDto.Subject("数学", 60, 36, 40, 0, true, false,
                     List.of(new AttendanceDto.Segment(1, FROM, TODAY, 5, 8, 8, 8))))));
     }
 

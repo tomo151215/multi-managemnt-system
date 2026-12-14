@@ -13,7 +13,7 @@
 <div hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
 <nav class="tabs tabs-border mb-6 flex-wrap" aria-label="就職活動メニュー" hx-boost="true"
      hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
-    <a class="tab min-h-11 ${careerTab=='overview'?'tab-active font-bold':''}" href="${careerUrl}?tab=overview">進捗・統計</a>
+    <a class="tab min-h-11 ${careerTab=='overview'?'tab-active font-bold':''}" href="${careerUrl}?tab=overview">${staffView?'進捗・統計':'応募・選考'}</a>
     <a class="tab min-h-11 ${careerTab==bookingTab?'tab-active font-bold':''}" href="${careerUrl}?tab=${bookingTab}">会場予約</a>
     <c:if test="${staffView}"><a class="tab min-h-11" href="<c:url value='/app/academic/students'/>?section=documents">生徒の履歴書</a></c:if>
     <c:if test="${not staffView}"><a class="tab min-h-11" href="<c:url value='/app/documents/index' />">履歴書・証明書</a></c:if>

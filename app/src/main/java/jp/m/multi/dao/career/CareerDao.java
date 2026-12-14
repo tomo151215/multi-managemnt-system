@@ -51,12 +51,12 @@ public final class CareerDao {
                 .stream().findFirst().orElseThrow(SecurityException::new);
         var steps = query(c, """
                 SELECT d.selection_id,d.sort_no,d.selection_kind,d.other_name,d.starts_at,d.ends_at,d.schedule_note,
-                       d.state_code,d.result_code,d.venue_code,d.venue_detail,d.row_version,b.selection_id IS NOT NULL
-                FROM selection_step d LEFT JOIN school_booking b USING(selection_id)
+                       d.state_code,d.result_code,d.venue_code,d.venue_detail,d.row_version,b.room_id,r.room_name
+                FROM selection_step d LEFT JOIN school_booking b USING(selection_id) LEFT JOIN room r USING(room_id)
                 WHERE d.application_id=? ORDER BY d.sort_no
                 """, r -> new Step(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),
                     r.getString(7),r.getString(8),r.getString(9),r.getString(10),r.getString(11),r.getLong(12),
-                    r.getBoolean(13)),id);
+                    r.getObject(13,Long.class),r.getString(14)),id);
         var questions = query(c, """
                 SELECT q.qa_id,q.selection_id,q.sort_no,q.question_text,q.answer_text,q.row_version
                 FROM selection_qa q JOIN selection_step d USING(selection_id) WHERE d.application_id=?

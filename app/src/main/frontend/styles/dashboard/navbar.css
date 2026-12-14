@@ -51,7 +51,7 @@
     transition: transform 180ms ease;
 }
 
-.account-menu-trigger:hover { transform: scale(1.08); }
+
 
 .dashboard-navbar .dropdown[open] > summary {
     color: var(--shell-ink);

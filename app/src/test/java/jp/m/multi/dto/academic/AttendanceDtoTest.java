@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class AttendanceDtoTest {
     @Test void schoolYearIncludesLeapDayAndKeepsAllLessonsIndependentOfHistoryPage() {
         var leap = LocalDate.of(2028,2,29);
-        var first = new Lesson(leap,"1限","英語",null,"NORMAL","PRESENT",1);
-        var second = new Lesson(leap,"2限","簿記",null,"NORMAL",null,null);
+        var first = new Lesson(leap,"1限","英語",null,"NORMAL","PRESENT",1,"09:00","10:00");
+        var second = new Lesson(leap,"2限","簿記",null,"NORMAL",null,null,"09:00","10:00");
         var report = new AttendanceDto(1,1, Map.of(), List.of(first), false, List.of(), List.of(first,second));
         var days = report.days(2027);
         assertEquals(366,days.size());

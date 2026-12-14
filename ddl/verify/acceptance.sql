@@ -2,7 +2,7 @@
 -- mysqlのバッチ入力で実行し、エラーが発生したら停止する。
 SET NAMES utf8mb4;
 SET time_zone='+09:00';
-SET timestamp=UNIX_TIMESTAMP('2026-12-09 18:00:00');
+SET timestamp=UNIX_TIMESTAMP('2026-12-15 18:00:00');
 -- 前の試験が中断された場合も、検証専用の手続きを同じ定義で作り直す。
 DROP PROCEDURE IF EXISTS mms_design_expect_error;
 DELIMITER $$
@@ -33,10 +33,10 @@ SELECT e.offering_id,e.student_id INTO @elective,@elective_student FROM enrollme
 JOIN student s USING(student_id) LEFT JOIN student_exit x ON x.student_id=s.student_id
 WHERE o.requirement='ELECTIVE' AND x.student_id IS NULL LIMIT 1;
 SELECT lesson_id,placement_id,day_date INTO @used_lesson,@used_placement,@used_day FROM lesson WHERE confirmed_at IS NOT NULL LIMIT 1;
-SELECT MIN(layout_id) INTO @layout FROM seat_layout;
+SELECT layout_id,row_no,col_no,valid_from INTO @layout,@seat_row,@seat_col,@seat_from FROM seat_assignment ORDER BY layout_id,row_no,col_no LIMIT 1;
 SELECT student_id,day_date INTO @whole_student,@whole_day FROM notice_day WHERE scope_code='ALL' LIMIT 1;
 SELECT l.lesson_id,l.offering_id INTO @pending,@pending_offering FROM lesson l
-WHERE confirmed_at IS NULL AND lesson_kind='NORMAL' AND day_date='2026-12-09'
+WHERE confirmed_at IS NULL AND lesson_kind='NORMAL' AND day_date='2026-12-15'
   AND NOT EXISTS (SELECT 1 FROM enrollment e WHERE e.offering_id=l.offering_id AND e.student_id=20000001) LIMIT 1;
 SELECT e.offering_id,e.student_id INTO @hr,@hr_student FROM enrollment e JOIN subject_offering o USING(offering_id)
 WHERE o.subject_kind='HR' LIMIT 1;
@@ -45,19 +45,19 @@ SELECT application_id,sequence_no+1 INTO @ended,@next_seq FROM application_progr
 CALL mms_design_expect_error('3.1 同一学期の所属重複',1062,
     'INSERT INTO student_membership (student_id,term_id,term_curriculum_id,status_code) SELECT student_id,term_id,term_curriculum_id,status_code FROM student_membership LIMIT 1');
 CALL mms_design_expect_error('3.1 年度が違うクラス参照',1452,
-    'INSERT INTO annual_curriculum(year_no,course_id,grade_level,class_id) VALUES(2024,20000001,99,20000001)');
+    'INSERT INTO annual_curriculum(year_no,course_id,grade_level,class_id) VALUES(2025,20000001,99,20000001)');
 CALL mms_design_expect_error('3.2 休学中の履修',1452,
     'INSERT INTO enrollment(offering_id,student_id,term_curriculum_id,term_id) VALUES(@leave_offering,@leave_student,@leave_tc,@leave_term)');
 CALL mms_design_expect_error('3.2 学期開始後の選択取消',1644,
     'DELETE FROM enrollment WHERE offering_id=@elective AND student_id=@elective_student');
 CALL mms_design_expect_error('4.1 確定日の休校化',1644,
-    'UPDATE school_day SET day_kind=''CLOSED'' WHERE day_date=@used_day');
+    'UPDATE school_day SET override_kind=''CLOSED'' WHERE day_date=@used_day');
 CALL mms_design_expect_error('4.2 確定枠の直接変更',1644,
     'UPDATE lesson SET starts_at=ADDTIME(starts_at,''00:01:00'') WHERE lesson_id=@used_lesson');
 CALL mms_design_expect_error('4.2 元配置からの間接変更',1644,
     'UPDATE weekly_placement SET staff_id=20001010 WHERE placement_id=@used_placement');
 CALL mms_design_expect_error('5 同じ席の重複期間',1644,
-    'INSERT INTO seat_assignment(layout_id,row_no,col_no,student_id,valid_from,valid_to) VALUES(@layout,1,1,20000001,''2023-05-01'',''2023-05-02'')');
+    'INSERT INTO seat_assignment(layout_id,row_no,col_no,student_id,valid_from,valid_to) VALUES(@layout,@seat_row,@seat_col,20000001,@seat_from,@seat_from)');
 CALL mms_design_expect_error('6.2 終日と時限の連絡混在',1452,
     'INSERT INTO notice_period(student_id,day_date,period_id,notice_code) VALUES(@whole_student,@whole_day,20000002,''LATE'')');
 CALL mms_design_expect_error('6.3 他人の履修で出欠対象を作成',1452,
@@ -71,7 +71,7 @@ CALL mms_design_expect_error('8.1 100点超',3819,
 CALL mms_design_expect_error('9 現物未確認の合格',3819,
     'INSERT INTO qualification_attempt(student_id,qualification_id,attempt_no,exam_date,result_code,original_checked,acquired_on,expiry_kind) VALUES(20000001,20000001,90,''2023-06-01'',''PASSED'',0,''2023-06-02'',''UNLIMITED'')');
 CALL mms_design_expect_error('10.2 終了案件の再開',1644,
-    'INSERT INTO application_progress(application_id,sequence_no,progress_code,recorded_at) VALUES(@ended,@next_seq,''SELECTING'',''2026-12-09 12:00:00'')');
+    'INSERT INTO application_progress(application_id,sequence_no,progress_code,recorded_at) VALUES(@ended,@next_seq,''SELECTING'',''2026-12-15 12:00:00'')');
 SELECT MIN(selection_id) INTO @briefing FROM selection_step WHERE selection_kind='BRIEFING' AND judged=0;
 CALL mms_design_expect_error('10.2 合否対象外の説明会に通過を登録',3819,
     'UPDATE selection_step SET state_code=''DONE'',result_code=''PASSED'' WHERE selection_id=@briefing');
@@ -147,6 +147,37 @@ INSERT INTO mms_design_assertion VALUES
   (CEIL(2*(60+5*8)/3)-36=31 AND 100*(CEIL(2*(60+5*8)/3)-36)/(5*8)=77.5),
   ((80+79)/2=79.5 AND (80+79)/2<80);
 SELECT '7.2 残り必要率77.5% / 8.1 年間平均79.5・評価B' AS passed;
+
+START TRANSACTION;
+INSERT INTO school_year(year_no) VALUES(2027);
+INSERT INTO mms_design_assertion VALUES
+ ((SELECT COUNT(*) FROM school_day WHERE year_no=2027 AND override_kind IS NULL)=366),
+ ((SELECT COUNT(*) FROM calendar_item WHERE day_date>='2027-04-01')=0),
+ ((SELECT day_kind FROM school_calendar WHERE day_date='2028-02-29')='OPEN'),
+ (jp_holiday('2026-09-22')='国民の休日' AND jp_holiday('2026-05-06')='振替休日'),
+ (jp_holiday('2021-07-22')='海の日' AND jp_holiday('2021-07-19') IS NULL);
+SELECT '4.1 閏日を含む年度・学校予定の分離・国民の休日・振替休日・特例' AS passed;
+UPDATE school_day SET override_kind='OPEN' WHERE day_date='2027-05-03';
+INSERT INTO mms_design_assertion VALUES
+ ((SELECT day_kind='OPEN' AND holiday_name='憲法記念日' FROM school_calendar WHERE day_date='2027-05-03'));
+UPDATE school_day SET override_kind=NULL WHERE day_date='2027-05-03';
+INSERT INTO mms_design_assertion VALUES ((SELECT day_kind FROM school_calendar WHERE day_date='2027-05-03')='HOLIDAY');
+SELECT '4.1 学校独自の開校・自動判定への復帰' AS passed;
+ROLLBACK;
+
+SET timestamp=UNIX_TIMESTAMP('2026-12-15 18:00:00');
+START TRANSACTION;
+SELECT s.selection_id,s.starts_at,s.ends_at,b.day_date INTO @sid,@sel_start,@sel_end,@sel_day
+FROM school_booking b JOIN selection_step s USING(selection_id)
+WHERE s.state_code='PLANNED' AND b.day_date>CURRENT_DATE ORDER BY b.day_date DESC LIMIT 1;
+UPDATE school_day SET override_kind='CLOSED' WHERE day_date=@sel_day;
+INSERT INTO mms_design_assertion VALUES
+ (NOT EXISTS (SELECT 1 FROM school_booking WHERE day_date=@sel_day)),
+ (EXISTS (SELECT 1 FROM selection_step WHERE selection_id=@sid AND venue_code='TBD'
+          AND starts_at=@sel_start AND ends_at=@sel_end AND state_code='PLANNED'));
+SELECT '10.4 休校時に予約を取り消し日時を残して会場を未定に戻す' AS passed;
+ROLLBACK;
 DROP TEMPORARY TABLE mms_design_assertion;
 DROP PROCEDURE mms_design_expect_error;
 SET timestamp=0;
+SELECT 'acceptance_ok' AS result;

@@ -66,9 +66,12 @@ public class MasterPostAction extends Action {
         }
         try {
             if (!consume(req,tab)) throw new IllegalArgumentException("このフォームは使用済みです。一覧を確認してください。");
+            String notice="登録しました。";
             if ("index".equals(tab)) {
-                service.newYear(actor,Integer.parseInt(Web.singleParameter(req,"year")),date(req,"first"),
-                        date(req,"mid"),date(req,"next"),date(req,"last"));
+                int year=Integer.parseInt(Web.singleParameter(req,"year"));
+                service.newYear(actor,year,date(req,"first"),date(req,"mid"),date(req,"next"),date(req,"last"));
+                req.getSession().setAttribute("registeredYear",year);
+                notice=year+"年度の前後期と年間カレンダーを登録しました。土日と日本の祝休日を反映しました。";
             } else if ("curriculum".equals(tab) && "homeroom".equals(Web.singleParameter(req,"kind"))) {
                 service.homeroom(actor,number(req,"parent"),number(req,"target"),date(req,"start"),
                         Long.parseLong(Web.singleParameter(req,"version")),"yes".equals(Web.singleParameter(req,"replace")));
@@ -78,7 +81,7 @@ public class MasterPostAction extends Action {
             } else {
                 service.register(actor,tab,Web.singleParameter(req,"name"),Web.singleParameter(req,"use"));
             }
-            req.getSession().setAttribute("settingsNotice","登録しました。");
+            req.getSession().setAttribute("settingsNotice",notice);
         } catch (NumberFormatException | ArithmeticException | DateTimeParseException e) {
             req.getSession().setAttribute("settingsError","日付と数値の入力を確認してください。");
         } catch (IllegalArgumentException e) {

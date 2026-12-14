@@ -4,7 +4,7 @@
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <div id="student-year" class="space-y-5">
 <c:if test="${fullRecord}"><%@ include file="reports.jspf" %></c:if>
-<c:if test="${fullRecord or filters.tab=='profile'}">
+<c:if test="${fullRecord}">
 <article class="card border border-base-300 bg-base-100">
   <div class="card-body gap-4">
     <div class="flex items-center justify-between gap-3"><h2 class="card-title">${record.year}年度の所属</h2>
@@ -67,8 +67,5 @@
 </div>
 
 </c:if>
-<c:choose>
-  <c:when test="${filters.tab=='profile'}"><input type="hidden" name="tab" value="profile" form="student-year-form"></c:when>
-  <c:otherwise><jsp:include page="tabs.jsp" /></c:otherwise>
-</c:choose>
+<jsp:include page="tabs.jsp" />
 </div>

@@ -146,11 +146,28 @@ public final class CareerEditDao {
         String other=kind.equals("OTHER") ? f.text("other",150,true) : null;
         String note=f.text("note",255,false);
         String place=f.text("location",255,false);
-        boolean booking="yes".equals(f.value("reserve",""));
-        if(booking && (!"SCHOOL".equals(venue) || start==null || end==null ||
-                !start.toLocalDate().equals(end.toLocalDate()) || start.getDayOfWeek().getValue()>5 ||
-                start.getSecond()!=0 || end.getSecond()!=0 || start.getNano()!=0 || end.getNano()!=0))
-            throw new IllegalArgumentException("会場を学校にして、同じ平日の開始・終了日時を1分単位で指定してください。");
+        boolean booking="SCHOOL".equals(venue) && start!=null && end!=null;
+        long room=Long.parseLong(f.value("room","0"));
+        if (booking && (room<=0 || !start.toLocalDate().equals(end.toLocalDate())
+                || start.getDayOfWeek().getValue()>5 || start.getSecond()!=0 || end.getSecond()!=0
+                || start.getNano()!=0 || end.getNano()!=0))
+            throw new IllegalArgumentException("学校での選考には同じ平日の日時と空いている教室が必要です。");
+        if (!booking && room!=0) throw new IllegalArgumentException("学校会場の開始・終了日時を確認してください。");
+        boolean keep=false;
+        if (step!=0) {
+            // 旧予約を削除する前に、本人の案件・対象の版と実施状態を再確認する。
+            var existing=query(c,"""
+                    SELECT b.room_id,s.starts_at,s.ends_at FROM selection_step s
+                    LEFT JOIN school_booking b USING(selection_id)
+                    WHERE s.selection_id=? AND s.application_id=? AND s.row_version=? AND s.state_code='PLANNED'
+                    FOR UPDATE
+                    """, r -> booking && room==r.getLong(1)
+                            && start.equals(r.getObject(2,java.time.LocalDateTime.class))
+                            && end.equals(r.getObject(3,java.time.LocalDateTime.class)),step,app,f.number("stepVersion"));
+            if (existing.isEmpty()) throw new IllegalArgumentException("選考が更新されました。予定を確認してください。");
+            keep=existing.getFirst();
+            if (!keep) update(c,"DELETE FROM school_booking WHERE selection_id=?",step);
+        }
         // 新しい選考の位置は登録済みの選考IDで指定し、同一案件のロック下で決める。
         String after=f.value("after","");
         int order=after.isEmpty() ? f.order() : insertionOrder(c,app,step,Long.parseLong(after));
@@ -165,16 +182,14 @@ public final class CareerEditDao {
                             schedule_note=?,venue_code=?,venue_detail=?,row_version=row_version+1
                     WHERE selection_id=? AND application_id=? AND row_version=? AND state_code='PLANNED'
                     """,order,kind,other,start,end,note,venue,place,step,app,f.number("stepVersion")));
-            if(booking && !query(c,"SELECT 1 FROM school_booking WHERE selection_id=? FOR UPDATE",
-                    r->true,step).isEmpty()) throw new IllegalArgumentException("予約済みの選考は会場予約から変更してください。");
         }
-        // 既存予約の差替え手続きは独自にCOMMITするため、初回予約だけを同一取引で作成する。
-        if(booking) {
+        // 予約の挿入に失敗した場合は、削除・選考順・予定の変更を含めて呼出元で取り消す。
+        if (booking && !keep) {
             if(step==0) step=query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)).getFirst();
             changed(update(c,"""
                     INSERT INTO school_booking(selection_id,room_id,day_date,starts_at,ends_at,booked_by)
                     VALUES(?,?,?,?,?,?)
-                    """,step,f.number("room"),start.toLocalDate(),start.toLocalTime(),end.toLocalTime(),actor));
+                    """,step,room,start.toLocalDate(),start.toLocalTime(),end.toLocalTime(),actor));
         }
     }
 
