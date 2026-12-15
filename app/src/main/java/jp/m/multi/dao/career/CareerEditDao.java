@@ -43,7 +43,7 @@ public final class CareerEditDao {
         }
     }
 
-    public void student(Connection c,long owner,long actor,CareerForm f,String operation) throws SQLException {
+    public long student(Connection c,long owner,long actor,CareerForm f,String operation) throws SQLException {
         if (!query(c,"""
                 SELECT 1 FROM student_membership m JOIN school_term t USING(term_id)
                 WHERE m.student_id=? AND m.status_code='LEAVE' AND CURRENT_DATE BETWEEN t.starts_on AND t.ends_on FOR SHARE
@@ -52,14 +52,22 @@ public final class CareerEditDao {
         if (operation.equals("create")) {
             long company=f.number("company");
             if(company==0) {
+                if (!query(c,"SELECT company_id FROM company WHERE company_name=? AND name_kana=? FOR UPDATE",
+                        r -> r.getLong(1),f.text("name",180,true),f.text("kana",180,true)).isEmpty())
+                    throw new IllegalArgumentException("この企業は登録済みです。企業名を検索して候補から選択してください。");
                 master(c,f,"company");
                 company=query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)).getFirst();
+            } else if (query(c,"SELECT company_id FROM company WHERE company_id=? FOR UPDATE",
+                    r -> r.getLong(1),company).isEmpty()) {
+                throw new IllegalArgumentException("応募先企業を選び直してください。");
             }
+            long office = officeForApplication(c,company,f);
             update(c,"""
-                    INSERT INTO job_application(student_id,company_id,request_token,opened_on,memo)
-                    VALUES (?,?,UUID_TO_BIN(?),CURRENT_DATE,?)
-                    """,owner,company,UUID.fromString(f.value("token","")).toString(),f.text("memo",65535,false));
-            return;
+                    INSERT INTO job_application(student_id,company_id,office_id,request_token,opened_on,memo)
+                    VALUES (?,?,?,UUID_TO_BIN(?),CURRENT_DATE,?)
+                    """,owner,company,office==0 ? null : office,UUID.fromString(f.value("token","")).toString(),
+                    f.text("memo",65535,false));
+            return query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)).getFirst();
         }
         long app = f.number("application");
         // どの編集も同じ案件を先にロックし、対象者・元の版を同時に検査する。
@@ -115,6 +123,13 @@ public final class CareerEditDao {
                         || (history.isEmpty() && Set.of("PASSED","FAILED").contains(result)))
                     throw new IllegalArgumentException("実応募と選考結果の組み合わせを確認してください。");
                 long step=f.number("step");
+                // 終了した案件では未実施の予約だけを取り消すため、未来の予約を実施済みにしない。
+                if (!query(c,"""
+                        SELECT s.selection_id FROM selection_step s JOIN school_booking b USING(selection_id)
+                        WHERE s.application_id=? AND s.selection_id=? AND s.state_code='PLANNED'
+                          AND s.starts_at>CURRENT_TIMESTAMP(6) FOR UPDATE
+                        """, r -> r.getLong(1),app,step).isEmpty())
+                    throw new IllegalArgumentException("予約した選考の開始時刻を過ぎてから結果を登録してください。");
                 changed(update(c,"""
                         UPDATE selection_step SET state_code='DONE',result_code=?,
                           judged=IF(?='UNKNOWN',judged,COALESCE(judged,?<>'NA')),row_version=row_version+1
@@ -125,6 +140,34 @@ public final class CareerEditDao {
             }
             default -> throw new IllegalArgumentException("操作を選択してください。");
         }
+        return app;
+    }
+
+    // 呼出元が企業行をロック済み。既存事業所への参照と新規登録を同一の取引で扱う。
+    private long officeForApplication(Connection c,long company,CareerForm f) throws SQLException {
+        String selected=f.value("office","");
+        long id=selected.isEmpty() ? 0 : Long.parseLong(selected);
+        String name=f.text("officeName",180,false);
+        String prefecture=f.text("prefecture",20,false);
+        String address=f.text("address",500,false);
+        if (id!=0) {
+            if (name!=null || prefecture!=null || address!=null ||
+                    query(c,"SELECT office_id FROM company_office WHERE company_id=? AND office_id=? FOR SHARE",
+                            r->r.getLong(1),company,id).isEmpty())
+                throw new IllegalArgumentException("選択した企業の事業所を指定してください。");
+            return id;
+        }
+        if (name==null && prefecture==null && address==null) return 0;
+        if (name==null || prefecture==null || address==null)
+            throw new IllegalArgumentException("新しい事業所の名称・都道府県・所在地を入力してください。");
+        var found=query(c,"""
+                SELECT office_id FROM company_office
+                WHERE company_id=? AND office_name=? AND prefecture=? AND address=? FOR UPDATE
+                """,r->r.getLong(1),company,name,prefecture,address);
+        if (!found.isEmpty()) return found.getFirst();
+        update(c,"INSERT INTO company_office(company_id,office_name,prefecture,address) VALUES(?,?,?,?)",
+                company,name,prefecture,address);
+        return query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)).getFirst();
     }
 
     private void progress(Connection c,long id,int seq,String code,Long step) throws SQLException {

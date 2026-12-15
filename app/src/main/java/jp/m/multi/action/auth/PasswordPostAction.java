@@ -1,7 +1,6 @@
 package jp.m.multi.action.auth;
 
-import com.google.gson.Gson;
-import java.util.Map;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -15,7 +14,7 @@ import jp.m.multi.util.Web;
 public class PasswordPostAction extends Action {
     @Override
     public void execute(HttpServletRequest request, HttpServletResponse response)
-            throws IOException, SQLException {
+            throws IOException, SQLException, ServletException {
         AuthService service = AppContext.from(request.getServletContext()).getAuthService();
         char[] current = password(request, "currentPassword");
         char[] replacement = password(request, "newPassword");
@@ -28,9 +27,10 @@ public class PasswordPostAction extends Action {
             Arrays.fill(replacement, '\0');
             Arrays.fill(confirmation, '\0');
         }
-        response.setContentType("application/json;charset=UTF-8");
+        response.setHeader("Cache-Control", "private, no-store");
         response.setStatus(error == null ? 200 : 422);
-        new Gson().toJson(Map.of("message", error == null ? "パスワードを変更しました。" : error), response.getWriter());
+        request.setAttribute("passwordError", error);
+        Web.view(request, response, "auth/password-result");
     }
 
     private static char[] password(HttpServletRequest request, String name) {

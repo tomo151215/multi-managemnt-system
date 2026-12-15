@@ -32,6 +32,7 @@ public class ResumePostAction extends DocumentAction {
                 date(request, "birthDate"), value(request, "gender"), value(request, "postalCode"), value(request, "address"),
                 value(request, "addressKana"), value(request, "phone"), value(request, "email"), value(request, "motivation"),
                 value(request, "selfPr"), value(request, "preferences"), entries(request));
+        long savedId;
         try {
             byte[] image = null;
             var photos = request.getParts().stream().filter(part -> part.getSubmittedFileName() != null).toList();
@@ -44,7 +45,7 @@ public class ResumePostAction extends DocumentAction {
                     image = input.readNBytes(ResumePhotos.MAX_BYTES + 1);
                 }
             }
-            service.save(actor, student, draft, image);
+            savedId = service.save(actor, student, draft, image);
         } catch (IllegalArgumentException error) {
             var page = service.load(actor, student, draft.id(), null, null);
             request.setAttribute("resumeError", error.getMessage());
@@ -53,7 +54,8 @@ public class ResumePostAction extends DocumentAction {
             return;
         }
         request.getSession().setAttribute("savedResumeOwner", student);
-        Web.redirect(request, response, "/app/documents/index?student=" + student + "&tab=documents");
+        String preview = "1".equals(request.getParameter("preview")) ? "&resume=" + savedId + "&preview=1" : "";
+        Web.redirectPage(request, response, "/app/documents/index?student=" + student + "&tab=documents" + preview);
     }
 
     private static String value(HttpServletRequest request, String key) {

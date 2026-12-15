@@ -42,12 +42,53 @@ html:has(.dashboard-shell) {
     margin-inline: auto;
 }
 
-#dashboard-page {
-    transition: opacity 120ms ease;
+.dashboard-skip {
+    position: absolute;
+    z-index: 20;
+    inset: 8px auto auto 8px;
+    transform: translateY(-150%);
 }
+.dashboard-skip:focus { transform: none; }
 
-.dashboard-content[aria-busy="true"] #dashboard-page {
-    opacity: .55;
+.dashboard-shell[data-account="STUDENT"] {
+    --sidebar-width: 232px;
+    --rail-width: 64px;
+    --shell-line: color-mix(in srgb, var(--color-base-content) 16%, transparent);
+    background: var(--wash);
+    color: var(--color-base-content);
+}
+[data-theme="light"] .dashboard-shell[data-account="STUDENT"] {
+    --color-base-content: #13213e;
+    --color-primary: #244ac0;
+    --wash: #f3f6fb;
+}
+.workspace-panel {
+    min-width: 0;
+    padding: var(--report-pad);
+    background: var(--paper);
+    border: 1px solid var(--seam);
+    border-radius: 16px;
+    box-shadow: 0 3px 10px rgb(20 44 96 / .035);
+}
+.workspace-stack {display: grid; grid-template-columns: minmax(0,1fr); gap: var(--block-gap)}
+
+#dashboard-loading:not([hidden]) {
+    grid-area: 2 / -2 / 3 / -1;
+    place-self: start center;
+    z-index: 4;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem 1rem;
+    margin-top: .75rem;
+    border-radius: 14px;
+    background: var(--paper);
+    color: var(--shell-ink);
+    border: 1px solid var(--seam);
+    box-shadow: 0 6px 24px rgb(15 32 70 / .15);
+    font-size: .875rem;
+    font-weight: 700;
 }
 
 /* 64rem 未満は下部ナビ、48rem 未満はスマートフォン用の余白。 */
@@ -65,6 +106,7 @@ html:has(.dashboard-shell) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    #dashboard-loading *,
     .dashboard-shell,
     .dashboard-sidebar *,
     .dashboard-navbar *, .dashboard-navbar *::before, .dashboard-navbar *::after,

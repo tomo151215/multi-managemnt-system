@@ -77,14 +77,14 @@ public final class DocumentService {
         }
     }
 
-    public void save(LoginUserDto actor, Long requested, Resume draft, byte[] image) throws SQLException {
+    public long save(LoginUserDto actor, Long requested, Resume draft, byte[] image) throws SQLException {
         long student = studentId(actor, requested);
         validate(draft);
         Photo photo = image == null ? null : ResumePhotos.store(image);
         try {
-            Jdbc.transaction(source, c -> {
+            return Jdbc.transactionResult(source, c -> {
                 profile(c, actor, student);
-                documents.save(c, student, draft, photo);
+                return documents.save(c, student, draft, photo);
             });
         } catch (SQLException | RuntimeException failure) {
             if (photo != null) ResumePhotos.discard(photo, failure);

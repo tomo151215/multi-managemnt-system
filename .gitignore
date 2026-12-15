@@ -82,3 +82,4 @@ $RECYCLE.BIN/
 # agentsのskill関連
 # ==========================================
 .agents/
+/skills-lock.json

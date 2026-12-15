@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <header class="dashboard-navbar navbar">
-    <div class="brand-wordmark" translate="no">PANOPTICON</div>
+    <div class="brand-wordmark" data-animate="wordmark" data-no-translate translate="no">PANOPTICON</div>
 
     <button id="dashboard-status" class="btn btn-ghost" type="button" data-no-translate
             data-weather-url="<c:url value='/app/weather/forecast' />"
@@ -11,6 +11,7 @@
         </span>
     </button>
 
+    <div id="weather-fragment" hidden data-no-translate></div>
     <div class="dashboard-navbar-actions">
         <a id="open-gmail" href="https://mail.google.com/mail/?view=cm&amp;fs=1"
            target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-circle navbar-icon-button"

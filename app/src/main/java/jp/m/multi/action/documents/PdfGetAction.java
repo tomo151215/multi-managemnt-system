@@ -9,6 +9,7 @@ import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.service.documents.DocumentService;
 import jp.m.multi.service.documents.ResumePdf;
 import jp.m.multi.service.documents.ResumePhotos;
+import jp.m.multi.util.Web;
 
 public class PdfGetAction extends DocumentAction {
     @Override
@@ -17,6 +18,11 @@ public class PdfGetAction extends DocumentAction {
         Long id = optionalId(request, "resume");
         if (id == null) throw new IllegalArgumentException("履歴書を指定してください。");
         var page = service.load(actor, student, id, null, null);
+        if (!Long.toString(page.resume().version()).equals(Web.singleParameter(request,"version"))
+                || !page.today().toString().equals(Web.singleParameter(request,"date"))) {
+            Web.redirectPage(request,response,"/app/documents/index?student=" + student + "&resume=" + id + "&preview=1");
+            return;
+        }
         byte[] pdf;
         try {
             ResumePdf.validate(page);

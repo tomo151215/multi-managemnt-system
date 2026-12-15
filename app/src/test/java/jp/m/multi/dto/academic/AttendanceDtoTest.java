@@ -8,6 +8,23 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AttendanceDtoTest {
+    @Test void forecastUsesWholePeriodsAndKeepsImpossibleTargetsVisible() {
+        var subject = new AttendanceDto.Subject("数学", 60, 36, 40, 12, true, false, List.of());
+        assertEquals(100, subject.getEstimatedTotal());
+        assertEquals(67, subject.getRequired());
+        assertEquals(31, subject.getStillRequired());
+        assertEquals(9, subject.getAbsenceAllowance());
+        assertEquals("77.50", subject.getRequiredRate().toPlainString());
+        assertEquals("60.00", subject.getProjectedCredit().toPlainString());
+        assertEquals("基準未満", subject.getPaceLabel());
+        assertEquals("達成見込みあり", subject.getOutlook());
+
+        var deficit = new AttendanceDto.Subject("数学", 60, 35, 10, 12, true, false, List.of());
+        assertEquals("達成困難", deficit.getOutlook());
+        assertEquals(0, deficit.getAbsenceAllowance());
+        assertEquals("120.00", deficit.getRequiredRate().toPlainString());
+    }
+
     @Test void schoolYearIncludesLeapDayAndKeepsAllLessonsIndependentOfHistoryPage() {
         var leap = LocalDate.of(2028,2,29);
         var first = new Lesson(leap,"1限","英語",null,"NORMAL","PRESENT",1,"09:00","10:00");

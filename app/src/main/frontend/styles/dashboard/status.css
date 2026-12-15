@@ -26,7 +26,10 @@
 }
 
 .status-icon {
-    width: 21px;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    color: var(--shell-ink);
     fill: none;
     stroke: var(--shell-ink);
     stroke-width: 1.8;
@@ -34,9 +37,8 @@
     stroke-linejoin: round;
     transition: transform 180ms;
 }
-
-#dashboard-status:hover .status-icon { transform: scale(1.08); }
-#dashboard-status[data-mode="date"]:hover .status-icon { transform: rotate(-8deg) scale(1.08); }
+.date-number { font: 700 10.5px "Space Grotesk", sans-serif; }
+.date-leaf { transform-origin: 12px 10px; }
 
 .status-steps {
     display: grid;
@@ -138,14 +140,20 @@ g.weather-sun { color:#f09817; transform-origin:center; }
 .weather-rain, .weather-sunRain { color: #3681dd; }
 .weather-storm { color: #8065ca; }
 .weather-snow, .weather-fog { color: #15a8b8; }
-@media (hover:hover) and (prefers-reduced-motion:no-preference) {
-    #dashboard-status[data-mode="today"]:hover, .forecast-day[data-today]:hover {
-        & g.weather-sun {animation:sunshine 3s linear infinite}
+@media (prefers-reduced-motion:no-preference) {
+    #dashboard-status:is(:hover,:focus-visible) {
+        & .status-icon {transform:scale(1.08)}
+        & .date-leaf {animation:leaf-lift .34s ease-in-out}
+        & .date-binding {animation:binding-lift .24s ease-out}
+        & g.weather-sun {animation:sunshine 3.6s linear infinite}
         & .weather-drops, & path.weather-snow {animation:weather-drip .8s ease-in infinite}
         & .weather-cloud, & .weather-fog path {animation:cloud-drift 1.1s ease-in-out alternate infinite}
         & .weather-storm path:last-child {animation:lightning .85s steps(2) infinite}
+        & .weather-unknown path {animation:cloud-drift .85s ease-in-out alternate infinite}
     }
 }
+@keyframes leaf-lift {45% {transform:scaleY(.2)}}
+@keyframes binding-lift {45% {transform:translateY(-1px)}}
 @keyframes cloud-drift {to {transform:translateX(2px)}}
 @keyframes lightning {45%,80% {opacity:.12}}
 @keyframes sunshine { to { transform: rotate(360deg); } }
@@ -161,7 +169,7 @@ g.weather-sun { color:#f09817; transform-origin:center; }
     #dashboard-status[data-mode="time"] time {font-size:.95rem}
     .status-steps, .forecast-stale + .forecast-day ~ .forecast-day .forecast-label { display:none; }
     .status-content {gap:.25rem;}
-    .status-icon {width:16px}
+    .status-icon {width:21px;height:21px}
     .forecast-day { column-gap:2px; font-size:.72rem; }
     .forecast-day + .forecast-day { padding-inline-start:.2rem; }
     #dashboard-status[data-mode="forecast"] .forecast-day {grid-template: auto auto / 1fr;}

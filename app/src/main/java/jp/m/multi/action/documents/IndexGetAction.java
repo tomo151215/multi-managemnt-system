@@ -7,6 +7,8 @@ import java.io.IOException;
 import java.sql.SQLException;
 import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.service.documents.DocumentService;
+import jp.m.multi.service.documents.ResumePdf;
+import jp.m.multi.service.documents.ResumePhotos;
 import jp.m.multi.util.Web;
 
 public class IndexGetAction extends DocumentAction {
@@ -18,6 +20,16 @@ public class IndexGetAction extends DocumentAction {
         if (Long.valueOf(student).equals(request.getSession().getAttribute("savedResumeOwner"))) {
             request.setAttribute("resumeSaved", true);
             request.getSession().removeAttribute("savedResumeOwner");
+        }
+        if (resumeId != null && resumeId > 0 && "1".equals(Web.singleParameter(request, "preview"))) {
+            try {
+                ResumePdf.validate(page);
+                var image = ResumePhotos.read(page.photo(), request.getServletContext()::getResourceAsStream);
+                request.setAttribute("previewImage", ResumePdf.preview(ResumePdf.render(page, image)));
+                request.setAttribute("previewReady", true);
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                request.setAttribute("resumeError", e.getMessage());
+            }
         }
         render(request, response, page);
     }

@@ -3,7 +3,6 @@
     const form = document.getElementById("password-form");
     const dialog = form.closest("dialog");
     const status = form.querySelector('[role="status"]');
-    const save = form.querySelector('[type="submit"]');
     const toggles = form.querySelectorAll("[aria-controls]");
     function show(button, visible) {
         const field = document.getElementById(button.getAttribute("aria-controls"));
@@ -34,27 +33,22 @@
             ? "新しいパスワードと確認用のパスワードが一致しません。" : "");
         if (target.form === form) status.textContent = "";
     });
-    form.addEventListener("submit", async event => {
-        event.preventDefault();
-        if (save.disabled) return;
-        save.disabled = true;
-        status.className = "quiet";
+    form.addEventListener("htmx:beforeRequest", () => {
         status.textContent = "変更しています…";
-        try {
-            const response = await fetch(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)) });
-            if (response.redirected) {
-                location.assign(response.url);
-                return;
-            }
-            const result = await response.json();
-            if (response.ok) clear();
-            status.className = response.ok ? "text-success" : "text-error";
-            status.textContent = result.message;
-        } catch {
+    });
+    form.addEventListener("htmx:beforeSwap", event => {
+        const { xhr, target } = event.detail;
+        if (target !== status) return;
+        if (xhr.status === 422) {
+            event.detail.shouldSwap = true;
+            event.detail.isError = false;
+        }
+        if (xhr.status === 200 || !dialog.open) clear();
+        if (!dialog.open) event.detail.shouldSwap = false;
+    });
+    form.addEventListener("htmx:afterRequest", event => {
+        if (event.detail.failed && dialog.open) {
             status.textContent = "変更結果を確認できません。通信状態とログイン状況を確認してください。";
-        } finally {
-            save.disabled = false;
-            if (!dialog.open) clear();
         }
     });
 })();

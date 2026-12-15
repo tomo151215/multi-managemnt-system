@@ -78,66 +78,116 @@
     });
 })();
 
-(() => {
-    "use strict";
-    if (!window.gsap) return;
-    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-    const shown = new WeakSet();
-
-    function reveal(element, from, duration) {
-        if (!element || !motion.matches) return;
-        gsap.from(element, { ...from, duration, ease: "power2.out", clearProps: "transform,opacity" });
+window.dashboardMotion?.("[data-student-card]", card => {
+    if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const listeners = new AbortController();
+    const options = {signal:listeners.signal};
+    const tilt = {duration:.22, ease:"power2.out"};
+    const pitch = gsap.quickTo(card, "rotationX", tilt);
+    const yaw = gsap.quickTo(card, "rotationY", tilt);
+    function reset() {
+        pitch(0);
+        yaw(0);
     }
+    card.addEventListener("pointermove", e => {
+        if (e.pointerType === "touch") return;
+        const box = card.parentElement.getBoundingClientRect();
+        pitch((.5 - (e.clientY - box.top) / box.height) * 8);
+        yaw(((e.clientX - box.left) / box.width - .5) * 8);
+    }, options);
+    card.addEventListener("pointerleave", reset, options);
+    card.addEventListener("pointercancel", reset, options);
+    return () => listeners.abort();
+});
 
-    function reset(scope) {
-        if (!scope) return;
-        const elements = scope.querySelectorAll('[data-animate="schedule"], .modal-box, #lesson-detail, #schedule-detail');
-        gsap.getTweensOf(elements).forEach(tween => {
-            tween.revert();
-            // daisyUI の scale を GSAP が合成した場合も、終了後は CSS の指定に戻す。
-            tween.targets().forEach(element => element.style.removeProperty("transform"));
+window.dashboardMotion?.(".portal-home", root => {
+    const agenda = root.querySelector("[data-home-agenda]");
+    gsap.from(agenda, {y:5, opacity:.8, duration:.19, ease:"power2.out", clearProps:"transform,opacity"});
+
+    // 時刻の再計算や言語変更だけでは繰り返さず、現在地が移ったときだけ印を強調する。
+    let current, pulse;
+    function mark() {
+        const pin = agenda.querySelector('[aria-current="time"] .agenda-pin');
+        if (pin === current) return;
+        pulse?.revert();
+        current = pin;
+        pulse = pin && gsap.from(pin, {scale:1.5, duration:.32, ease:"power2.out", clearProps:"transform"});
+    }
+    const clock = new MutationObserver(mark);
+    clock.observe(agenda, {subtree:true, attributeFilter:["aria-current"]});
+    mark();
+
+    // 折り返し位置が端末ごとに異なるため、各欄が見えたときに一度だけ描く。
+    const reveals = [];
+    const visible = new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+            if (!isIntersecting || !target.isConnected) continue;
+            visible.unobserve(target);
+            reveals.push(gsap.context(() => {
+                const heading = target.querySelector(".workspace-head");
+                if (heading) gsap.from(heading, {y:4, opacity:.78, duration:.18, ease:"power2.out", clearProps:"transform,opacity"});
+                const arcs = target.querySelectorAll(".plot-arc");
+                if (arcs.length) gsap.from(arcs, {
+                    strokeDashoffset:(_, arc) => parseFloat(arc.getAttribute("stroke-dasharray")),
+                    duration:.4, ease:"power2.out", clearProps:"strokeDashoffset"
+                });
+                const bars = target.querySelectorAll(".career-comparison dd i");
+                if (bars.length) gsap.from(bars, {scaleX:0, transformOrigin:"left center", duration:.4,
+                    ease:"power2.out", clearProps:"transform,transformOrigin"});
+                const items = [...target.querySelectorAll(".home-company .step, .cert-seal")].slice(0, 6);
+                if (items.length) gsap.from(items, {y:4, opacity:.7, duration:.2, stagger:.025,
+                    ease:"power2.out", clearProps:"transform,opacity"});
+            }, target));
+        }
+    });
+    for (const section of root.querySelectorAll('.home-plots, [data-animate="home-section"]')) visible.observe(section);
+    return () => {
+        clock.disconnect();
+        pulse?.revert();
+        visible.disconnect();
+        for (const scene of reveals) scene.revert();
+    };
+});
+
+window.dashboardMotion?.("#student-schedule", root => {
+    // 固定した時限・曜日の上で、新しい期間と予定印だけが際立つようにする。
+    const surface = root.querySelector('[data-animate="schedule"]');
+    const focus = surface.querySelector(".school-day time, .class-grid.week [aria-current=date] time, .month-cell[aria-current=date] time");
+    const markers = surface.querySelectorAll(".annual-month button i");
+    const enter = gsap.timeline({defaults: {ease:"power2.out", clearProps:"transform,opacity"}});
+    enter.from(surface, {y:4, opacity:.78, duration:.16});
+    if (focus) enter.from(focus, {y:-3, opacity:.65, duration:.19}, .035);
+    if (markers.length) enter.from(markers, {scaleX:.2, duration:.18, stagger:{amount:.12}}, .045);
+
+    const listeners = new AbortController();
+    const options = {signal:listeners.signal};
+    const active = new Map();
+    function stop(dialog) {
+        active.get(dialog)?.revert();
+        active.delete(dialog);
+    }
+    function reveal(dialog, element, y) {
+        stop(dialog);
+        const tween = gsap.from(element, {
+            y, opacity:.64, duration:.17, ease:"power2.out", clearProps:"transform,opacity",
+            onComplete: () => active.delete(dialog)
         });
+        active.set(dialog, tween);
     }
-
-    function showSchedule() {
-        const view = document.querySelector('#student-schedule [data-animate="schedule"]');
-        if (!view || shown.has(view)) return;
-        shown.add(view);
-        reveal(view, { y: 6, opacity: .7 }, .16);
-    }
-
-    document.addEventListener("htmx:afterSwap", ({ target }) => {
-        if (target.id === "student-schedule" || target.id === "dashboard-page") {
-            showSchedule();
-        } else if (target.id === "schedule-detail" && target.closest("#student-schedule #schedule-dialog[open]")) {
-            // 日別ダイアログ自体は workspace.js の openPanel で動かす。
-            reveal(target, { opacity: .55 }, .14);
-        }
-    });
-    document.addEventListener("htmx:historyRestore", showSchedule);
-    showSchedule();
-
-    document.addEventListener("timetable:lesson", ({ target, detail: { direction } }) => {
-        const dialog = target.closest("#student-schedule #lesson-dialog[open]");
-        if (!dialog) return;
-        // 連続して授業を切り替えても、直前の移動量や透明度を引き継がない。
-        reset(dialog);
-        if (direction) {
-            reveal(target, { y: direction * 9, opacity: .55 }, .15);
-        } else {
-            reveal(dialog.querySelector(".modal-box"), { y: 16, opacity: .72 }, .21);
-        }
-    });
-
-    document.addEventListener("close", ({ target }) => {
-        if (!target.open && target.matches("#student-schedule dialog")) reset(target);
-    }, true);
-    document.addEventListener("htmx:beforeCleanupElement", ({ target }) => {
-        if (target.id === "student-schedule") reset(target);
-    });
-    // アニメーション途中のインラインスタイルを履歴へ保存しない。
-    const resetSchedule = () => reset(document.getElementById("student-schedule"));
-    document.addEventListener("htmx:beforeHistorySave", resetSchedule);
-    window.addEventListener("pagehide", resetSchedule);
-    motion.addEventListener("change", resetSchedule);
-})();
+    root.addEventListener("htmx:afterSwap", ({target}) => {
+        const dialog = target.closest("#schedule-dialog[open]");
+        // ダイアログ自体の登場は workspace.js が担当する。
+        if (dialog && target.id === "schedule-detail") reveal(dialog, target, 5);
+    }, options);
+    root.addEventListener("timetable:lesson", ({target, detail:{direction}}) => {
+        const dialog = target.closest("#lesson-dialog[open]");
+        if (dialog) reveal(dialog, direction ? target : dialog.querySelector(".modal-box"), direction ? direction * 9 : 14);
+    }, options);
+    root.addEventListener("close", ({target}) => {
+        if (!target.open) stop(target);
+    }, {...options, capture:true});
+    return () => {
+        listeners.abort();
+        for (const dialog of active.keys()) stop(dialog);
+    };
+});

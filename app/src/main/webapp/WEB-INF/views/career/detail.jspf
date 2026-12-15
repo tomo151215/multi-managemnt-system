@@ -2,16 +2,28 @@
 <c:set var="detail" value="${overview.detail}" />
 <c:set var="app" value="${detail.application}" />
 <c:set var="editable" value="${not staffView and app.state != 'REJECTED' and app.state != 'WITHDRAWN' and app.state != 'CANCELLED'}" />
+<div class="workspace-stack">
+<section class="workspace-panel career-detail">
+<a class="link link-hover mb-4 inline-block text-sm font-bold" href="${careerUrl}">応募一覧に戻る</a>
 <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0 wrap-anywhere" data-no-translate>
         <h2 class="text-xl font-bold"><c:out value="${app.company}" /></h2>
+        <c:if test="${not empty app.officeName}">
+            <p class="mt-1 font-semibold"><c:out value="${app.officeName}"/></p>
+            <p class="quiet"><c:out value="${app.officeAddress}"/></p>
+        </c:if>
         <p class="mt-2 text-sm"><c:out value="${app.student}" />　作成日 ${app.opened}</p>
     </div>
-    <span class="badge badge-lg">${progress[app.state]}</span>
+    <span class="badge badge-primary badge-lg">${progress[app.state]}</span>
 </header>
 <c:choose>
     <c:when test="${editable}">
-        <button type="button" data-dialog="memo-edit" class="btn my-4">応募メモ${empty app.memo?'を追加':'を確認・編集'}</button>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" data-dialog="progress-update" class="btn ${app.state=='CONSIDERING'?'btn-primary':''}">${app.state=='CONSIDERING'?'実際の応募を登録':'内定・辞退・中止を記録'}</button>
+        <button type="button" data-dialog="memo-edit" class="btn">応募メモ${empty app.memo?'を追加':'を確認・編集'}</button>
+        <a class="btn btn-ghost" href="${careerUrl}?tab=${bookingTab}">校内会場予約</a>
+        </div>
+        <c:if test="${app.state=='CONSIDERING'}"><p class="quiet mt-3">実際に応募したら応募を登録してください。説明会の予定は応募前にも追加できます。</p></c:if>
         <ui:panel id="memo-edit" title="応募メモ">
         <form method="post" action="${saveUrl}" class="grid gap-2">
             <%@ include file="identity.jspf" %>
@@ -19,7 +31,6 @@
             <button class="btn justify-self-start" name="operation" value="memo">メモを保存</button>
         </form>
         </ui:panel>
-        <button type="button" data-dialog="progress-update" class="btn my-4">応募・内定などの進捗を記録</button>
         <ui:panel id="progress-update" title="進捗を記録">
         <form method="post" action="${saveUrl}" class="my-5 flex flex-wrap items-center gap-3">
             <%@ include file="identity.jspf" %>
@@ -41,24 +52,29 @@
     </c:when>
     <c:otherwise><p class="my-5 whitespace-pre-wrap wrap-anywhere" data-no-translate><c:out value="${app.memo}" default="メモはありません。" /></p></c:otherwise>
 </c:choose>
-<div class="workspace-head border-t border-base-300 pt-3"><h3 class="text-lg font-bold">選考の進捗</h3>
+</section>
+<section class="workspace-panel">
+<div class="workspace-head"><h3 class="text-lg font-bold">選考の進捗</h3>
     <c:if test="${editable}"><%@ include file="step.jspf" %></c:if>
 </div>
 <c:if test="${empty detail.steps}"><p class="mt-3 text-sm">登録された選考はありません。</p></c:if>
-<div class="mt-4"><ol class="career-track">
+<c:if test="${editable}"><p class="quiet">校内選考は日時と会場「学校」を指定すると、その場で教室を予約できます。</p></c:if>
+<div class="mt-4"><ol class="stage-track steps">
     <c:forEach var="stage" items="${detail.steps}">
-        <li data-state="${stage.result=='FAILED'?'FAILED':stage.status}">
+        <li class="step" data-state="${stage.result=='FAILED'?'FAILED':stage.status}">
             <a href="#selection-${stage.id}" hx-boost="false" class="link-hover"><c:out value="${stage.kind=='OTHER'?stage.other:kinds[stage.kind]}"/>
             <small class="block">${stage.status=='DONE'?results[stage.result]:'予定'}</small></a>
         </li>
     </c:forEach>
 </ol></div>
-<ol class="divide-y divide-base-300">
-    <c:forEach var="step" items="${detail.steps}">
-        <li id="selection-${step.id}" class="space-y-3 py-5">
+<ol class="selection-records">
+    <c:forEach var="step" items="${detail.steps}" varStatus="stageIndex">
+        <li id="selection-${step.id}" class="space-y-3" data-state="${step.result=='FAILED'?'FAILED':step.status}">
             <div class="flex flex-wrap items-baseline gap-3">
+                <span class="selection-index">${stageIndex.count}</span>
                 <h4 class="font-bold wrap-anywhere"><c:out value="${step.kind=='OTHER'?step.other:kinds[step.kind]}" /></h4>
-                <span>${step.status=='DONE'?'実施済み':'予定'} ・ ${results[step.result]}</span>
+                <span class="badge tone-chip">${step.status=='DONE'?'実施済み':'予定'}</span>
+                <c:if test="${step.status=='DONE'}"><strong class="ink text-sm">${results[step.result]}</strong></c:if>
             </div>
             <p class="text-sm wrap-anywhere" data-no-translate>
                 <c:out value="${step.start}" default="日程未定" /><c:if test="${not empty step.end}"> ～ <c:out value="${step.end}" /></c:if>
@@ -80,19 +96,27 @@
                       </form>
                     </ui:panel>
                 </c:if>
+                <c:if test="${step.upcomingBooking}"><p class="quiet">校内選考の開始後に結果を登録できます。</p></c:if>
+                <c:if test="${not step.upcomingBooking}">
                 <button type="button" data-dialog="result-${step.id}" class="btn">選考結果を登録</button>
                 <ui:panel id="result-${step.id}" title="選考結果を登録">
                 <form method="post" action="${saveUrl}" class="flex flex-wrap items-end gap-3 text-sm">
                     <%@ include file="identity.jspf" %>
                     <label class="grid gap-2">実施後の結果
-                        <select class="select w-auto" name="result">
-                            <c:forEach var="r" items="${results}"><option value="${r.key}" ${step.result==r.key?'selected':''}>${r.value}</option></c:forEach>
+                        <select class="select w-auto" name="result" data-stage-result>
+                            <c:forEach var="r" items="${results}">
+                              <c:if test="${app.state!='CONSIDERING' or r.key=='UNKNOWN' or r.key=='NA'}">
+                                <option value="${r.key}" ${step.result==r.key?'selected':''}>${r.value}</option>
+                              </c:if>
+                            </c:forEach>
                         </select>
                     </label>
-                    <label class="flex min-h-10 items-center gap-2"><input type="checkbox" class="checkbox checkbox-sm" name="close" value="yes">不通過で応募を終了し、残りの予定と予約を削除</label>
+                    <c:if test="${app.state=='CONSIDERING'}"><p class="quiet">通過・不通過の記録には、先に実際の応募を登録してください。</p></c:if>
+                    <label class="flex min-h-10 items-center gap-2" ${step.result=='FAILED'?'':'hidden'}><input type="checkbox" class="checkbox checkbox-sm" name="close" value="yes" ${step.result=='FAILED'?'':'disabled'}>不通過で応募を終了し、残りの予定と予約を削除</label>
                     <button class="btn" name="operation" value="result">実施済みとして保存</button>
                 </form>
                 </ui:panel>
+                </c:if>
             </c:if>
             <c:forEach var="qa" items="${detail.questions}">
                 <c:if test="${qa.step==step.id}">
@@ -107,4 +131,6 @@
         </li>
     </c:forEach>
 </ol>
+</section>
+</div>
 <a class="btn btn-ghost mt-6" href="${careerUrl}">応募一覧に戻る</a>

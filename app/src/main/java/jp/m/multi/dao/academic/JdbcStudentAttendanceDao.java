@@ -91,10 +91,13 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
         // 履歴のページ・絞り込みとは独立した年度の実績。確定前の入力値は表示しない。
         return Jdbc.query(c, """
                 SELECT l.day_date,l.period_name,l.subject_name,l.event_name,l.lesson_kind,a.attendance_code,
-                       LEFT(l.starts_at,5),LEFT(l.ends_at,5)
+                       LEFT(l.starts_at,5),LEFT(l.ends_at,5),
+                       CASE WHEN done.lesson_id IS NOT NULL THEN
+                           done.counts_as_period AND a.attendance_code IN ('PRESENT','EXCUSED') END AS credit
                 """ + LESSONS.formatted("?") + " AND l.day_date<=? ORDER BY l.day_date,l.starts_at,l.lesson_id",
                 r -> new Lesson(r.getObject(1, LocalDate.class), r.getString(2), r.getString(3), r.getString(4),
-                        r.getString(5), r.getString(6), null, r.getString(7), r.getString(8)), student, year, today);
+                        r.getString(5), r.getString(6), r.getObject("credit", Integer.class),
+                        r.getString(7), r.getString(8)), student, year, today);
     }
 
     @Override

@@ -39,11 +39,19 @@ public final class Jdbc {
     }
 
     public static void transaction(DataSource source, Work work) throws SQLException {
+        transactionResult(source, c -> { work.run(c); return null; });
+    }
+
+    @FunctionalInterface
+    public interface Transaction<T> { T run(Connection c) throws SQLException; }
+
+    public static <T> T transactionResult(DataSource source, Transaction<T> work) throws SQLException {
         try (var c = source.getConnection()) {
             c.setAutoCommit(false);
             try {
-                work.run(c);
+                T result = work.run(c);
                 c.commit();
+                return result;
             } catch (RuntimeException | SQLException e) {
                 try { c.rollback(); } catch (SQLException rollback) { e.addSuppressed(rollback); }
                 throw e;

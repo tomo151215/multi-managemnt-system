@@ -1,8 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
-<section class="heat" data-year="${record.year}" data-anchor="${empty filters.date?record.today:filters.date}">
+<section class="heat workspace-panel" data-year="${record.year}" data-anchor="${empty filters.date?record.today:filters.date}">
   <header class="workspace-head">
     <div><h2>時限ごとの出欠</h2>
-      <p class="quiet">認定出席率　<strong class="ink" data-kind="PRESENT">${a.total>0?a.getPace():'—'}${a.total>0?'%':''}</strong>　認定 ${a.credited} / 実施済み ${a.total} コマ</p>
+      <p class="heat-summary"><span>年度の認定出席率</span>
+        <strong class="ink" data-kind="${a.total==0?'UNSET':3*a.credited ge 2*a.total?'PRESENT':'ABSENT'}">${a.total>0?a.getPace():'—'}${a.total>0?'%':''}</strong>
+        <span><span>認定</span> ${a.credited} / <span>実施済み</span> ${a.total} <span>コマ</span></span></p>
     </div>
     <div class="tabs tabs-box" role="group" aria-label="出欠の表示期間">
       <c:forEach var="scale" items="${[['day','日別'],['week','週別'],['month','月別'],['year','年間']]}">
@@ -12,22 +14,27 @@
   </header>
   <div class="heat-period">
     <button type="button" class="btn btn-circle btn-ghost" data-move="-1" aria-label="前の期間">‹</button>
-    <output aria-live="polite"></output>
+    <output aria-live="polite" data-no-translate></output>
     <button type="button" class="btn btn-circle btn-ghost" data-move="1" aria-label="次の期間">›</button>
   </div>
   <div class="heat-legend">
     <c:forEach var="key" items="${['PRESENT','EXCUSED','ABSENT','LATE','EARLY','UNCONFIRMED']}">
-      <span data-kind="${key}">${statusLabels[key]}</span>
+      <span data-kind="${key}"><i aria-hidden="true"></i>${statusLabels[key]}</span>
     </c:forEach>
   </div>
   <template>
+    <c:set var="lessonKinds" value="${{'NORMAL':'通常授業','EVENT':'行事','EXAM':'試験','HR':'ホームルーム'}}"/>
     <c:forEach var="slot" items="${a.activity}">
       <c:set var="state" value="${empty slot.status?'UNCONFIRMED':slot.status}"/>
       <button type="button" data-date="${slot.date}" data-start="${slot.starts}" data-end="${slot.ends}"
-        data-period="<c:out value='${slot.period}'/>" data-kind="${state}"><c:out value="${empty slot.event?slot.subject:slot.event}"/></button>
+        data-period="<c:out value='${slot.period}'/>" data-kind="${state}"
+        data-credit="${slot.kind=='HR' or slot.kind=='EXAM'?'excluded':slot.credit}"
+        data-lesson="${lessonKinds[slot.kind]}" data-subject="<c:out value='${slot.subject}'/>"><c:out value="${empty slot.event?slot.subject:slot.event}"/></button>
     </c:forEach>
   </template>
   <div class="heat-body" data-no-translate></div>
-  <div class="heat-info" role="tooltip" aria-live="polite" data-no-translate>マスを選ぶと授業の詳細が表示されます。</div>
-  <p class="quiet">各マスが1コマです。試験とHRは出席率の対象外です。未確定の授業は集計に含めません。</p>
+  <div class="heat-info" popover="manual" role="tooltip" data-no-translate hidden></div>
+  <p class="heat-empty quiet" role="status" hidden>この期間の授業記録はありません。</p>
+  <p class="quiet heat-guide"><span>マスを選ぶと時限の詳細を確認できます。</span>
+    <span>試験・HR・未確定の授業は出席率の集計対象外です。</span></p>
 </section>

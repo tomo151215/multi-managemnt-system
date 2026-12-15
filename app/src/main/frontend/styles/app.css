@@ -1,5 +1,6 @@
 /* Tailwind CSSを読み込む */
 @import "tailwindcss" source(none);
+@import "./date-picker.css";
 @import "./login.css";
 @import "./dashboard/layout.css";
 @import "./dashboard/sidebar.css";
@@ -14,6 +15,7 @@
 @import "./dashboard/portal.css";
 @import "./dashboard/student-schedule.css";
 @import "./dashboard/learning.css";
+@import "./dashboard/home.css";
 
 /* CSSクラスを調べる対象 */
 @source "../../webapp/WEB-INF/views";

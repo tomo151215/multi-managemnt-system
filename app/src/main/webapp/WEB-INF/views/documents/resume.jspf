@@ -1,5 +1,5 @@
 <%@ page pageEncoding="UTF-8" %>
-<div class="max-w-3xl">
+<div class="mx-auto max-w-3xl">
     <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-xl font-bold">${draft.id == 0 ? '履歴書を新しく作成' : '履歴書を編集'}</h2>
 
@@ -7,14 +7,16 @@
     <c:if test="${not empty resumeError}">
         <p role="alert" class="alert alert-error alert-soft mb-5" tabindex="-1" autofocus><c:out value="${resumeError}" /></p>
     </c:if>
-    <c:if test="${draft.id > 0}">
-        <div class="mb-6 flex flex-wrap items-center gap-3">
-            <a class="btn" target="_blank" rel="noopener noreferrer"
-               href="<c:url value='/app/documents/pdf' />?student=${documents.studentId}&amp;resume=${draft.id}">保存済みの内容をPDF出力</a>
-            <p class="text-sm text-base-content/80">氏名・写真・記載日・住所・電話番号・メールが必要です。</p>
-        </div>
-    </c:if>
-    <form method="post" action="<c:url value='/app/documents/resume' />" enctype="multipart/form-data" class="space-y-7" data-resume-form>
+    <ol class="steps mb-4 w-full text-sm">
+        <li class="step step-primary" aria-current="step">入力・保存</li>
+        <li class="step">プレビュー</li>
+        <li class="step">PDF取得</li>
+    </ol>
+    <p class="quiet mb-5">タイトルのみで下書き保存できます。PDF出力には氏名・写真・記載日・住所・電話番号・メールが必要です。</p>
+    <c:url var="resumePost" value="/app/documents/resume"/>
+    <form method="post" action="${resumePost}" enctype="multipart/form-data" class="space-y-7" data-resume-form
+          hx-post="${resumePost}" hx-encoding="multipart/form-data" hx-target="#dashboard-page"
+          hx-swap="outerHTML show:none" hx-disabled-elt="find button[name=preview]" hx-sync="this:drop">
         <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
         <input type="hidden" name="student" value="${documents.studentId}">
         <input type="hidden" name="resume" value="${draft.id}">
@@ -38,7 +40,7 @@
                     <label for="resume-photo" class="text-sm font-semibold">履歴書写真を${empty documents.photo ? '登録' : '差し替え'}</label>
                     <input type="file" name="photo" accept="image/jpeg,image/png" id="resume-photo"
                            class="file-input mt-2 block w-full" aria-describedby="resume-photo-hint">
-                    <p class="mt-1 text-sm leading-6 text-base-content/80" id="resume-photo-hint">JPEG・PNG、5MBまで。下の「履歴書を保存する」で反映します。学籍写真は変わりません。<c:if test="${not empty documents.photo}">選択しない場合は保存済みの写真を保持します。</c:if></p>
+                    <p class="mt-1 text-sm leading-6 text-base-content/80" id="resume-photo-hint">JPEG・PNG、5MBまで。保存時に反映します。学籍写真は変わりません。<c:if test="${not empty documents.photo}">選択しない場合は保存済みの写真を保持します。</c:if></p>
                 </div>
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
@@ -73,9 +75,10 @@
                 </label>
             </c:forEach>
         </section>
-        <div class="flex flex-col gap-2 sm:flex-row-reverse">
-            <button class="btn btn-primary min-h-11">履歴書を保存する</button>
+        <div class="flex flex-wrap items-center justify-end gap-2">
             <a class="btn btn-ghost min-h-11" href="<c:out value='${documentList}' />">キャンセル</a>
+            <button type="submit" class="btn min-h-11">下書き保存</button>
+            <button type="submit" class="btn btn-primary min-h-11" name="preview" value="1">保存してプレビュー</button>
         </div>
     </form>
 </div>

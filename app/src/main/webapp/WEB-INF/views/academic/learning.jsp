@@ -33,7 +33,7 @@
   </header>
   <c:choose>
     <c:when test="${gradesTab}"><%@ include file="me/grade-summary.jspf" %></c:when>
-    <c:when test="${filters.tab=='qualifications'}"><%@ include file="me/qualification.jspf" %></c:when>
+    <c:when test="${filters.tab=='qualifications'}"><%@ include file="me/qualification-timeline.jspf" %></c:when>
     <c:otherwise>
       <%@ include file="me/activity.jspf" %>
       <%@ include file="me/subject-progress.jspf" %>

@@ -3,14 +3,24 @@
   <form action="${saveUrl}" method="post" class="space-y-4 text-sm" data-new-application>
     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
     <input type="hidden" name="token" value="${requestToken}">
+    <ol class="steps w-full">
+        <li class="step step-primary" aria-current="step">応募先を登録</li>
+        <li class="step">選考を追加</li>
+        <li class="step">結果を記録</li>
+    </ol>
     <label class="grid gap-2 font-semibold">企業名・ふりがなで検索
       <input class="input w-full" type="search" placeholder="企業名を入力" data-filter-companies autocomplete="off">
     </label>
-    <div class="company-options">
+    <div class="company-options" aria-label="企業候補" role="group">
       <c:forEach var="co" items="${master.companies}">
         <label data-company class="wrap-anywhere" data-no-translate>
           <input class="radio radio-sm" name="company" value="${co.id}" type="radio" required>
           <span><c:out value="${co.name}"/><small class="quiet block"><c:out value="${co.kana}"/></small></span>
+          <template>
+            <c:forEach var="branch" items="${co.offices}">
+              <option value="${branch.id}"><c:out value="${branch.name}"/>　<c:out value="${branch.prefecture}"/><c:out value="${branch.address}"/></option>
+            </c:forEach>
+          </template>
         </label>
       </c:forEach>
       <p class="quiet py-3" data-no-company ${empty master.companies?'':'hidden'}>一致する企業はありません。下から新しく登録できます。</p>
@@ -22,8 +32,22 @@
       <label>ふりがな<input name="kana" class="input mt-1 w-full" maxlength="180" required></label>
       <label>Webサイト（任意）<input name="website" type="url" maxlength="500" class="input mt-1 w-full"></label>
     </fieldset>
+    <fieldset class="grid min-w-0 gap-3" data-office-picker hidden disabled>
+      <label class="grid gap-2 font-semibold">事業所（任意）
+        <select name="office" class="select w-full">
+          <option value="0">指定しない</option>
+          <option value="0" data-add-office>新しい事業所を登録</option>
+        </select>
+      </label>
+      <fieldset data-office-fields class="grid gap-3 rounded-box bg-base-200 p-4" hidden disabled>
+        <p class="quiet">事業所の情報は全員で共有します。</p>
+        <label class="grid gap-1">事業所名<input class="input w-full" name="officeName" maxlength="180" required></label>
+        <label class="grid gap-1">都道府県<input class="input w-full" name="prefecture" maxlength="20" required></label>
+        <label class="grid gap-1">所在地<input class="input w-full" name="address" maxlength="500" required></label>
+      </fieldset>
+    </fieldset>
     <label class="grid gap-2">自分の応募メモ（任意）<textarea class="textarea w-full" name="memo"></textarea></label>
     <p class="quiet">最初は「検討中」として保存します。応募したら案件の詳細から実際の応募を登録してください。</p>
-    <button class="btn btn-primary" name="operation" value="create">案件を作成</button>
+    <button class="btn btn-primary w-full" name="operation" value="create">登録して選考へ進む</button>
   </form>
 </ui:panel>

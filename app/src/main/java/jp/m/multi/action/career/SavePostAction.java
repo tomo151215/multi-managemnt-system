@@ -26,7 +26,8 @@ public final class SavePostAction extends Action {
             } else if (!operation.equals("create")) {
                 base+="?tab=overview&application="+form.number("application");
             }
-            AppContext.from(req.getServletContext()).getCareerService().save(actor,form);
+            long application=AppContext.from(req.getServletContext()).getCareerService().save(actor,form);
+            if (operation.equals("create")) base+="?application="+application;
             req.getSession().setAttribute("careerNotice","保存しました。");
         } catch (SecurityException e) {
             Web.error(req,res,403,"この操作を行う権限がありません。");

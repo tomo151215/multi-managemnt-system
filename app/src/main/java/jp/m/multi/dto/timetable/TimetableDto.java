@@ -21,7 +21,8 @@ public record TimetableDto(String tab, String scope, boolean staff, String viewe
         };
     }
 
-    public record Appointment(LocalDate date,String time,String student,String company,String kind,String place,long application) {
+    public record Appointment(LocalDate date,String time,String student,String company,String kind,String place,long application,
+                              String startsAt,String endsAt) {
         public String getKindLabel() {
             return switch (kind) {
                 case "CONSIDER" -> "受験検討";
@@ -35,7 +36,17 @@ public record TimetableDto(String tab, String scope, boolean staff, String viewe
             };
         }
     }
+    public record AgendaEntry(String startsAt, String endsAt, Lesson lesson, Appointment appointment) { }
+
     public record Day(LocalDate date, String kind, int term, String holiday, List<Item> items, List<Lesson> lessons, String notice, List<Appointment> appointments) {
+        public List<AgendaEntry> agenda() {
+            var classes = lessons.stream().map(l -> new AgendaEntry(l.startsAt(), l.endsAt(), l, null));
+            var jobs = appointments.stream().map(a -> new AgendaEntry(a.startsAt(), a.endsAt(), null, a));
+            return java.util.stream.Stream.concat(classes, jobs)
+                    .sorted(java.util.Comparator.comparing(AgendaEntry::startsAt,
+                            java.util.Comparator.nullsLast(String::compareTo))).toList();
+        }
+
         public String getDateLabel() { return FULL_DATE.format(date); }
         public int getSchoolYear() { return date.minusMonths(3).getYear(); }
         public String getWeekday() { return date.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Locale.JAPAN); }

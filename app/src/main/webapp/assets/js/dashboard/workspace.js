@@ -1,7 +1,6 @@
 (() => {
     "use strict";
     const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-    const finePointer = matchMedia("(hover: hover) and (pointer: fine)");
     const normalize = value => value.normalize("NFKC").toLowerCase().replace(/\s/g, "")
         .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 96));
 
@@ -88,11 +87,26 @@
     }
 
     function companyMode(form) {
+        const company = form.querySelector("[name=company]:checked");
         const fields = form.querySelector("[data-new-company]");
-        fields.hidden = fields.disabled = form.elements.company.value !== "0";
+        fields.hidden = fields.disabled = company?.value !== "0";
         if (!fields.hidden && !form.elements.namedItem("name").value) {
             form.elements.namedItem("name").value = form.querySelector("[data-filter-companies]").value.trim();
         }
+        const picker = form.querySelector("[data-office-picker]");
+        picker.disabled = picker.hidden = !company;
+        const key = company?.value || "";
+        if (picker.dataset.companyId === key) return;
+        picker.dataset.companyId = key;
+        const offices = form.elements.office;
+        const add = offices.querySelector("[data-add-office]");
+        offices.replaceChildren(offices.options[0], add);
+        const choices = company?.closest("[data-company]")?.querySelector("template");
+        if (choices) add.before(choices.content.cloneNode(true));
+        offices.selectedIndex = 0;
+        const branch = picker.querySelector("[data-office-fields]");
+        branch.disabled = branch.hidden = true;
+        branch.querySelectorAll("input").forEach(input => { input.value = ""; });
     }
 
     function filterCompanies(input) {
@@ -110,14 +124,32 @@
 
     function filterExams(group) {
         const search = normalize(group.querySelector("[data-exam-name]").value);
-        const result = group.querySelector("[data-exam-result]").value;
+        const result = group.querySelector("select[data-exam-result], [data-exam-result]:checked")?.value || "";
         let count = 0;
         group.querySelectorAll("[data-exam]").forEach(item => {
             item.hidden = Boolean(result && result !== item.dataset.exam) || !normalize(item.dataset.name).includes(search);
             if (!item.hidden) count++;
         });
-        group.querySelector("[data-exam-total]").textContent = count + " 件・新しい順";
+        const total = group.querySelector("[data-exam-count]");
+        if (total) {
+            total.textContent = count;
+            group.querySelector("[data-exam-empty]").hidden = count !== 0;
+            group.dispatchEvent(new CustomEvent("qualifications:filter"));
+        } else {
+            group.querySelector("[data-exam-total]").textContent = count + " 件・新しい順";
+        }
     }
+
+    document.addEventListener("click", ({target}) => {
+        const reset = target.closest("[data-exam-reset]");
+        if (!reset) return;
+        const group = reset.closest("[data-exams]");
+        const name = group.querySelector("[data-exam-name]");
+        name.value = "";
+        group.querySelector('[data-exam-result][value=""]').checked = true;
+        filterExams(group);
+        name.focus();
+    });
 
     document.addEventListener("input", ({ target }) => {
         if (target.matches("[data-filter-companies]")) filterCompanies(target);
@@ -129,6 +161,15 @@
     });
     document.addEventListener("change", ({ target }) => {
         if (target.matches("[data-new-application] [name=company]")) companyMode(target.form);
+        if (target.matches("[data-new-application] [name=office]")) {
+            const fields = target.form.querySelector("[data-office-fields]");
+            fields.hidden = fields.disabled = !target.selectedOptions[0].hasAttribute("data-add-office");
+        }
+        if (target.matches("[data-stage-result]")) {
+            const close = target.form.elements.namedItem("close");
+            close.disabled = close.parentElement.hidden = target.value !== "FAILED";
+            if (close.disabled) close.checked = false;
+        }
         if (target.matches("#booking-selection")) selectStep(target.form);
         if (target.matches("[data-order-picker] input")) describePosition(target);
     });
@@ -157,27 +198,11 @@
         } else openPanel(document.getElementById(button.dataset.dialog));
     });
 
-    function setupCard(card) {
-        if (!card || !window.gsap) return;
-        card.addEventListener("pointermove", e => {
-            if (!motion.matches || !finePointer.matches) return;
-            const box = card.parentElement.getBoundingClientRect();
-            gsap.to(card, { rotationY: ((e.clientX - box.left) / box.width - .5) * 12,
-                rotationX: (.5 - (e.clientY - box.top) / box.height) * 12, duration: .22, overwrite: "auto" });
-        });
-        card.addEventListener("pointerleave", () => gsap.to(card, {
-            rotationY: 0, rotationX: 0, duration: motion.matches ? .3 : 0, overwrite: "auto", clearProps: "transform"
-        }));
-    }
-
     // 後から選ばれた日付を優先し、遅れて届いた応答による表示・履歴の巻き戻しを防ぐ。
     let scheduleRequest;
     function clearScheduleRequest() {
         if (!scheduleRequest) return;
-        const { target, loading, timer } = scheduleRequest;
-        target.removeAttribute("aria-busy");
-        clearTimeout(timer);
-        if (loading) loading.hidden = true;
+        scheduleRequest.target.removeAttribute("aria-busy");
         scheduleRequest = null;
     }
 
@@ -186,9 +211,7 @@
         if (target?.id !== "student-schedule" && target?.id !== "schedule-detail") return;
         clearScheduleRequest();
         target.setAttribute("aria-busy", "true");
-        const loading = target.querySelector(".schedule-loading");
-        const timer = loading && setTimeout(() => { loading.hidden = false; }, 150);
-        scheduleRequest = { xhr, target, loading, timer };
+        scheduleRequest = { xhr, target };
         // 同一フォームの次の送信は HTMX のキューに入る。先の応答で入力を消さない。
         const date = elt.querySelector("#schedule-date");
         const requested = date?.value;
@@ -216,7 +239,10 @@
             target.textContent = window.dashboardI18n.translate("予定を読み込めませんでした。閉じてもう一度日付を選んでください。");
         } else {
             const date = target.querySelector("#schedule-date");
-            if (date) date.value = date.defaultValue;
+            if (date) {
+                date.value = date.defaultValue;
+                date.dispatchEvent(new Event("input"));
+            }
             target.querySelector("[data-schedule-error]").textContent =
                 window.dashboardI18n.translate("時間割を更新できませんでした。もう一度お試しください。");
         }
@@ -230,17 +256,8 @@
         const page = document.getElementById("dashboard-page");
         if (!page || ready.has(page)) return;
         ready.add(page);
-        setupCard(page.querySelector("[data-student-card]"));
-        const home = page.querySelector(".home-digest");
-        if (home) {
-            const now = new Intl.DateTimeFormat("en-GB", {timeZone:"Asia/Tokyo", hour:"2-digit", minute:"2-digit"}).format(new Date());
-            const upcoming = [...home.querySelectorAll("[data-end]")].find(row => row.dataset.end > now);
-            if (upcoming) upcoming.setAttribute("aria-current", "time");
-            enter(home, {y: 6, opacity: .8});
-            if (window.gsap && motion.matches) {
-                gsap.from(home.querySelectorAll(".plot-arc"), {strokeDasharray:"0 100",duration:.85, stagger:.08,ease:"power2.out"});
-            }
-        }
+        const exams = page.querySelector(".cert-browser[data-exams]");
+        if (exams) filterExams(exams);
         enter(page.querySelector("[data-schedule-view]"), { opacity: .54 });
         openPanel(page.querySelector("dialog[data-open-on-load]"));
     }

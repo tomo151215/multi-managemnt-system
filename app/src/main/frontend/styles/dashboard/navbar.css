@@ -15,6 +15,8 @@
 .dashboard-navbar .brand-wordmark {
     margin-right: auto;
     font-size: clamp(1.45rem, 2.1vw, 2rem);
+    color: var(--shell-ink);
+    user-select: none;
 }
 
 .dashboard-navbar-actions {
@@ -47,11 +49,29 @@
     stroke-linejoin: round;
 }
 
-.dashboard-navbar-actions svg, .account-menu-trigger {
-    transition: transform 180ms ease;
+.dashboard-navbar .brand-wordmark span {display:inline-block}
+.dashboard-navbar :is(.navbar-icon-button,.account-menu-trigger)::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    padding:2px;
+    pointer-events:none;
+    background:conic-gradient(from 30deg, var(--tone-class), #39cabb 18%, transparent 38%, var(--tone-class) 54%, #61deed 70%, transparent 90%, var(--tone-class));
+    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    mask-composite:exclude;
+    opacity:0;
+    transition:opacity .18s;
 }
-
-
+.dashboard-navbar .account-menu-trigger::before {opacity:.8}
+.dashboard-navbar :is(.navbar-icon-button,.account-menu-trigger):is(:hover,:focus-visible) {
+    box-shadow:0 0 14px #27cfc953;
+}
+.dashboard-navbar :is(.navbar-icon-button,.account-menu-trigger):is(:hover,:focus-visible)::before {
+    opacity:1;
+    animation:navbar-orbit 3.6s linear infinite;
+}
+@keyframes navbar-orbit {to {transform:rotate(1turn)}}
 
 .dashboard-navbar .dropdown[open] > summary {
     color: var(--shell-ink);
@@ -65,8 +85,27 @@
 }
 
 .account-menu-trigger {
+    display: grid;
+    place-items: center;
     border-radius: 50%;
-    outline-offset: 6px;
+}
+.dashboard-navbar .navbar-icon-button.btn, .dashboard-navbar .account-menu-trigger {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    position: relative;
+    touch-action: manipulation;
+}
+.dashboard-navbar .navbar-icon-button.btn {
+    background: var(--wash);
+    color: var(--shell-ink);
+    border-color: var(--seam);
+}
+.dashboard-navbar .navbar-icon-button.btn:is(:hover,:focus-visible) {
+    background: var(--shell-selected);
+    color: var(--tone-class);
 }
 
 .account-panel {
@@ -85,6 +124,7 @@
 .navbar-account [aria-pressed="true"] { border-color: var(--color-primary); }
 .language-switcher .menu button {
     display: flex;
+    min-height: 44px;
     justify-content: center;
     gap: .5rem;
     padding: .5rem;
@@ -100,9 +140,12 @@
     .dashboard-navbar .brand-wordmark { font-size:clamp(.695rem,3.3vw,1.3rem);letter-spacing:0; }
     .dashboard-navbar-actions {gap:0}
     .navbar-separator { display:none; }
-    .navbar-icon-button.btn { width:clamp(30px,8.7vw,40px); height:40px; }
+    .dashboard-navbar .navbar-icon-button.btn {background:transparent; border-color:transparent}
     .navbar-icon-button svg { width:18px; }
     .account-menu-trigger > div { width:24px;height:24px; }
-    .account-menu-trigger { padding:6px; }
     .navbar-account.dropdown { margin:0; }
+}
+@media (width < 23rem) {
+    .dashboard-navbar .brand-wordmark {font-size: 3.1vw;}
+    .dashboard-navbar.navbar {gap: 2px; padding-inline: 3px;}
 }

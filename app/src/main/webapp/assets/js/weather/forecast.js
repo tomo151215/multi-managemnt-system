@@ -1,14 +1,12 @@
 // 有効期限はアプリサーバーが返す DB 上の残り時間に合わせる。
-export function createWeatherStore(url) {
+export function createWeatherStore(request) {
     let forecast;
     let pending;
     let expires = 0;
 
     async function load() {
         try {
-            const response = await fetch(url, { headers: { Accept: "application/json" }, redirect: "error" });
-            if (!response.ok) throw new Error("Weather unavailable");
-            const data = await response.json();
+            const data = await request();
             if (!Array.isArray(data.days) || !Number.isFinite(data.refreshInSeconds)) {
                 throw new Error("Invalid weather data");
             }

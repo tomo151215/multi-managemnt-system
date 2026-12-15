@@ -12,18 +12,25 @@
   </div>
 </c:if>
 <c:if test="${tab == 'week' or not empty matrix}">
+  <div class="class-scroll">
   <table class="table class-grid ${tab}" aria-label="${schedule.getPeriodLabel()}の授業">
-    <colgroup><col class="class-axis"><col span="${schedule.days.size()}"></colgroup>
+    <colgroup>
+      <col class="class-axis">
+      <c:forEach var="day" items="${schedule.days}">
+        <c:set var="rest" value="${day.kind == 'HOLIDAY' or day.date.dayOfWeek.value >= 6 or not empty day.holiday}"/>
+        <col class="${rest and empty day.items and empty day.appointments and empty day.lessons ? 'class-rest' : ''}">
+      </c:forEach>
+    </colgroup>
     <c:if test="${tab == 'week'}">
       <c:set var="weekUnset" value="${true}"/>
       <thead><tr>
-        <td></td>
+        <th scope="col">時限</th>
         <c:forEach var="day" items="${schedule.days}">
           <c:set var="weekUnset" value="${weekUnset and day.kind == 'UNSET'}"/>
           <th scope="col" data-kind="${day.kind}">
             <a href="${scheduleUrl}?tab=day&amp;date=${day.date}" aria-current="${day.date == schedule.today ? 'date' : 'false'}"
                title="${day.getDateLabel()} ${day.getKindLabel()} <c:out value='${day.holiday}'/>">
-              <span>${day.getWeekday()}</span><time datetime="${day.date}">${day.date.dayOfMonth}</time>
+              <time datetime="${day.date}">${day.date.monthValue}/${day.date.dayOfMonth}<span>（${day.getWeekday()}）</span></time>
               <span class="sr-only">${day.getKindLabel()}</span>
               <span class="sr-only">日別で表示</span>
             </a>
@@ -56,6 +63,7 @@
       </c:forEach>
     </tbody>
   </table>
+  </div>
 </c:if>
 <c:if test="${empty matrix and (tab == 'week' or (empty day.notice and day.kind != 'UNSET'))}">
   <p class="schedule-empty">${weekUnset ? '日程未設定' : tab == 'week' ? 'この週の授業はありません。' : 'この日の授業はありません。'}</p>
@@ -65,7 +73,7 @@
     <div class="schedule-notes">
       <c:if test="${tab == 'week'}"><time datetime="${day.date}">${day.date.monthValue}/${day.date.dayOfMonth}（${day.getWeekday()}）</time></c:if>
       <div class="grid min-w-0 gap-2">
-        <c:if test="${tab == 'week' and not empty day.holiday}"><strong class="ink" data-kind="HOLIDAY"><c:out value="${day.holiday}"/></strong></c:if>
+        <c:if test="${tab == 'week' and not empty day.holiday}"><strong class="ink" data-kind="${day.kind == 'VACATION' ? 'VACATION' : 'HOLIDAY'}"><c:out value="${day.holiday}"/></strong></c:if>
         <c:if test="${not empty day.notice}"><p class="alert alert-warning alert-soft"><c:out value="${day.notice}"/></p></c:if>
         <c:forEach var="item" items="${day.items}">
           <p class="school-item" data-kind="SCHOOL">

@@ -4,6 +4,11 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Period;
+import java.util.Base64;
+import javax.imageio.ImageIO;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,15 +25,11 @@ import org.apache.pdfbox.pdmodel.graphics.image.LosslessFactory;
 
 /** 固定文字サイズで内容を折り返す。印刷領域を超えた場合はPDFを返さない。 */
 public final class ResumePdf {
-    private static final PDRectangle PAPER = PDRectangle.A4;
-    private static final float X = 36;
-    private static final float WIDTH = PAPER.getWidth() - 2 * X;
-    private static final float LABEL = 90;
-    private static final Color INK = new Color(29, 44, 57);
-    private static final Color TINT = new Color(238, 243, 247);
-    private static final Color GRID = new Color(115, 133, 148);
+    private static final PDRectangle PAPER = new PDRectangle(PDRectangle.A3.getHeight(), PDRectangle.A3.getWidth());
+    private static final float X = 66, RIGHT = 650, WIDTH = 488;
+    private static final Color INK = Color.BLACK;
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("uuuu年M月d日");
-    private static final String TOO_LARGE = "A4用紙1ページに収まりません。経歴や本文の長さ、改行を見直して保存してください。";
+    private static final String TOO_LARGE = "履歴書の所定欄に収まりません。経歴や本文の長さ、改行を見直して保存してください。";
     private final PDPageContentStream out;
     private final PDType0Font font;
 
@@ -71,106 +72,132 @@ public final class ResumePdf {
         }
     }
 
+    public static String preview(byte[] bytes) throws IOException {
+        try (var pdf = Loader.loadPDF(bytes); var png = new ByteArrayOutputStream()) {
+            ImageIO.write(new PDFRenderer(pdf).renderImageWithDPI(0, 144), "png", png);
+            return Base64.getEncoder().encodeToString(png.toByteArray());
+        }
+    }
+
+    // 厚生労働省様式の見開き。座標は用紙の左上からポイント単位で指定する。
     private void draw(PDDocument pdf, DocumentPage page, BufferedImage photo) throws IOException {
         Resume r = page.resume();
-        out.setLineWidth(0.45f);
-        out.setStrokingColor(GRID);
-        text("履 歴 書", X, 51, 22);
-        text(DATE.format(r.writtenOn()) + " 現在", X + WIDTH - 124, 51, 10);
-
-        float y = 68;
-        float profileWidth = WIDTH - 102;
+        out.setStrokingColor(INK);
+        text("履　歴　書", X, 95, 19);
+        text(DATE.format(r.writtenOn()) + " 現在", X + 190, 95, 11);
         float scale = Math.min(85f / photo.getWidth(), 113f / photo.getHeight());
-        float w = photo.getWidth() * scale;
-        float h = photo.getHeight() * scale;
-        out.drawImage(LosslessFactory.createFromImage(pdf, photo), X + WIDTH - 42.5f - w / 2,
-                PAPER.getHeight() - y - 56.5f - h / 2, w, h);
-        y = row(y, "ふりがな", r.nameKana(), profileWidth, 9, 23);
-        y = row(y, "氏名", r.fullName(), profileWidth, 16, 37);
-        String birth = r.birthDate() == null ? "" : DATE.format(r.birthDate());
-        y = row(y, "生年月日・性別", birth + (blank(r.gender()) ? "" : "　" + r.gender()), profileWidth, 10, 26);
-        y = row(y, "電話番号", r.phone(), profileWidth, 10, 27);
-        y = row(y, "郵便番号", r.postalCode(), WIDTH, 10, 24);
-        y = row(y, "住所ふりがな", r.addressKana(), WIDTH, 9, 23);
-        y = row(y, "住所", r.address(), WIDTH, 10, 26);
-        y = row(y, "連絡先メール", r.email(), WIDTH, 10, 24) + 14;
+        float w = photo.getWidth() * scale, h = photo.getHeight() * scale;
+        out.drawImage(LosslessFactory.createFromImage(pdf, photo), 482.5f - w / 2,
+                PAPER.getHeight() - 134.5f - h / 2, w, h);
+        box(X, 111, 327, 119);
+        line(X, 135, X + 327, 135);
+        line(X, 199, X + 327, 199);
+        line(X + 250, 199, X + 250, 230);
+        text("ふりがな", X + 6, 127, 9);
+        block("ふりがな", r.nameKana(), X + 58, 127, 260, 10, 1);
+        text("氏名", X + 6, 153, 10);
+        block("氏名", r.fullName(), X + 58, 163, 260, 17, 2);
+        if (r.birthDate() != null) {
+            if (r.birthDate().isAfter(r.writtenOn())) throw new IllegalArgumentException("生年月日と記載日を確認してください。");
+            int age = Period.between(r.birthDate(), r.writtenOn()).getYears();
+            text(DATE.format(r.birthDate()) + " 生　（満 " + age + " 歳）", X + 26, 219, 11);
+        }
+        text("※ 性別", X + 255, 210, 8);
+        block("性別", r.gender(), X + 260, 224, 62, 9, 1);
 
-        y = historyRow(y, "年", "月", "区分", "学歴・職歴・資格等", true);
-        for (var entry : r.entries()) {
-            String kind = switch (entry.kind()) {
-                case "EDUCATION" -> "学歴";
-                case "WORK" -> "職歴";
-                case "QUALIFICATION" -> "資格";
-                case "OTHER" -> "その他";
-                default -> throw new IllegalArgumentException("経歴の区分を確認してください。");
-            };
-            y = historyRow(y, entry.year() == null ? "" : entry.year().toString(),
-                    entry.month() == null ? "" : entry.month().toString(), kind, entry.content(), false);
-        }
+        box(X, 230, WIDTH, 126);
+        line(X, 252, X + 360, 252);
+        line(X + 360, 230, X + 360, 306);
+        line(X, 306, X + WIDTH, 306);
+        text("ふりがな", X + 6, 244, 9);
+        block("住所ふりがな", r.addressKana(), X + 58, 244, 296, 9, 1);
+        text("現住所　〒", X + 6, 266, 10);
+        block("郵便番号", r.postalCode(), X + 64, 266, 280, 10, 1);
+        block("住所", r.address(), X + 10, 283, 340, 11, 2);
+        text("電話", X + 365, 244, 9);
+        block("電話番号", r.phone(), X + 365, 268, 118, 10, 2);
+        text("連絡先メール", X + 6, 320, 9);
+        block("連絡先メール", r.email(), X + 10, 335, 468, 10, 2);
 
-        List<String> school = wrap(page.schoolName(), WIDTH - 148, 9);
-        float bottom = PAPER.getHeight() - 44 - school.size() * 13;
-        String[] labels = {"志望動機", "自己PR", "本人希望"};
-        String[] values = {r.motivation(), r.selfPr(), r.preferences()};
-        float[] heights = new float[values.length];
-        float spare = bottom - y - 14;
-        for (int i = 0; i < values.length; i++) {
-            heights[i] = 14 + wrap(values[i], WIDTH - LABEL - 16, 10).size() * 14;
-            spare -= heights[i];
+        List<Row> history = new ArrayList<>(), licenses = new ArrayList<>();
+        for (String kind : List.of("EDUCATION", "WORK", "OTHER", "QUALIFICATION")) {
+            List<Row> rows = kind.equals("QUALIFICATION") ? licenses : history;
+            boolean first = true;
+            for (var entry : r.entries()) {
+                if (!kind.equals(entry.kind())) continue;
+                if (first && rows == history) {
+                    String heading = switch (kind) {
+                        case "EDUCATION" -> "学歴";
+                        case "WORK" -> "職歴";
+                        default -> "その他";
+                    };
+                    rows.add(new Row(null, null, heading, 175));
+                    first = false;
+                }
+                boolean continued = false;
+                for (String value : wrap(entry.content(), WIDTH - 100, 11)) {
+                    rows.add(new Row(continued ? null : entry.year(), continued ? null : entry.month(), value, 0));
+                    continued = true;
+                }
+            }
         }
-        if (spare < 0) throw new IllegalArgumentException(TOO_LARGE);
-        for (int i = r.entries().size(); i < 6 && spare >= 66; i++) {
-            float next = historyRow(y, "", "", "", "", false);
-            spare -= next - y;
-            y = next;
-        }
-        y += 14;
-        for (int i = 0; i < values.length; i++) {
-            y = row(y, labels[i], values[i], WIDTH, 10, heights[i] + spare / values.length);
-        }
-        for (int i = 0; i < school.size(); i++) text(school.get(i), X, bottom + 20 + i * 13, 9);
-        text("出力日　" + DATE.format(page.today()), X + WIDTH - 119, bottom + 20, 9);
+        if (!history.isEmpty()) history.add(new Row(null, null, "以上", 354));
+        if (history.size() > 22 || licenses.size() > 6) throw new IllegalArgumentException(TOO_LARGE);
+        table(X, 369, "学歴・職歴（各別にまとめて書く）", history, 0, 15);
+        table(RIGHT, 78, "学歴・職歴（各別にまとめて書く）", history, 15, 7);
+        table(RIGHT, 281, "免許・資格", licenses, 0, 6);
+
+        box(RIGHT, 469, WIDTH, 172);
+        text("志望の動機、特技、好きな学科、アピールポイントなど", RIGHT + 6, 485, 10);
+        String body = blank(r.motivation()) ? "" : r.motivation();
+        if (!blank(r.selfPr())) body += (body.isEmpty() ? "" : "\n") + "自己PR　" + r.selfPr();
+        block("志望動機・自己PR", body, RIGHT + 10, 506, 468, 11, 9);
+        box(RIGHT, 652, WIDTH, 125);
+        text("本人希望記入欄（特に給料、職種、勤務時間、勤務地、その他についての希望などがあれば記入）",
+                RIGHT + 6, 668, 9);
+        block("本人希望", r.preferences(), RIGHT + 10, 689, 468, 11, 6);
+        text("※「性別」欄の記載は任意です。未記載とすることも可能です。", X, 795, 9);
+        block("学校名", page.schoolName(), RIGHT, 795, WIDTH - 130, 9, 2);
+        text("出力日　" + DATE.format(page.today()), RIGHT + WIDTH - 119, 795, 9);
     }
 
-    private float row(float y, String label, String value, float width, float size, float minHeight) throws IOException {
-        List<String> lines = wrap(value, width - LABEL - 16, size);
-        float height = Math.max(minHeight, 10 + lines.size() * (size + 4));
-        box(y, width, height, LABEL);
-        divider(y, LABEL, height);
-        text(label, X + 8, y + 16, 9);
-        float start = y + (height - lines.size() * (size + 4)) / 2 + size + 1;
-        if (height > 44) start = y + size + 7;
-        for (int i = 0; i < lines.size(); i++) text(lines.get(i), X + LABEL + 8, start + i * (size + 4), size);
-        return y + height;
-    }
+    private record Row(Integer year, Integer month, String value, int indent) {}
 
-    private float historyRow(float y, String year, String month, String kind, String value, boolean heading)
-            throws IOException {
-        List<String> lines = wrap(value, WIDTH - 152, 10);
-        float height = 10 + lines.size() * 14;
-        box(y, WIDTH, height, heading ? WIDTH : 0);
-        for (float column : new float[] {46, 78, 136}) divider(y, column, height);
-        text(year, X + 8, y + 16, 10);
-        text(month, X + 55, y + 16, 10);
-        text(kind, X + 87, y + 16, 10);
-        for (int i = 0; i < lines.size(); i++) text(lines.get(i), X + 144, y + 16 + i * 14, 10);
-        return y + height;
-    }
-
-    private void box(float y, float width, float height, float tint) throws IOException {
-        if (y + height > PAPER.getHeight() - 36) throw new IllegalArgumentException(TOO_LARGE);
-        if (tint > 0) {
-            out.setNonStrokingColor(TINT);
-            out.addRect(X, PAPER.getHeight() - y - height, tint, height);
-            out.fill();
+    private void table(float x, float top, String title, List<Row> rows, int first, int count) throws IOException {
+        float bottom = top + 22 + count * 25.7f;
+        box(x, top, WIDTH, bottom - top);
+        line(x + 55, top, x + 55, bottom);
+        line(x + 83, top, x + 83, bottom);
+        text("年", x + 22, top + 15, 10);
+        text("月", x + 64, top + 15, 10);
+        text(title, x + 285 - title.length() * 5, top + 15, 10);
+        for (int i = 0; i < count; i++) {
+            float y = top + 22 + i * 25.7f;
+            line(x, y, x + WIDTH, y);
+            if (first + i >= rows.size()) continue;
+            Row row = rows.get(first + i);
+            if (row.year() != null) text(row.year().toString(), x + 14, y + 17, 11);
+            if (row.month() != null) text(row.month().toString(), x + 63, y + 17, 11);
+            text(row.value(), x + 91 + row.indent(), y + 17, 11);
         }
-        out.addRect(X, PAPER.getHeight() - y - height, width, height);
+    }
+
+    private void block(String label, String value, float x, float y, float width, float size, int limit) throws IOException {
+        List<String> lines = wrap(value, width, size);
+        if (lines.size() > limit) throw new IllegalArgumentException(label + "が" + TOO_LARGE);
+        for (int i = 0; i < lines.size(); i++) text(lines.get(i), x, y + i * (size + 4), size);
+    }
+
+    private void box(float x, float y, float width, float height) throws IOException {
+        out.setLineWidth(1);
+        out.addRect(x, PAPER.getHeight() - y - height, width, height);
         out.stroke();
     }
 
-    private void divider(float y, float column, float height) throws IOException {
-        out.moveTo(X + column, PAPER.getHeight() - y);
-        out.lineTo(X + column, PAPER.getHeight() - y - height);
+    private void line(float x, float y, float x2, float y2) throws IOException {
+        out.setLineWidth(.45f);
+        out.moveTo(x, PAPER.getHeight() - y);
+        out.lineTo(x2, PAPER.getHeight() - y2);
         out.stroke();
     }
 

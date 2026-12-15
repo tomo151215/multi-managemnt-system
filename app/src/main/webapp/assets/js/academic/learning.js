@@ -2,6 +2,7 @@
     "use strict";
     const motion = matchMedia("(prefers-reduced-motion:no-preference)");
     const ready = new WeakSet();
+    const translate = label => window.dashboardI18n?.translate(label) ?? label;
     const iso = date => date.toISOString().slice(0,10);
     const plus = (date,days) => new Date(+date + days * 86400000);
     const make = (tag,text,css) => {
@@ -17,13 +18,17 @@
         const end = new Date(Date.UTC(year+1,2,31));
         // Preserve the complete source for HTMX history restores, even after switching periods.
         const data = [...root.querySelector("template").content.cloneNode(true).querySelectorAll("button")];
-        const clearSelection = () => {
-            root.querySelector('[data-date][aria-pressed="true"]')?.setAttribute("aria-pressed","false");
-            delete info.dataset.kind;
-            info.textContent = "マスを選ぶと授業の詳細が表示されます。";
-        };
         const body = root.querySelector(".heat-body");
         const info = root.querySelector(".heat-info");
+        const content = root.closest(".dashboard-content");
+        let current;
+        const clearSelection = () => {
+            if (!current) return;
+            current.setAttribute("aria-pressed","false");
+            current = null;
+            if (info.hidePopover && info.matches(":popover-open")) info.hidePopover();
+            info.hidden = true;
+        };
         const choices = [...root.querySelectorAll("[data-scale]")];
         const dates = new Map();
         const periods = new Map();
@@ -43,10 +48,15 @@
         const ordered = [...periods.keys()].sort((a,b)=>periods.get(a).localeCompare(periods.get(b)));
         const month = (date,offset=0) => new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,1));
         const dayLabel = date => (date.getUTCMonth()+1) + "/" + date.getUTCDate();
-        function describe(cell) {
-            const {date,period,start,end,kind} = cell.dataset;
-            const status = root.querySelector('.heat-legend [data-kind="'+kind+'"]').textContent;
-            return [date,period,start+"〜"+end,cell.textContent,status].join("　");
+        function details(cell) {
+            const {date,period,start,end,lesson,subject,credit} = cell.dataset;
+            const name = cell.textContent;
+            const time = start && end ? start+"–"+end : translate("時間未設定");
+            const label = [translate(lesson),subject !== name && subject].filter(Boolean).join(" · ");
+            const counted = credit === "excluded" ? translate("集計対象外")
+                : credit === "1" ? translate("認定1コマ") : credit === "0" ? translate("認定0コマ") : "";
+            const title = period===name ? translate(period) : translate(period)+"  "+name;
+            return [date+"  "+time,title,label,[cell.dataset.label,counted].filter(Boolean).join(" · ")];
         }
         function drawGrid(first,last) {
             const days = [];
@@ -54,33 +64,39 @@
             const scroll = make("div",null,"heat-scroll");
             const grid = make("div",null,"heat-grid");
             grid.style.setProperty("--days",days.length);
-            grid.append(make("span","時限"));
+            grid.append(make("span",translate("時限")));
             for(const d of days) {
-                const header = make("button",d.getUTCDate()+(scale==="month" || scale==="year" ? "" : "日"));
+                const header = make("button",String(d.getUTCDate()));
                 header.type = "button";
                 header.dataset.drill = iso(d);
                 header.dataset.day = d.getUTCDate();
-                header.setAttribute("aria-label",iso(d)+"の日別表示");
+                header.setAttribute("aria-label",iso(d)+" "+translate("日別で表示"));
                 header.disabled = scale === "day";
                 if (iso(d)===iso(anchor)) header.setAttribute("aria-current","date");
                 grid.append(header);
             }
+            let firstCell;
             for (const period of ordered) {
-                grid.append(make("span",period));
+                grid.append(make("span",translate(period)));
                 for (const d of days) {
                     const cell = dates.get(iso(d))?.get(period);
                     if (!cell) { grid.append(make("i")); continue; }
-                    cell.setAttribute("aria-label",describe(cell));
                     cell.dataset.label = root.querySelector('.heat-legend [data-kind="'+cell.dataset.kind+'"]').textContent;
+                    cell.setAttribute("aria-label",details(cell).filter(Boolean).join("　"));
+                    if (!firstCell || cell.dataset.date===iso(anchor) && firstCell.dataset.date!==iso(anchor)) firstCell=cell;
                     cell.setAttribute("aria-pressed","false");
                     cell.tabIndex = -1;
                     grid.append(cell);
                 }
             }
+            if (firstCell) firstCell.tabIndex=0;
             scroll.append(grid);
             return scroll;
         }
         function render() {
+            clearSelection();
+            const english = document.documentElement.lang==="en";
+            const monthName = new Intl.DateTimeFormat(english?"en":"ja",{month:"short",timeZone:"UTC"});
             let first = anchor, last = anchor;
             if (scale === "week") {
                 first = plus(anchor,-((anchor.getUTCDay()+6)%7));
@@ -93,8 +109,8 @@
             if (scale === "year") { first = begin; last = end; }
             if (first<begin) first=begin;
             if (last>end) last=end;
-            root.querySelector("output").textContent = scale==="year" ? year+"年度" :
-                scale==="month" ? first.getUTCFullYear()+"年"+(first.getUTCMonth()+1)+"月" :
+            root.querySelector("output").textContent = scale==="year" ? translate(year+"年度") :
+                scale==="month" ? english ? monthName.format(first)+" "+first.getUTCFullYear() : first.getUTCFullYear()+"年"+monthName.format(first) :
                 scale==="week" ? dayLabel(first)+" 〜 "+dayLabel(last) : iso(first);
             for(const button of choices) {
                 button.setAttribute("aria-pressed",String(scale===button.dataset.scale));
@@ -109,36 +125,43 @@
                 for(let i=0;i<12;i++) {
                     const start=month(begin,i);
                     const box=make("div");
-                    const title=make("button",(start.getUTCMonth()+1)+"月","heat-month");
+                    const title=make("button",monthName.format(start),"heat-month");
                     title.type="button";
                     title.dataset.drill=iso(start);
                     box.append(title,drawGrid(start,plus(month(start,1),-1)));
                     body.append(box);
                 }
             } else body.append(drawGrid(first,last));
-            const cells = [...body.querySelectorAll("[data-date]")];
-            const initial = cells.find(cell=>cell.dataset.date===iso(anchor)) || cells[0];
-            if (initial) initial.tabIndex=0;
-            delete info.dataset.kind;
             const marker = body.querySelector("[aria-current=date]");
             if (marker) {
                 const scroll = marker.closest(".heat-scroll");
                 scroll.scrollLeft = marker.offsetLeft - scroll.offsetLeft - scroll.clientWidth / 2;
             }
-            info.textContent = initial ? "マスを選ぶと授業の詳細が表示されます。" : "この期間の授業記録はありません。";
-            if (motion.matches && window.gsap) {
-                gsap.from(body.children,{opacity:.45,scale:.985,stagger:.016,duration:.3,ease:"power2.out",clearProps:"transform,opacity"});
-            }
+            root.querySelector(".heat-empty").hidden = !!body.querySelector("[data-date]");
+            body.dispatchEvent(new CustomEvent("attendance:render",{bubbles:true}));
         }
         function show(cell) {
-            if (!cell) return;
-            const previous = body.querySelector('[aria-pressed="true"]');
-            previous?.setAttribute("aria-pressed","false");
-            body.querySelector('[data-date][tabindex="0"]')?.setAttribute("tabindex","-1");
+            if (!cell || current===cell) return;
+            clearSelection();
+            current=cell;
+            cell.parentElement.querySelector('[data-date][tabindex="0"]')?.setAttribute("tabindex","-1");
             cell.tabIndex = 0;
             cell.setAttribute("aria-pressed","true");
             info.dataset.kind = cell.dataset.kind;
-            info.textContent = describe(cell);
+            const [when,what,lesson,status] = details(cell);
+            info.replaceChildren(make("span",when),make("strong",what));
+            if (lesson) info.append(make("span",lesson));
+            info.append(make("b",status,"tone-chip"));
+            info.hidden=false;
+            info.showPopover?.();
+            const slot=cell.getBoundingClientRect();
+            const bounds=content?.getBoundingClientRect() ?? {top:0,bottom:innerHeight};
+            const {width,height}=info.getBoundingClientRect();
+            const left=Math.min(innerWidth-width-8,Math.max(8,slot.x+(slot.width-width)/2));
+            const above=slot.top-height-8;
+            const top=above>=bounds.top ? above : Math.max(8,Math.min(slot.bottom+8,bounds.bottom-height-8));
+            info.style.left=left+"px";
+            info.style.top=top+"px";
         }
         root.addEventListener("click",event=>{
             const button=event.target.closest("button");
@@ -158,7 +181,19 @@
             render();
             if (drill) choices.find(c=>c.dataset.scale===scale).focus();
         });
-        for (const type of ["pointerover","focusin"]) body.addEventListener(type,e=>show(e.target.closest("[data-date]")));
+        body.addEventListener("pointerover",e=>{
+            if (e.pointerType==="mouse") show(e.target.closest("[data-date]"));
+        });
+        body.addEventListener("pointerout",e=>{
+            if (e.pointerType==="mouse" && e.target===current) clearSelection();
+        });
+        body.addEventListener("focusin",e=>show(e.target.closest("[data-date]")));
+        body.addEventListener("focusout",clearSelection);
+        body.addEventListener("scroll",()=>{
+            if (current!==document.activeElement || !current?.matches(":focus-visible")) clearSelection();
+        },true);
+        root.addEventListener("attendance:dismiss",clearSelection);
+        root.addEventListener("attendance:language",render);
         body.addEventListener("keydown",e=>{
             if (e.key === "Escape") { clearSelection(); return; }
             if (!e.target.matches("[data-date]")) return;
@@ -168,20 +203,36 @@
             const cells=[...body.querySelectorAll("[data-date]")];
             const row=e.key==="ArrowLeft" || e.key==="ArrowRight" ? "period" : "date";
             const candidates = cells.filter(c=>c.dataset[row]===e.target.dataset[row]);
-            candidates[candidates.indexOf(e.target)+delta]?.focus();
+            const next=candidates[candidates.indexOf(e.target)+delta];
+            if (next) {
+                next.scrollIntoView({block:"nearest",inline:"nearest"});
+                next.focus({preventScroll:true});
+            }
         });
         render();
     }
 
+    function signalHeat(type) {
+        document.querySelector(".heat")?.dispatchEvent(new Event("attendance:"+type));
+    }
+    window.addEventListener("campus:languagechange",()=>signalHeat("language"));
+    window.addEventListener("resize",()=>signalHeat("dismiss"));
+    document.addEventListener("scroll",e=>{
+        if (e.target===document || e.target.matches?.(".dashboard-content")) signalHeat("dismiss");
+    },true);
+    document.addEventListener("pointerdown",e=>{
+        if (!e.target.closest(".heat [data-date]")) signalHeat("dismiss");
+    });
+    document.addEventListener("keydown",e=>{
+        if (e.key==="Escape") signalHeat("dismiss");
+    });
+    document.addEventListener("htmx:beforeHistorySave",()=>signalHeat("dismiss"));
+
     function init() {
-        document.querySelectorAll(".heat, [data-fill], [data-exams]").forEach(el=>{
+        document.querySelectorAll(".heat, [data-exams]:not(.cert-browser)").forEach(el=>{
             if (ready.has(el)) return;
             ready.add(el);
             if (el.matches(".heat")) heatmap(el);
-            if (el.matches("[data-fill]")) {
-                el.style.transform = "scaleX("+Math.min(1,Math.max(0,Number(el.dataset.fill)/100))+")";
-                if (motion.matches && window.gsap) gsap.from(el,{scaleX:0,duration:.6,ease:"power2.out"});
-            }
             if (el.matches("[data-exams]") && motion.matches && window.gsap) {
                 const rows = el.querySelectorAll("[data-exam]");
                 if (rows.length) gsap.from(rows,{opacity:.5,y:6,duration:.36,stagger:{amount:.22},clearProps:"transform,opacity"});
@@ -192,3 +243,107 @@
     document.addEventListener("htmx:historyRestore",init);
     init();
 })();
+
+window.dashboardMotion?.(".cert-browser", root => {
+    let previous, scene;
+    function reveal() {
+        const rows = [...root.querySelectorAll(".cert-timeline [data-exam]:not([hidden])")].slice(0, 4);
+        // 検索語の入力中、同じ履歴に対して演出を繰り返さない。
+        if (previous && previous.length === rows.length && rows.every((row, i) => row === previous[i])) return;
+        previous = rows;
+        scene?.revert();
+        scene = gsap.timeline({defaults:{ease:"power2.out", clearProps:"transform,opacity"}});
+        if (!rows.length) scene.from(root.querySelector("[data-exam-empty]"), {y:4, opacity:.8, duration:.16});
+        rows.forEach((row, index) => {
+            const at = index * .045;
+            scene.from(row.querySelector(".cert-pin"), {scale:.62, duration:.15}, at)
+                .from(row.querySelector(".cert-record"), {y:5, opacity:.78, duration:.2}, at + .025)
+                .from(row.querySelector(".cert-seal"), {scale:.92, duration:.22}, at + .045)
+                .from(row.querySelector(".seal-symbol"), {opacity:.48, duration:.15}, at + .12);
+        });
+    }
+    root.addEventListener("qualifications:filter", reveal);
+    reveal();
+    return () => {
+        root.removeEventListener("qualifications:filter", reveal);
+        scene?.revert();
+    };
+});
+
+window.dashboardMotion?.(".grade-sheet", root => {
+    // 得点・平均・偏差値の座標を保ち、比較線の太さと数値の順に注意を促す。
+    const playing = new Set();
+    const observer = new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+            if (!isIntersecting) continue;
+            observer.unobserve(target);
+            const spans = target.querySelectorAll(".grade-axis .grade-span");
+            if (!spans.length) continue;
+            const scene = gsap.timeline({defaults:{ease:"power2.out"}, onComplete:() => playing.delete(scene)});
+            playing.add(scene);
+            scene.from(spans, {strokeWidth:1.5, duration:.23, clearProps:"strokeWidth"})
+                .from(target.querySelectorAll(".grade-point"), {strokeWidth:4, duration:.18, clearProps:"strokeWidth"}, .04)
+                .from(target.querySelectorAll(".grade-difference, .grade-ranking > div"), {
+                    y:3, opacity:.75, duration:.17, stagger:.035, clearProps:"transform,opacity"
+                }, .075);
+        }
+    });
+    root.querySelectorAll('[data-animate="grade-row"][data-state="PUBLIC"]').forEach(row => observer.observe(row));
+    return () => {
+        observer.disconnect();
+        for (const scene of playing) scene.revert();
+    };
+});
+
+window.dashboardMotion?.(".heat", root => {
+    const body = root.querySelector(".heat-body");
+    const info = root.querySelector(".heat-info");
+    let period, tooltip;
+    function update() {
+        period?.revert();
+        // 時限の座標を保つ。年間表示でも全マスを個別に動かさない。
+        period = gsap.timeline({defaults:{ease:"power2.out", clearProps:"transform,opacity"}})
+            .from(root.querySelector("output"), {y:3, opacity:.7, duration:.14})
+            .from(body, {opacity:.76, duration:.16}, 0);
+    }
+    function hint() {
+        tooltip?.revert();
+        if (!info.hidden) tooltip = gsap.from(info, {
+            y:2, opacity:.82, duration:.1, ease:"power2.out", clearProps:"transform,opacity"
+        });
+    }
+    body.addEventListener("attendance:render", update);
+    info.addEventListener("toggle", hint);
+    if (body.childElementCount) update();
+    return () => {
+        body.removeEventListener("attendance:render", update);
+        info.removeEventListener("toggle", hint);
+        period?.revert();
+        tooltip?.revert();
+    };
+});
+
+window.dashboardMotion?.(".subject-plots", root => {
+    const scenes = new Set();
+    const visible = new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+            if (!isIntersecting) continue;
+            visible.unobserve(target);
+            const bars = target.querySelectorAll(".plot-earned, .plot-room");
+            if (!bars.length) continue;
+            // 横幅は常に実数を示す。予測の三角印には座標を指定した transform 属性がある。
+            const marker = target.querySelector(".plot-projection");
+            const need = target.querySelector(".attendance-need");
+            const scene = gsap.timeline({defaults:{ease:"power2.out"}, onComplete:() => scenes.delete(scene)});
+            scenes.add(scene);
+            scene.from(bars, {scaleY:.35, transformOrigin:"center center", duration:.26, clearProps:"transform,transformOrigin"});
+            if (marker) scene.from(marker, {opacity:.4, duration:.16, clearProps:"opacity"}, .1);
+            if (need) scene.from(need, {y:4, opacity:.78, duration:.19, clearProps:"transform,opacity"}, .12);
+        }
+    });
+    root.querySelectorAll('[data-animate="attendance-subject"]').forEach(card => visible.observe(card));
+    return () => {
+        visible.disconnect();
+        for (const scene of scenes) scene.revert();
+    };
+});

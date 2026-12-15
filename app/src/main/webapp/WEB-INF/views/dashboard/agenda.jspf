@@ -1,0 +1,69 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="marks" value="${{'PRESENT':'出席','ABSENT':'欠席','LATE':'遅刻','EARLY':'早退','EXCUSED':'公欠','UNCONFIRMED':'未確定'}}"/>
+<section class="home-day workspace-panel" data-home-agenda data-agenda-date="${today.date}" aria-labelledby="home-day-title">
+  <header class="workspace-head">
+    <h2 id="home-day-title">今日の予定</h2>
+    <span class="home-clock" data-home-now data-no-translate></span>
+    <a class="home-link" href="${scheduleUrl}?tab=day&amp;date=${today.date}">時間割</a>
+  </header>
+  <div class="home-notes" data-kind="${today.kind}">
+    <span class="tone-chip">${today.getKindLabel()}</span>
+    <c:if test="${not empty today.holiday}"><strong class="ink"><c:out value="${today.holiday}"/></strong></c:if>
+    <span>${today.getTermLabel()}</span>
+    <c:forEach var="item" items="${today.items}">
+      <span class="ink" data-kind="SCHOOL"><c:out value="${item.name}"/></span>
+    </c:forEach>
+  </div>
+  <c:if test="${not empty today.notice}"><p class="quiet"><c:out value="${today.notice}"/></p></c:if>
+  <c:if test="${empty today.lessons and empty today.notice}"><p class="quiet">今日の授業はありません。</p></c:if>
+  <ol class="home-agenda">
+    <c:forEach var="row" items="${agenda}">
+      <c:set var="lesson" value="${row.lesson}"/>
+      <c:set var="job" value="${row.appointment}"/>
+      <li data-kind="${not empty job?'JOB':lesson.kind}" data-start="${row.startsAt}" data-end="${row.endsAt}">
+        <div class="agenda-time">
+          <c:choose>
+            <c:when test="${not empty row.startsAt}">
+              <b>${row.startsAt}</b>
+              <c:if test="${not empty row.endsAt}"><span>${row.endsAt}</span></c:if>
+            </c:when>
+            <c:otherwise><span>時間未設定</span></c:otherwise>
+          </c:choose>
+        </div>
+        <span class="agenda-pin" aria-hidden="true"></span>
+        <div class="agenda-detail">
+          <div class="agenda-caption">
+            <c:choose>
+              <c:when test="${not empty job}">
+                <span class="ink">就職活動</span><span><c:out value="${job.getKindLabel()}"/></span>
+              </c:when>
+              <c:otherwise>
+                <span class="ink"><c:out value="${lesson.period}" default="未設定"/></span>
+                <c:if test="${lesson.kind=='EVENT' or lesson.kind=='EXAM'}"><span>${lesson.kind=='EVENT'?'行事':'試験'}</span></c:if>
+                <c:if test="${lesson.planned}"><span>実施枠未登録</span></c:if>
+                <c:if test="${not empty lesson.attendance}"><span class="tone-chip" data-kind="${lesson.attendance}">${marks[lesson.attendance]}</span></c:if>
+              </c:otherwise>
+            </c:choose>
+            <span data-time-state data-no-translate></span>
+          </div>
+          <c:choose>
+            <c:when test="${not empty job}">
+              <a href="${careerUrl}?application=${job.application}" class="agenda-job">
+                <strong data-no-translate><c:out value="${job.company}"/></strong>
+                <span><c:out value="${job.place}" default="会場未定"/></span>
+                <c:if test="${row.endsAt=='24:00'}"><span><c:out value="${job.time}"/></span></c:if>
+              </a>
+            </c:when>
+            <c:otherwise>
+              <c:if test="${lesson.period!=lesson.name}"><strong><c:out value="${lesson.name}"/></strong></c:if>
+              <div class="agenda-location">
+                <span><c:out value="${lesson.room}" default="教室未定"/></span>
+                <span><c:out value="${lesson.teacher}" default="担当未定"/></span>
+              </div>
+            </c:otherwise>
+          </c:choose>
+        </div>
+      </li>
+    </c:forEach>
+  </ol>
+</section>

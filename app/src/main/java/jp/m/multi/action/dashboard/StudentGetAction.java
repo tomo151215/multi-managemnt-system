@@ -22,11 +22,14 @@ public class StudentGetAction extends Action {
     public void execute(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException, SQLException {
         var context = AppContext.from(request.getServletContext());
-        var service = context.getTimetableService();
-        var dashboard = context.getStudentInfoService().dashboard(Web.getLoginUser(request));
+        var actor = Web.getLoginUser(request);
+        var dashboard = context.getStudentInfoService().dashboard(actor);
+        var schedule = context.getTimetableService().load(actor, TimetableFilter.TODAY);
         request.setAttribute("record", dashboard.record());
         request.setAttribute("career", dashboard.career());
-        request.setAttribute("schedule", service.load(Web.getLoginUser(request), TimetableFilter.TODAY));
+        request.setAttribute("jobs", context.getCareerService().dashboard(actor));
+        request.setAttribute("schedule", schedule);
+        request.setAttribute("agenda", schedule.days().getFirst().agenda());
         request.setAttribute("customPageHeading", true);
         PageView.render(request, response, "生徒ホーム", "home", "dashboard/student");
     }

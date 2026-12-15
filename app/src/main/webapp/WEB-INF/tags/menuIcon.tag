@@ -5,7 +5,9 @@
      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <c:choose>
         <c:when test="${menuKey == 'qualifications'}">
-            <circle cx="12" cy="9" r="6.5"/><path d="m9 9 2 2 4-4M8 14l-2 8 6-3 6 3-2-8"/>
+            <path class="award-ribbon" d="m8 14-2 8 6-3 6 3-2-8"/>
+            <circle cx="12" cy="9" r="6.5"/>
+            <path class="award-check" pathLength="1" d="m9 9 2 2 4-4"/>
         </c:when>
         <c:when test="${menuKey == 'home'}">
             <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-9h6v9"/>

@@ -10,25 +10,30 @@
 <c:set var="places" value="${{'TBD':'未定','HOME':'自宅','COMPANY':'企業','SCHOOL':'学校','OTHER':'その他'}}" />
 <c:set var="results" value="${{'UNKNOWN':'未判明','PASSED':'通過','FAILED':'不通過','NA':'選考対象外'}}" />
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
-<div hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+<div class="${staffView?'':'student-career'}" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
 <nav class="tabs tabs-border mb-6 flex-wrap" aria-label="就職活動メニュー" hx-boost="true"
      hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
-    <a class="tab min-h-11 ${careerTab=='overview'?'tab-active font-bold':''}" href="${careerUrl}?tab=overview">${staffView?'進捗・統計':'応募・選考'}</a>
-    <a class="tab min-h-11 ${careerTab==bookingTab?'tab-active font-bold':''}" href="${careerUrl}?tab=${bookingTab}">会場予約</a>
+    <a class="tab min-h-11 ${not staffView or careerTab=='overview'?'tab-active font-bold':''}" aria-current="${not staffView or careerTab=='overview'?'page':'false'}" href="${careerUrl}?tab=overview">${staffView?'進捗・統計':'応募・選考'}</a>
+    <c:if test="${staffView}"><a class="tab min-h-11 ${careerTab==bookingTab?'tab-active font-bold':''}" href="${careerUrl}?tab=${bookingTab}">会場予約</a></c:if>
     <c:if test="${staffView}"><a class="tab min-h-11" href="<c:url value='/app/academic/students'/>?section=documents">生徒の履歴書</a></c:if>
     <c:if test="${not staffView}"><a class="tab min-h-11" href="<c:url value='/app/documents/index' />">履歴書・証明書</a></c:if>
 </nav>
 <c:if test="${not empty careerNotice}"><p role="status" class="alert alert-soft alert-success mb-5"><c:out value="${careerNotice}" /></p></c:if>
 <c:if test="${not empty careerError}"><p role="alert" class="alert alert-soft alert-error mb-5"><c:out value="${careerError}" /></p></c:if>
 <c:choose>
-    <c:when test="${careerTab==bookingTab}"><%@ include file="teacher-reservation-content.jspf" %></c:when>
+    <c:when test="${careerTab==bookingTab}">
+        <c:if test="${not staffView}"><a class="link link-hover mb-4 inline-block font-bold" href="${careerUrl}">応募一覧に戻る</a></c:if>
+        <%@ include file="teacher-reservation-content.jspf" %>
+    </c:when>
     <c:when test="${not empty overview.detail}"><%@ include file="detail.jspf" %></c:when>
     <c:otherwise><%@ include file="progress.jspf" %></c:otherwise>
 </c:choose>
 <c:if test="${careerTab=='overview' and empty overview.detail}">
+    <c:if test="${staffView}">
     <ui:panel id="company-directory" title="企業・事業所を管理" show="${masterOpen}"><c:if test="${not empty careerNotice}"><p role="status" class="alert alert-success mb-4"><c:out value="${careerNotice}"/></p></c:if>
         <c:if test="${not empty careerError}"><p role="alert" class="alert alert-error mb-4"><c:out value="${careerError}"/></p></c:if>
         <%@ include file="companies.jspf" %></ui:panel>
+    </c:if>
     <c:if test="${not staffView}"><%@ include file="application.jspf" %></c:if>
 </c:if>
 </div>

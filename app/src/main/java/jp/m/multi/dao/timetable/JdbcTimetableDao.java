@@ -40,14 +40,19 @@ public final class JdbcTimetableDao {
                     COALESCE(DATE_FORMAT(d.ends_at,IF(DATE(d.ends_at)=DATE(d.starts_at),'〜%H:%i','〜%m/%d %H:%i')),'')),
                     CONCAT(s.family_name,' ',s.given_name),b.company_name,
                     IF(d.selection_kind='OTHER',d.other_name,d.selection_kind),
-                    COALESCE(r.room_name,d.venue_detail),a.application_id
+                    COALESCE(r.room_name,d.venue_detail),a.application_id,
+                    DATE_FORMAT(d.starts_at,'%H:%i'),
+                    CASE WHEN d.ends_at IS NULL THEN ''
+                         WHEN DATE(d.ends_at)>DATE(d.starts_at) THEN '24:00'
+                         ELSE DATE_FORMAT(d.ends_at,'%H:%i') END
                 FROM selection_step d JOIN job_application a USING(application_id)
                 JOIN company b USING(company_id) JOIN student s USING(student_id)
                 LEFT JOIN school_booking bk USING(selection_id) LEFT JOIN room r USING(room_id)
                 WHERE d.starts_at>=? AND d.starts_at<? AND
                 """+scope+" ORDER BY d.starts_at,d.selection_id",r -> new Appointment(
                 r.getObject(1,LocalDate.class),r.getString(2),student==null?r.getString(3):null,
-                r.getString(4),r.getString(5),r.getString(6),r.getLong(7)),from.atStartOfDay(),to.plusDays(1).atStartOfDay(),
+                r.getString(4),r.getString(5),r.getString(6),r.getLong(7),r.getString(8),r.getString(9)),
+                from.atStartOfDay(),to.plusDays(1).atStartOfDay(),
                 student==null?actor:student);
     }
 

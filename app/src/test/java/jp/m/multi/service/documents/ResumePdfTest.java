@@ -47,7 +47,7 @@ class ResumePdfTest {
     }
 
     @Test
-    void onePageA4KeepsJapaneseTextAndRejectsOverflow() throws IOException {
+    void landscapeSpreadPreviewsTheRenderedJapanesePdfAndRejectsOverflow() throws IOException {
         try (var pdf = new PDDocument()) {
             JapanesePdfFont.load(pdf);
         } catch (IllegalStateException unavailable) {
@@ -57,10 +57,12 @@ class ResumePdfTest {
         ImageIO.write(new BufferedImage(30, 40, BufferedImage.TYPE_INT_RGB), "png", bytes);
         var photo = new Photo("fixture.png", "image/png", bytes.size());
         var page = sample("志望動機の本文です。".repeat(8), photo, "000-0000-0000");
-        try (var pdf = Loader.loadPDF(ResumePdf.render(page, bytes.toByteArray()))) {
+        byte[] output = ResumePdf.render(page, bytes.toByteArray());
+        assertTrue(ResumePdf.preview(output).startsWith("iVBOR"));
+        try (var pdf = Loader.loadPDF(output)) {
             assertEquals(1, pdf.getNumberOfPages());
-            assertEquals(PDRectangle.A4.getWidth(), pdf.getPage(0).getMediaBox().getWidth(), .01);
-            assertEquals(PDRectangle.A4.getHeight(), pdf.getPage(0).getMediaBox().getHeight(), .01);
+            assertEquals(PDRectangle.A3.getHeight(), pdf.getPage(0).getMediaBox().getWidth(), .01);
+            assertEquals(PDRectangle.A3.getWidth(), pdf.getPage(0).getMediaBox().getHeight(), .01);
             // 一部フォントのToUnicodeでは「門」などが康熙部首として抽出される。
             String text = Normalizer.normalize(new PDFTextStripper().getText(pdf), Normalizer.Form.NFKC);
             assertTrue(text.contains("専門学校"));

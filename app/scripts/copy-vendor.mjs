@@ -8,6 +8,13 @@ var destination = new URL(
 // コピー先のフォルダーを作る
 await mkdir(destination, { recursive: true });
 
+const callyDestination = new URL("cally/", destination);
+await mkdir(callyDestination, { recursive: true });
+await copyFile(new URL("../node_modules/cally/dist/cally.js", import.meta.url),
+    new URL("cally.js", callyDestination));
+await copyFile(new URL("../node_modules/cally/LICENSE", import.meta.url),
+    new URL("LICENSE", callyDestination));
+
 // 集計グラフと画面遷移。外部CDNには接続しない。
 await copyFile(new URL("../node_modules/chart.js/dist/chart.umd.min.js", import.meta.url),
     new URL("chart.umd.min.js", destination));

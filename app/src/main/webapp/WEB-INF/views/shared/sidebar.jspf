@@ -25,7 +25,7 @@
     </div>
     <nav id="dashboard-menu" class="dashboard-menu" aria-label="メインメニュー"
          hx-boost="true" hx-target="#dashboard-page" hx-select="#dashboard-page"
-         hx-swap="outerHTML show:none focus-scroll:false" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+         hx-swap="outerHTML show:none focus-scroll:false" hx-push-url="true">
         <ul>
             <c:choose>
                 <c:when test="${sessionScope.loginUser.accountType == 'STUDENT'}">

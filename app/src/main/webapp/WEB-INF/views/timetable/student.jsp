@@ -44,17 +44,17 @@
     <a id="schedule-today" class="btn btn-outline" href="${scheduleUrl}?tab=${tab}">今日</a>
   </div>
   <p class="alert alert-error alert-soft empty:hidden" role="alert" data-schedule-error></p>
-  <p class="schedule-loading" role="status" hidden>読み込み中</p>
   <c:if test="${tab != 'day'}">
     <div class="schedule-legend">
       <c:forEach var="legend" items="${[['OPEN','開校'],['HOLIDAY','休日'],['VACATION','長期休暇'],['CLOSED','休校'],['UNSET','未設定']]}">
         <span data-kind="${legend[0]}">${legend[1]}</span>
       </c:forEach>
       <c:if test="${tab != 'week'}"><span data-kind="SCHOOL">学校予定</span></c:if>
+      <c:if test="${tab == 'week'}"><span data-kind="HR">朝HR</span><span data-kind="NORMAL">通常授業</span></c:if>
       <c:if test="${tab == 'month'}"><span data-kind="JOB">就職活動</span></c:if>
     </div>
   </c:if>
-  <div data-animate="schedule">
+  <div class="schedule-surface" data-animate="schedule">
     <c:choose>
       <c:when test="${tab == 'year'}"><%@ include file="annual.jspf" %></c:when>
       <c:when test="${tab == 'month'}"><%@ include file="calendar.jspf" %></c:when>

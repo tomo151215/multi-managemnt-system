@@ -38,7 +38,7 @@ final class CareerPage {
             }
             req.setAttribute("staffView",staff);
             req.setAttribute("careerTab",tab);
-            req.setAttribute("activeTab",tab);
+            req.setAttribute("activeTab",staff ? tab : "overview");
             if (tab.equals("overview")) {
 
                 req.setAttribute("masterOpen",master);

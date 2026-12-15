@@ -42,7 +42,7 @@ class StudentInfoServiceTest {
     private final StudentInfoFilter marks = new StudentInfoFilter(null, "grades", 0, "all", null, "all", 1);
     private final Profile profile = new Profile("1", "", "", null, null, null, "", null, null, null, null, null, null, null, true);
 
-    @Test void homeUsesOnlyOwnSummariesAndQualifications() throws SQLException {
+    @Test void homeLoadsOwnSubjectForecastsAndPublicGradesWithoutAttendanceHistory() throws SQLException {
         var attendance = mock(StudentAttendanceDao.class);
         var service = new StudentInfoService(db,info,attendance,grades,clock);
         when(db.getConnection()).thenReturn(c);
@@ -51,6 +51,8 @@ class StudentInfoServiceTest {
         assertEquals(2026,service.dashboard(student).record().year());
         verify(info).careerDigest(c,1);
         verify(attendance).counts(c,1,2026,LocalDate.now(clock));
+        verify(attendance).plans(c,1,2026,LocalDate.of(2026,4,6),LocalDate.of(2027,3,31));
+        verify(grades).grades(c,1,2026);
         verify(grades).summary(c,1,2026);
         verify(info).qualifications(c,1);
         verifyNoMoreInteractions(attendance,grades);

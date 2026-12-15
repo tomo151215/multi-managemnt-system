@@ -23,9 +23,10 @@
         & .book-page { animation: turn-page 680ms ease-in-out; }
         & .bag-lid { transform: scaleY(-.7); }
         & .bag-lid path:last-child { opacity: 0; transition-delay: 0s; }
-        & .attendance-check { animation: mark-check 480ms ease-out; }
-        & .calendar-sheet { animation: flip-date 650ms ease-in-out; }
-        & .calendar-dates { animation: hide-dates 650ms step-end; }
+        & .attendance-check, & .award-check { animation: mark-check 330ms ease-out; }
+        & .award-ribbon { transform-origin: 12px 14px; animation: ribbon-swing 420ms ease-out; }
+        & .calendar-sheet { animation: flip-date 380ms ease-in-out; }
+        & .calendar-dates { animation: hide-dates 380ms step-end; }
         & .grade-arrow { transform: translateY(-3px); }
         & .slider-top circle { transform: translateX(6px); }
         & .slider-bottom circle { transform: translateX(-6px); }
@@ -36,11 +37,12 @@
     .slider-top path, .slider-bottom path { transition: stroke-dashoffset 360ms cubic-bezier(.2, .75, .25, 1); }
 
     .navbar-icon-button:is(:hover, :focus-visible) {
-        & .globe-meridians path:first-child { animation: spin-globe 900ms linear; }
-        & .globe-meridians path:last-child { animation: spin-globe 900ms linear reverse; }
+        & .globe-meridians path:first-child { animation: spin-globe 540ms ease-in-out; }
+        & .globe-meridians path:last-child { animation: spin-globe 540ms ease-in-out reverse; }
     }
 }
 
+@keyframes ribbon-swing { 35% {transform:rotate(12deg)} 70% {transform:rotate(-5deg)} }
 @keyframes turn-page {
     0% { transform: skewY(0) scaleX(1); }
     49% { transform: skewY(-24deg) scaleX(.04); }

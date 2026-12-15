@@ -3,6 +3,41 @@
     if (window.dashboardNavigationInitialized) return;
     window.dashboardNavigationInitialized = true;
     let currentRequest = null;
+    const loading = document.getElementById("dashboard-loading");
+    const pending = new Set();
+    let delay;
+
+    // 本文やその一部を更新中もスクロール位置と操作を保つ。差し替えや中断時は XHR 側で必ず解放する。
+    document.body.addEventListener("htmx:beforeSend", ({ detail: { target, elt, xhr } }) => {
+        if (!target?.closest("#main-content")) return;
+        if (target.id === "dashboard-page") {
+            // 別メニューは前の通信を待たずに取得する。古い応答は履歴も本文も変更しない。
+            currentRequest = xhr;
+            clearError();
+            busy(true);
+            const ignoreStale = event => {
+                if (event.detail.xhr === xhr && (xhr !== currentRequest || !target.isConnected)) {
+                    event.preventDefault();
+                }
+            };
+            elt.addEventListener("htmx:beforeOnLoad", ignoreStale);
+            xhr.addEventListener("loadend", () => elt.removeEventListener("htmx:beforeOnLoad", ignoreStale), {once:true});
+            pending.clear();
+            clearTimeout(delay);
+        }
+        if (!pending.size) delay = setTimeout(() => { loading.hidden = false; }, 180);
+        pending.add(xhr);
+        xhr.addEventListener("loadend", () => {
+            if (currentRequest === xhr) {
+                currentRequest = null;
+                busy(false);
+            }
+            pending.delete(xhr);
+            if (pending.size) return;
+            clearTimeout(delay);
+            loading.hidden = true;
+        }, { once: true });
+    });
 
     function isMenu(event) {
         const element = event.detail.elt;
@@ -51,12 +86,6 @@
             if (heading) heading.focus({ preventScroll: true });
         }
     }
-    document.body.addEventListener("htmx:beforeRequest", function (event) {
-        if (!isMenu(event)) return;
-        currentRequest = event.detail.xhr;
-        clearError();
-        busy(true);
-    });
     document.body.addEventListener("htmx:beforeSwap", function (event) {
         if (!isMenu(event)) return;
         const xhr = event.detail.xhr;
@@ -92,9 +121,6 @@
         if (!isMenu(event) && !(event.target instanceof Element && event.target.id === "dashboard-page")) return;
         clearError();
         sync(true);
-    });
-    document.body.addEventListener("htmx:afterRequest", function (event) {
-        if (isMenu(event) && event.detail.xhr === currentRequest) busy(false);
     });
     ["htmx:sendError", "htmx:timeout"].forEach(function (name) {
         document.body.addEventListener(name, function (event) {

@@ -48,13 +48,10 @@
 
 .career-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
 .job-overview {display:flex;flex-direction:column;gap:1rem;margin-top:1rem}
-.job-student .career-stats {order:2}
-.job-student .career-list {order:1}
-.career-stats {padding-top:1.2rem;border-top:1px solid var(--seam)}
+.career-stats:not(.workspace-panel) {padding-top:1.2rem;border-top:1px solid var(--seam)}
 .job-student .career-stats>h2 {display:inline-block;margin:0 1rem .7rem 0}
 .job-student #career-filter {display:inline-flex;align-items:center}
 .job-student #career-filter label {display:flex;align-items:center;flex-wrap:wrap}
-.job-search summary {cursor:pointer;padding-block:.9rem;font-size:.9rem;color:var(--tone-class);font-weight:600}
 .career-track {display:flex;flex-wrap:wrap;gap:.6rem 1rem;font-size:.82rem;align-items:flex-start;overflow-wrap:anywhere}
 .career-track [data-state] {display:flex;align-items:baseline;gap:.4rem}
 .career-track [data-state]::before {content:"";flex:none;width:.65rem;height:.65rem;border-radius:50%;border:2px solid var(--tone-class);transition:scale .25s}
@@ -100,4 +97,137 @@
     .room-options {grid-template-columns:repeat(3,minmax(0,1fr))}
     .career-summary {gap:2.5rem}
     .career-app {padding:1.25rem 1rem}
+}
+
+/* 応募先と選考。予約・編集は同じ本文とダイアログに集約する。 */
+.student-career .tabs {border-bottom:1px solid var(--seam)}
+.student-career .tabs .tab {
+    font-weight:700;
+    height:auto;
+    white-space:normal;
+    padding-block:.65rem;
+    text-align:center;
+}
+.student-career .tabs .tab-active {color:var(--tone-class)}
+.student-career .btn:not(.btn-circle) {min-height:44px}
+.student-career :is(.input, .select) {min-height:44px;max-width:100%}
+.job-student {gap:var(--block-gap)}
+.job-student .career-list {order:1}
+.job-student .career-stats {order:2}
+.job-student .job-filters {display:grid;grid-template-columns:minmax(8rem,2fr) repeat(3,minmax(7rem,1fr)) auto auto}
+.job-filters label {min-width:0;font-weight:600}
+.job-student .job-filters .select {width:100%}
+.job-student .career-app {gap:1rem;padding-inline:.75rem;grid-template-columns:minmax(10rem,1fr) minmax(0,2fr) auto}
+.job-student .career-app strong {font-size:1.04rem;color:var(--tone-class)}
+.job-student .career-app[data-state$="OFFER"] .badge {background:var(--tone-open); color:var(--paper)}
+.job-student .career-app:is([data-state=REJECTED],[data-state=CANCELLED],[data-state=WITHDRAWN]) .badge {
+    background:var(--seam);
+    color:var(--color-base-content);
+}
+.stage-track.steps {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:start;
+    gap:.4rem 0;
+    min-width:0;
+    font-size:.82rem;
+    overflow:clip;
+}
+.stage-track .step {
+    flex:1 1 5.6rem;
+    min-width:0;
+    max-width:9rem;
+    grid-template-rows:2.15rem auto;
+    text-align:center;
+    overflow-wrap:anywhere;
+    font-weight:600;
+}
+.stage-track .step::after {
+    width:1.65rem;
+    height:1.65rem;
+    border:2px solid var(--tone);
+    color:var(--tone);
+    background:var(--paper);
+}
+.stage-track .step::before {height:3px;background:var(--seam);border:0}
+.stage-track .step:first-child::before {background:transparent}
+/* 折り返した行の先頭に、前行からの線を引かない。 */
+@media (width < 26rem) {
+    .stage-track .step {flex:0 0 calc(100% / 3)}
+    .stage-track .step:nth-child(3n + 1)::before {background:transparent}
+}
+@media (26rem <= width < 32rem) {
+    .stage-track .step {flex:0 0 25%}
+    .stage-track .step:nth-child(4n + 1)::before {background:transparent}
+}
+.stage-track .step a {min-height:44px;display:grid;align-content:start}
+.stage-track .step small {color:var(--tone);font-size:.76rem}
+:is(.stage-track,.selection-records) [data-state=DONE] {--tone:var(--tone-open)}
+:is(.stage-track,.selection-records) [data-state=FAILED] {--tone:var(--tone-holiday)}
+.stage-track .step:is([data-state=DONE],[data-state=FAILED])::after,
+.selection-index {background:var(--tone);color:var(--paper)}
+.selection-index {
+    display:inline-grid;
+    place-items:center;
+    width:2rem;
+    height:2rem;
+    border-radius:50%;
+    font-weight:700;
+}
+.selection-records > li {padding:1.2rem 0;margin-top:1rem;border-top:1px solid var(--seam);scroll-margin-top:1rem}
+.selection-records > li:target {border-color:var(--tone);border-top-width:3px}
+.student-career [hidden] {display:none}
+.student-career .company-options {max-height:12rem}
+.student-career .company-options label:has(:checked) {box-shadow:inset 4px 0 var(--tone-class)}
+.career-comparison {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;margin-block:1.3rem}
+.career-comparison h3 {font-size:1rem;font-weight:700;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.career-comparison dl > div {
+    display:grid;
+    grid-template-columns:4em minmax(0,1fr);
+    align-items:center;
+    gap:.6rem;
+    margin-top:.45rem;
+    font-size:.84rem;
+    color:var(--faint);
+}
+.career-comparison dd {display:grid; grid-template-columns:minmax(0,1fr) 4em;gap:.3rem;text-align:right;align-items:center}
+.career-comparison dd span {height:.55rem;background:var(--seam);border-radius:4px}
+.career-comparison dd i {display:block;height:100%;color:var(--tone-muted)}
+.career-comparison dl > div:first-child {color:var(--tone-class);font-weight:700}
+.career-comparison dl > div:first-child b {font-size:1.2rem}
+.career-comparison dl > div:first-child span {height:.8rem}
+.career-comparison dl > div:first-child i {color:var(--tone-class)}
+.career-comparison dl > div:last-child i {color:var(--tone-job)}
+.document-desks {display:grid;grid-template-columns:minmax(0,2fr) minmax(16rem,1fr);gap:var(--block-gap);align-items:start}
+.certificate-desk {border-top:4px solid var(--tone-open)}
+.certificate-desk .steps {display:grid;font-size:.9rem;justify-items:start}
+.certificate-desk .step {min-height:3.4rem}
+.resume-editor section h3 {color:var(--tone-class)}
+.resume-editor form section {padding-top:1.5rem}
+.resume-editor fieldset:has([name=remove]:checked) {background:var(--wash)}
+@media (width < 74rem) {
+    .job-student .job-filters {grid-template-columns:repeat(4,minmax(0,1fr))}
+    .job-student .job-filters label:first-child {grid-column:span 2}
+    .career-comparison {gap:.95rem}
+    .career-comparison dl > div {grid-template-columns:3.6rem minmax(0,1fr)}
+}
+@media (width < 55rem) {
+    .job-student .job-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .job-student .job-filters label:first-child {grid-column:auto}
+    .document-desks,.career-comparison {grid-template-columns:minmax(0,1fr)}
+    .job-student .career-app {grid-template-columns:minmax(0,1fr) auto;gap:.5rem;padding-inline:0}
+    .job-student .stage-track {grid-row:2;grid-column:1/-1}
+    .student-career .tabs .tab {flex:1;min-width:0;padding-inline:.25rem;font-size:.85rem}
+    .student-career .booking-search {grid-template-columns:minmax(0,1fr) auto}
+    .student-career .booking-search label:first-of-type {grid-column:1/-1}
+    .student-career .booking-search .cally-trigger {width:100%}
+    .student-career .booking-search .select {max-width:none}
+}
+@media (width < 30rem) {
+    .student-career .career-actions > div {width:100%}
+    .student-career .career-actions .btn {flex:1 1 7rem}
+    .job-student #career-filter,.job-student #career-filter :is(label,select) {display:grid;width:100%}
+    .student-career .btn {font-size:.84rem}
+    .resume-editor .step {min-width:0;white-space:normal;overflow-wrap:anywhere}
+    .student-career .join .btn {padding-inline:.5rem}
 }

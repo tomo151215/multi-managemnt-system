@@ -3,6 +3,7 @@
 <ui:panel id="step-${empty step?0:step.id}" title="${empty step?'選考を追加':'選考予定を変更'}">
     <form data-availability="<c:url value='/app/career/availability'/>" data-current-room="${step.room}" method="post" action="${saveUrl}" class="mt-2 grid gap-4 text-sm md:grid-cols-2">
         <%@ include file="identity.jspf" %>
+        <p class="quiet md:col-span-2">日時が未定でも登録できます。教室を予約する場合は同じ平日の開始・終了日時を入力し、会場に「学校」を選んでください。</p>
         <c:choose>
           <c:when test="${empty detail.steps or (not empty step and detail.steps.size()==1)}">
             <input type="hidden" name="after" value="0">
@@ -51,7 +52,9 @@
             <legend>面接教室の予約</legend>
             <button class="btn btn-sm btn-ghost" type="button" data-refresh-rooms>空きを再確認</button>
             <p role="status"></p>
-            <div class="room-options" data-no-translate></div>
+            <div class="room-options" data-no-translate hx-get="<c:url value='/app/career/availability'/>"
+                 hx-trigger="rooms" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"
+                 hx-include="closest form" hx-params="step,starts,ends" hx-push-url="false"></div>
         </fieldset>
         <label class="grid gap-2 md:col-span-2">日時の補足<input class="input w-full" name="note" maxlength="255" value="<c:out value='${step.note}' />"></label>
         <p role="alert" data-step-error class="text-error md:col-span-2" hidden></p>

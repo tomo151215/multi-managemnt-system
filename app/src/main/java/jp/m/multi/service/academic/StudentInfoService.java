@@ -379,12 +379,15 @@ public final class StudentInfoService {
                 && memberships.stream().allMatch(m -> m.start().isAfter(today))) {
             status = "履修開始前";
         }
-        List<Qualification> selectedExams = exams.stream().filter(q -> q.getYear() == year).toList();
+        List<Qualification> selectedExams = dashboard ? exams
+                : exams.stream().filter(q -> q.getYear() == year).toList();
         AttendanceDto report = dashboard || full || f.tab().equals("attendance") || f.tab().equals("subjects")
                 ? attendance(c, student, year, today, until, f, includeActivity, staff, dashboard) : null;
         var gradeYears = new LinkedHashMap<Integer,List<GradeDto>>();
         List<GradeDto> marks = List.of();
-        if (f.tab().equals("grades")) {
+        if (dashboard) {
+            marks = grades.grades(c, student, year);
+        } else if (f.tab().equals("grades")) {
             var reportYears = new TreeSet<Integer>(Comparator.reverseOrder());
             reportYears.add(year);
             if (!staff && f.year() == null) {
@@ -437,7 +440,7 @@ public final class StudentInfoService {
         boolean more = history.size() > StudentInfoFilter.PAGE_SIZE;
         if (more) history = List.copyOf(history.subList(0, StudentInfoFilter.PAGE_SIZE));
         List<AttendanceDto.Subject> subjects = List.of();
-        if (f.tab().equals("subjects") || (!staff && !dashboard && f.tab().equals("attendance"))) {
+        if (f.tab().equals("subjects") || (!staff && f.tab().equals("attendance"))) {
             LocalDate nextMonday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
             subjects = AttendanceReport.subjects(attendance.plans(c, student, year, nextMonday, until),
                     counts, nextMonday, until);

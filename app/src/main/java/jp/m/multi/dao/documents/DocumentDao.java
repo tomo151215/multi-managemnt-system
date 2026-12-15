@@ -61,7 +61,7 @@ public final class DocumentDao {
     }
 
     /** 本体・写真・明細は同一トランザクションで保存する。未添付時は既存の写真を保持。 */
-    public void save(Connection c, long student, Resume draft, Photo photo) throws SQLException {
+    public long save(Connection c, long student, Resume draft, Photo photo) throws SQLException {
         long id = draft.id();
         if (id == 0) {
             update(c, """
@@ -114,6 +114,7 @@ public final class DocumentDao {
         if (!remaining.isEmpty()) {
             throw new IllegalArgumentException("経歴が変更されています。履歴書を開き直してください。");
         }
+        return id;
     }
 
     private static void check(int count) {

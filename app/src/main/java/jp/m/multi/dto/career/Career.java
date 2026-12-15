@@ -8,13 +8,14 @@ public final class Career {
     private Career() { }
 
     public record Application(long id, String student, String company, String state, LocalDate opened,
-                              String memo, long version, int sequence) { }
+                              String memo, long version, int sequence, String officeName, String officeAddress) { }
     public record Step(long id, long orderNo, String kind, String other, String start, String end, String note,
-                       String status, String result, String venue, String location, long version, Long room, String roomName) { }
+                       String status, String result, String venue, String location, long version, Long room, String roomName,
+                       boolean upcomingBooking) { }
     public record AvailableRoom(long room, String name, String start, String end) { }
     public record Question(long id, long step, int orderNo, String question, String answer, long version) { }
     public record Detail(Application application, List<Step> steps, List<Question> questions) { }
-    public record Company(long id, String name, String kana, String website, long version) { }
+    public record Company(long id, String name, String kana, String website, long version, List<Office> offices) { }
     public record Office(long id, String name, String prefecture, String address, long version) { }
     public record Companies(List<Company> companies, Company selected, List<Office> offices) { }
     public record Slot(long room, String roomName, String start, String end, String owner, String operator) { }

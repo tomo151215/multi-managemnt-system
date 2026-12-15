@@ -1,0 +1,36 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="home-awards workspace-panel" data-animate="home-section">
+  <header class="workspace-head">
+    <h2><span>取得資格</span> <span>${record.passes}</span></h2>
+    <a class="home-link" href="${academicUrl}?tab=qualifications">受験履歴</a>
+  </header>
+  <c:if test="${record.passes==0}"><p class="quiet">取得した資格はまだありません。</p></c:if>
+  <ul>
+    <c:forEach var="q" items="${record.qualifications}">
+      <c:if test="${q.result=='PASSED'}">
+        <li>
+          <a href="${academicUrl}?tab=qualifications&amp;year=${q.getYear()}">
+            <%@ include file="../academic/me/qualification-seal.jspf" %>
+            <span>
+              <strong data-no-translate><c:out value="${q.name}"/></strong>
+              <small><span>取得日</span> <time datetime="${q.acquired}">${q.acquired}</time></small>
+              <small>
+                <c:choose>
+                  <c:when test="${q.expiry=='UNLIMITED'}">無期限（有効）</c:when>
+                  <c:when test="${q.expires!=null}">
+                    <span>有効期限</span> ${q.expires}
+                    <c:choose>
+                      <c:when test="${q.isExpiredOn(record.today)}"><b class="ink" data-kind="ABSENT">失効</b></c:when>
+                      <c:when test="${q.expires==record.today}"><b class="ink" data-kind="LATE">本日まで有効</b></c:when>
+                    </c:choose>
+                  </c:when>
+                  <c:otherwise><span>有効期限</span> <span>未入力</span></c:otherwise>
+                </c:choose>
+              </small>
+            </span>
+          </a>
+        </li>
+      </c:if>
+    </c:forEach>
+  </ul>
+</section>

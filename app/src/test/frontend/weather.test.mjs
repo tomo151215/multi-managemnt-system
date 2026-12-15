@@ -33,11 +33,11 @@ test("連打を一つのリクエストにまとめ、期限切れ後の通信�
     let now = 0;
     t.mock.method(Date, "now", () => now);
     const days = [{ date: "2026-12-31", high: 15, low: null }];
-    const request = t.mock.method(globalThis, "fetch", async () => {
+    const request = t.mock.fn(async () => {
         if (now > 0) throw new Error("offline");
-        return { ok: true, json: async () => ({ days, refreshInSeconds: 21600, stale: false }) };
+        return { days, refreshInSeconds: 21600, stale: false };
     });
-    const store = createWeatherStore("/forecast");
+    const store = createWeatherStore(request);
     assert.equal(request.mock.callCount(), 0);
     assert.equal(store.fetch(), store.fetch());
     await store.fetch();

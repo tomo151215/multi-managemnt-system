@@ -11,8 +11,9 @@ public final class CareerDao {
     private static final String APPLICATION = """
             SELECT a.application_id,CONCAT(s.student_number,' ',s.family_name,' ',s.given_name),
                    c.company_name,COALESCE(p.progress_code,'CONSIDERING'),a.opened_on,a.memo,a.row_version,
-                   COALESCE(p.sequence_no,0)
+                   COALESCE(p.sequence_no,0),o.office_name,CONCAT(o.prefecture,' ',o.address)
             FROM job_application a JOIN student s USING(student_id) JOIN company c USING(company_id)
+            LEFT JOIN company_office o ON o.company_id=a.company_id AND o.office_id=a.office_id
             LEFT JOIN application_progress p ON p.application_id=a.application_id AND p.sequence_no=(
                 SELECT MAX(last_row.sequence_no) FROM application_progress last_row WHERE last_row.application_id=a.application_id)
             WHERE (?=0 OR a.student_id=?)
@@ -20,7 +21,16 @@ public final class CareerDao {
 
     private static Application map(java.sql.ResultSet r) throws SQLException {
         return new Application(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),
-                r.getObject(5,LocalDate.class),r.getString(6),r.getLong(7),r.getInt(8));
+                r.getObject(5,LocalDate.class),r.getString(6),r.getLong(7),r.getInt(8),r.getString(9),r.getString(10));
+    }
+
+    /** ホームでは実応募済みの進行中案件をページ制限なしで返す。 */
+    public List<Application> activeApplications(Connection c, long student) throws SQLException {
+        if (student <= 0) throw new SecurityException();
+        return query(c, APPLICATION + """
+                AND p.progress_code IN ('APPLIED','SELECTING','INFORMAL_OFFER','OFFER')
+                ORDER BY a.opened_on DESC, a.application_id DESC
+                """, CareerDao::map, student, student);
     }
 
     public List<Application> applications(Connection c, long owner, Filter f) throws SQLException {
@@ -51,12 +61,13 @@ public final class CareerDao {
                 .stream().findFirst().orElseThrow(SecurityException::new);
         var steps = query(c, """
                 SELECT d.selection_id,d.sort_no,d.selection_kind,d.other_name,d.starts_at,d.ends_at,d.schedule_note,
-                       d.state_code,d.result_code,d.venue_code,d.venue_detail,d.row_version,b.room_id,r.room_name
+                       d.state_code,d.result_code,d.venue_code,d.venue_detail,d.row_version,b.room_id,r.room_name,
+                       b.selection_id IS NOT NULL AND d.state_code='PLANNED' AND d.starts_at>CURRENT_TIMESTAMP(6)
                 FROM selection_step d LEFT JOIN school_booking b USING(selection_id) LEFT JOIN room r USING(room_id)
                 WHERE d.application_id=? ORDER BY d.sort_no
                 """, r -> new Step(r.getLong(1),r.getLong(2),r.getString(3),r.getString(4),r.getString(5),r.getString(6),
                     r.getString(7),r.getString(8),r.getString(9),r.getString(10),r.getString(11),r.getLong(12),
-                    r.getObject(13,Long.class),r.getString(14)),id);
+                    r.getObject(13,Long.class),r.getString(14),r.getBoolean(15)),id);
         var questions = query(c, """
                 SELECT q.qa_id,q.selection_id,q.sort_no,q.question_text,q.answer_text,q.row_version
                 FROM selection_qa q JOIN selection_step d USING(selection_id) WHERE d.application_id=?
@@ -66,16 +77,22 @@ public final class CareerDao {
     }
 
     public Companies companies(Connection c, long selected, String search) throws SQLException {
+        var offices = query(c, """
+                SELECT o.company_id,o.office_id,o.office_name,o.prefecture,o.address,o.row_version
+                FROM company_office o JOIN company c USING(company_id)
+                WHERE LOCATE(?,CONCAT(c.company_name,c.name_kana))>0 OR c.company_id=?
+                ORDER BY o.company_id,o.prefecture,o.office_name,o.office_id
+                """, r -> java.util.Map.entry(r.getLong(1),new Office(r.getLong(2),r.getString(3),r.getString(4),
+                        r.getString(5),r.getLong(6))),search,selected).stream().collect(java.util.stream.Collectors.groupingBy(
+                        java.util.Map.Entry::getKey,java.util.stream.Collectors.mapping(java.util.Map.Entry::getValue,
+                                java.util.stream.Collectors.toList())));
         var companies = query(c, """
                 SELECT company_id,company_name,name_kana,website,row_version FROM company
                 WHERE LOCATE(?,CONCAT(company_name,name_kana))>0 OR company_id=? ORDER BY name_kana,company_id
-                """, r -> new Company(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),r.getLong(5)),search,selected);
+                """, r -> new Company(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),r.getLong(5),
+                        offices.getOrDefault(r.getLong(1),List.of())),search,selected);
         var company = companies.stream().filter(row -> row.id()==selected).findFirst().orElse(null);
-        var offices = query(c, """
-                SELECT office_id,office_name,prefecture,address,row_version FROM company_office
-                WHERE company_id=? ORDER BY prefecture,office_name,office_id
-                """, r -> new Office(r.getLong(1),r.getString(2),r.getString(3),r.getString(4),r.getLong(5)),selected);
-        return new Companies(companies,company,offices);
+        return new Companies(companies,company,company==null ? List.of() : company.offices());
     }
 
     // 母集団は当日の在籍者。履歴のない案件は応募数に含めず、内々定→内定も案件1件として数える。

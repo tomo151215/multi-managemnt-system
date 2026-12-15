@@ -1,37 +1,17 @@
 <%@ page pageEncoding="UTF-8" %>
-<c:set var="a" value="${record.attendance}"/>
-<c:set var="g" value="${record.gradeSummary}"/>
-<section class="home-study">
-  <h2>${record.year}年度の学習状況</h2>
-  <div class="home-plots">
-    <c:forEach var="metric" items="${[['PRESENT','出席率',a.getPace(),'%'],['LESSON','公開平均',g.mean,'点']]}">
-      <div data-kind="${metric[0]}">
-        <svg viewBox="0 0 88 88" aria-hidden="true">
-          <circle cx="44" cy="44" r="38"/>
-          <c:if test="${metric[2]!=null}"><circle class="plot-arc" cx="44" cy="44" r="38" pathLength="100" stroke-dasharray="${metric[2]} 100"/></c:if>
-        </svg>
-        <span>${metric[1]}<strong><c:choose>
-          <c:when test="${metric[2]!=null}"><fmt:formatNumber value="${metric[2]}" maxFractionDigits="2"/><small>${metric[3]}</small></c:when>
-          <c:otherwise>—</c:otherwise>
-        </c:choose></strong></span>
-      </div>
-    </c:forEach>
-  </div>
-  <p class="quiet">認定 ${a.credited} / ${a.total} コマ　履修 ${g.subjects} 科目</p>
-</section>
-<section class="home-updates">
-  <div data-kind="SCHOOL">
-    <h2>資格</h2><strong class="ink">合格 ${record.passes} 件</strong>
-    <p><c:choose><c:when test="${not empty record.qualifications}">
-      <c:set var="latest" value="${record.qualifications[0]}"/>
-      <c:out value="${latest.name}"/>　${latest.result=='PENDING'?'結果待ち':latest.result=='PASSED'?'合格':'不合格'}
-    </c:when><c:otherwise>今年度の受験記録はありません。</c:otherwise></c:choose></p>
-  </div>
-  <div data-kind="JOB">
-    <h2>就職活動</h2><strong class="ink">応募 ${career.applications} 件</strong>
-    <p><c:choose>
-      <c:when test="${not empty career.application}">次の選考　${career.starts}　<c:out value="${career.company}"/></c:when>
-      <c:otherwise>次の選考予定はありません。</c:otherwise>
-    </c:choose></p>
-  </div>
-</section>
+<nav class="home-plots workspace-panel" aria-label="今年度の学習状況">
+  <c:forEach var="metric" items="${[['attendance',a.total==0?'UNSET':3*a.credited ge 2*a.total?'PRESENT':'ABSENT','認定出席率',a.getPace(),'%'],['grades','LESSON','公開平均',g.mean,'点']]}">
+    <a href="${academicUrl}?tab=${metric[0]}&amp;year=${record.year}" data-kind="${metric[1]}">
+      <svg viewBox="0 0 88 88" aria-hidden="true">
+        <circle cx="44" cy="44" r="38"/>
+        <c:if test="${metric[3]!=null and metric[3] gt 0}">
+          <circle class="plot-arc" cx="44" cy="44" r="38" pathLength="100" stroke-dasharray="${metric[3]} 100"/>
+        </c:if>
+      </svg>
+      <span><span>${metric[2]}</span><strong><c:choose>
+        <c:when test="${metric[3]!=null}"><fmt:formatNumber value="${metric[3]}" minFractionDigits="2" maxFractionDigits="2"/><small>${metric[4]}</small></c:when>
+        <c:otherwise>—</c:otherwise>
+      </c:choose></strong></span>
+    </a>
+  </c:forEach>
+</nav>

@@ -1,0 +1,84 @@
+<%@ page pageEncoding="UTF-8" %>
+<div class="home-academics">
+  <section class="home-attendance workspace-panel" data-animate="home-section">
+    <header class="workspace-head">
+      <h2>出欠情報</h2>
+      <a class="home-link" href="${academicUrl}?tab=attendance&amp;year=${record.year}">出欠の詳細</a>
+    </header>
+    <p class="quiet"><span>${record.year}年度</span> · <span>認定</span> ${a.credited} / ${a.total} <span>コマ</span></p>
+    <c:if test="${empty a.subjects}"><p class="quiet">この年度の履修科目はありません。</p></c:if>
+    <ul>
+      <c:forEach var="subject" items="${a.subjects}">
+        <c:set var="needed" value="${subject.getStillRequired()}"/>
+        <c:set var="pass" value="${3*subject.credited ge 2*subject.total}"/>
+        <c:set var="warning" value="${subject.total gt 0 and subject.getProjectedCredit() lt subject.getRequired()}"/>
+        <c:set var="signal" value="${not subject.ready or subject.getEstimatedTotal()==0?'UNSET':needed gt subject.remaining?'ABSENT':warning?'LATE':subject.total==0?'EXCUSED':'PRESENT'}"/>
+        <li data-kind="${signal}">
+          <div>
+            <strong data-no-translate><c:out value="${subject.name}"/></strong>
+            <b class="ink" data-kind="${subject.total==0?'UNSET':pass?'PRESENT':'ABSENT'}">${subject.total>0?subject.getPace():'—'}${subject.total>0?'%':''}</b>
+          </div>
+          <div>
+            <span class="tone-chip">${subject.getOutlook()}</span>
+            <c:if test="${subject.ready and not subject.yearClosed and subject.getEstimatedTotal() gt 0}">
+              <span class="quiet"><span>残り</span> ${subject.remaining} · <span>あと必要</span> ${needed} <span>コマ</span></span>
+            </c:if>
+          </div>
+          <c:if test="${signal=='LATE'}"><p class="ink">今のペースでは必要数に届きません。</p></c:if>
+        </li>
+      </c:forEach>
+    </ul>
+  </section>
+  <section class="home-grades workspace-panel" data-animate="home-section">
+    <header class="workspace-head">
+      <h2>履修・成績情報</h2>
+      <a class="home-link" href="${academicUrl}?tab=grades&amp;year=${record.year}">成績の詳細</a>
+    </header>
+    <p class="quiet"><span>${record.year}年度</span> · <span>履修科目</span> ${g.subjects} · <span>公開済みの学期評価</span> ${g.publishedMarks}</p>
+    <c:choose>
+      <c:when test="${empty record.grades}"><p class="quiet">この年度の履修科目はありません。</p></c:when>
+      <c:otherwise>
+        <c:set var="gradeStates" value="${{'MISSING':'未確定','PRIVATE':'非公開','INCOMPLETE':'設定未完了','UNAVAILABLE':'算出不可'}}"/>
+        <table class="table home-marks">
+          <thead>
+            <tr><th scope="col">科目</th><th scope="col">前期</th><th scope="col">後期</th><th scope="col">年間</th></tr>
+          </thead>
+          <tbody>
+            <%-- 年間行は片学期のみ・未公開の科目にも必ずある。科目名の変更時も同一IDで並べる。 --%>
+            <c:forEach var="annual" items="${record.grades}">
+              <c:if test="${annual.period==3}">
+                <c:remove var="firstGrade" scope="page"/>
+                <c:remove var="secondGrade" scope="page"/>
+                <c:forEach var="mark" items="${record.grades}">
+                  <c:if test="${mark.subjectId==annual.subjectId}">
+                    <c:if test="${mark.period==1}"><c:set var="firstGrade" value="${mark}"/></c:if>
+                    <c:if test="${mark.period==2}"><c:set var="secondGrade" value="${mark}"/></c:if>
+                  </c:if>
+                </c:forEach>
+                <tr>
+                  <th scope="row" data-no-translate><c:out value="${annual.subject}"/></th>
+                  <c:forEach var="period" begin="1" end="3">
+                    <c:set var="mark" value="${period==1?firstGrade:period==2?secondGrade:annual}"/>
+                    <td>
+                      <span class="home-term">${['前期','後期','年間'][period-1]}</span>
+                      <c:choose>
+                        <c:when test="${empty mark}"><span class="quiet">未履修</span></c:when>
+                        <c:when test="${mark.state=='PUBLIC' and mark.score!=null}">
+                          <strong><fmt:formatNumber value="${mark.score}" maxFractionDigits="3"/></strong>
+                          <c:if test="${not empty mark.band}">
+                            <b class="tone-chip" data-kind="${mark.band=='D'?'ABSENT':'LESSON'}">${mark.band}<c:if test="${mark.band=='D'}"> <span>要注意</span></c:if></b>
+                          </c:if>
+                        </c:when>
+                        <c:otherwise><span class="quiet">${gradeStates[mark.state]}</span></c:otherwise>
+                      </c:choose>
+                    </td>
+                  </c:forEach>
+                </tr>
+              </c:if>
+            </c:forEach>
+          </tbody>
+        </table>
+      </c:otherwise>
+    </c:choose>
+  </section>
+</div>

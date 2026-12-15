@@ -4,7 +4,22 @@ import { renderWeather } from "../weather/view.js";
 const status = document.getElementById("dashboard-status");
 const content = status.querySelector(".status-content");
 const steps = status.querySelectorAll(".status-steps > span");
-const weather = createWeatherStore(status.dataset.weatherUrl);
+const weather = createWeatherStore(async () => {
+    const target = document.getElementById("weather-fragment");
+    target.replaceChildren();
+    await htmx.ajax("GET", status.dataset.weatherUrl, { source: status, target, swap: "innerHTML" });
+    const report = target.querySelector("[data-refresh-seconds]");
+    if (!report) throw new Error("Weather unavailable");
+    return {
+        stale: report.dataset.stale === "true",
+        refreshInSeconds: Number(report.dataset.refreshSeconds),
+        days: [...report.querySelectorAll("time")].map(day => ({
+            date: day.dateTime, telop: day.textContent.trim(),
+            high: day.dataset.high ? Number(day.dataset.high) : null,
+            low: day.dataset.low ? Number(day.dataset.low) : null
+        }))
+    };
+});
 const timeZone = "Asia/Tokyo";
 const dates = {
     ja: new Intl.DateTimeFormat("ja-JP", { timeZone, dateStyle: "full" }),
@@ -12,12 +27,16 @@ const dates = {
 };
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone, timeStyle: "medium", hourCycle: "h23" });
 const paths = [
-    '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18M8 14h2m4 0h2M8 17h2"/>',
+    '<rect x="2" y="4.5" width="20" height="17.5" rx="3.5"/>' +
+        '<path class="date-binding" d="M7 2v5m10-5v5M2 9h20"/>' +
+        '<g class="date-leaf"><rect x="3" y="10" width="18" height="11" rx="2" stroke="none" fill="var(--color-base-100)"/>' +
+        '<text class="date-number" x="12" y="19.2" text-anchor="middle" stroke="none" fill="currentColor"></text></g>',
     '<circle cx="12" cy="12" r="9.5"/>' +
         '<path class="clock-hour" d="M12 12V7.8" stroke-width="2.2"/>' +
         '<path class="clock-minute" d="M12 12V5" stroke-width="1.5"/>'
 ];
 const compact = matchMedia("(width < 48rem)");
+const dateNumber = new Intl.DateTimeFormat("en", { timeZone, day: "numeric" });
 const shortDates = Object.fromEntries(["ja","en"].map(lang=>[lang, new Intl.DateTimeFormat(lang, {
     timeZone, month:"numeric", day:"numeric", weekday:"short"
 })]));
@@ -66,6 +85,7 @@ function renderTime(now, language) {
             updateClockHands(value);
             updateClockDigits(time, value);
         } else {
+            content.querySelector(".date-number").textContent = dateNumber.format(now);
             time.textContent = value;
         }
     }

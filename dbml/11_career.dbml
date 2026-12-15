@@ -29,6 +29,7 @@ Table company_office {
 
   indexes {
     ("企業ID", "都道府県") [name: 'ix_company_office_1']
+    ("企業ID", "事業所ID") [unique, name: 'uq_company_office_owner']
   }
 
   Note: '企業事業所。企業の実在する事業所を記録する。'
@@ -38,6 +39,7 @@ Table job_application {
   "応募ID" "bigint unsigned" [pk, increment, not null, note: 'application_id']
   "生徒ID" "bigint unsigned" [not null, note: 'student_id']
   "企業ID" "bigint unsigned" [not null, note: 'company_id']
+  "応募先事業所ID" "bigint unsigned" [note: 'office_id']
   "作成リクエストID" binary(16) [not null, note: 'request_token']
   "案件作成日" date [not null, note: 'opened_on']
   "企業別メモ" text [note: 'memo ｜ utf8mb4_0900_ai_ci']
@@ -46,6 +48,7 @@ Table job_application {
   indexes {
     ("生徒ID", "企業ID") [name: 'ix_job_application_1']
     ("企業ID", "案件作成日") [name: 'ix_job_application_2']
+    ("企業ID", "応募先事業所ID") [name: 'ix_application_office']
     ("生徒ID", "作成リクエストID") [unique, name: 'uq_job_application_1']
   }
 
@@ -146,6 +149,8 @@ Ref fk_company_office_1: company_office."企業ID" > company."企業ID" [delete:
 Ref fk_job_application_1: job_application."生徒ID" > student."生徒ID" [delete: no action, update: no action]
 
 Ref fk_job_application_2: job_application."企業ID" > company."企業ID" [delete: no action, update: no action]
+
+Ref fk_application_office: job_application.("企業ID", "応募先事業所ID") > company_office.("企業ID", "事業所ID") [delete: no action, update: no action]
 
 Ref fk_selection_step_1: selection_step."応募ID" > job_application."応募ID" [delete: no action, update: no action]
 

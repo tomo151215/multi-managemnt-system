@@ -1,0 +1,24 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="workspace-stack" aria-labelledby="preview-heading">
+    <div class="workspace-head">
+        <h2 id="preview-heading" class="text-xl font-bold">履歴書の確認</h2>
+        <a class="btn" href="<c:out value='${documentList}'/>&amp;resume=${documents.resume.id}">修正する</a>
+    </div>
+    <p>写真と文字の位置、改行、記載内容を確認してください。画像を押すと拡大できます。</p>
+    <div class="overflow-auto rounded-box border border-base-300 bg-base-200" tabindex="0">
+        <label class="block cursor-zoom-in has-checked:cursor-zoom-out">
+            <input type="checkbox" class="sr-only peer" aria-label="プレビューを拡大">
+            <img src="data:image/png;base64,${previewImage}" alt="保存した履歴書の印刷イメージ"
+                 class="block w-full max-w-none peer-checked:w-auto peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-4">
+        </label>
+    </div>
+    <form action="<c:url value='/app/documents/pdf'/>" method="get" hx-boost="false"
+          class="flex flex-wrap items-center justify-end gap-4">
+        <input type="hidden" name="student" value="${documents.studentId}">
+        <input type="hidden" name="resume" value="${documents.resume.id}">
+        <input type="hidden" name="version" value="${documents.resume.version}">
+        <input type="hidden" name="date" value="${documents.today}">
+        <label class="flex items-center gap-2"><input class="checkbox checkbox-sm" type="checkbox" required>内容を確認しました</label>
+        <button class="btn btn-primary">PDFをダウンロード</button>
+    </form>
+</section>

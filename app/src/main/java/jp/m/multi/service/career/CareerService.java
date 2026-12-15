@@ -22,25 +22,36 @@ public final class CareerService {
 
     public CareerService(DataSource source) { this.source = source; }
 
-    public void save(LoginUserDto actor, CareerForm form) throws SQLException {
+    public long save(LoginUserDto actor, CareerForm form) throws SQLException {
         long owner = owner(actor);
         String operation = form.value("operation","");
         boolean master = operation.equals("company") || operation.equals("office");
-        if (!master && owner==0) throw new SecurityException();
+        if (master != (owner==0)) throw new SecurityException();
         if (operation.equals("step") && (!java.util.Set.of("CONSIDER","BRIEFING","DOCUMENT","WEB_TEST",
                 "WRITTEN","INTERVIEW_1","INTERVIEW_2","INTERVIEW_3","INTERVIEW_4","FINAL","OTHER")
                 .contains(form.value("kind","")) || !java.util.Set.of("HOME","COMPANY","SCHOOL","OTHER","TBD")
                 .contains(form.value("venue",""))))
             throw new IllegalArgumentException("選考種別と会場を選んでください。");
-        Jdbc.transaction(source,c -> {
-            if (master) edits.master(c,form,operation);
-            else edits.student(c,owner,actor.getAccountId(),form,operation);
+        return Jdbc.transactionResult(source,c -> {
+            if (!master) return edits.student(c,owner,actor.getAccountId(),form,operation);
+            edits.master(c,form,operation);
+            return 0L;
         });
     }
 
     static long owner(LoginUserDto user) {
         if (user == null || user.getProfileId() <= 0 || user.getAccountType() == null) throw new SecurityException();
         return user.getAccountType()==AccountType.STUDENT ? user.getProfileId() : 0;
+    }
+
+    public Overview dashboard(LoginUserDto user) throws SQLException {
+        long student = owner(user);
+        if (student == 0) throw new SecurityException();
+        return Jdbc.transactionResult(source, c -> {
+            var active = dao.activeApplications(c, student);
+            var stats = statistics(dao.cohort(c), student, "course");
+            return new Overview(active, null, List.of(), stats, dao.stages(c, active));
+        });
     }
 
     public Overview load(LoginUserDto user, Filter filter) throws SQLException {

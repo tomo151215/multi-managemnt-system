@@ -179,6 +179,48 @@
 .dashboard-menu details:has([aria-current]) summary { color:var(--shell-ink); }
 .dashboard-menu summary [data-index] { white-space:normal; }
 .is-collapsed .dashboard-menu summary a { justify-content:center; }
+
+/* 本文の状態色と対応するアクセント。選択中は輪郭と太字も使う。 */
+[data-account="STUDENT"] .dashboard-menu [data-index] { --menu-accent: #95bcff; }
+[data-account="STUDENT"] .dashboard-menu [data-index][data-menu-key="attendance"] { --menu-accent: #58e0be; }
+[data-account="STUDENT"] .dashboard-menu [data-index][data-menu-key="career"] { --menu-accent: #ffbd75; }
+[data-account="STUDENT"] .dashboard-menu [data-index][data-menu-key="qualifications"] { --menu-accent: #e1b1ff; }
+@media (width >= 64rem) {
+    [data-account="STUDENT"] .dashboard-sidebar {
+        --shell-tint: #102346;
+        --shell-ink: #fff;
+        --shell-line: #ffffff30;
+        --shell-selected: #274b92;
+        --color-primary: #70dfcf;
+        --color-base-content: #fff;
+        --tone-class: #fff;
+        color: #ebf1ff;
+        border: 0;
+    }
+    [data-account="STUDENT"] .dashboard-sidebar-top {padding-inline: 10px}
+    [data-account="STUDENT"] .dashboard-menu {padding: 20px 10px}
+    [data-account="STUDENT"] .dashboard-menu > ul {gap: 8px}
+    [data-account="STUDENT"] .dashboard-menu [data-index] {padding-inline: 11px; font-size: .92rem}
+    [data-account="STUDENT"] .dashboard-menu [data-index] svg {width:22px; height:22px; color:var(--menu-accent)}
+    [data-account="STUDENT"] .dashboard-menu :is(summary,a):is(:hover,:focus-visible) {
+        --icon-face: #223e70;
+        background:#223e70;
+        color:#fff;
+    }
+    [data-account="STUDENT"] .dashboard-menu :is(a[aria-current],summary:has([aria-current])) {
+        background: var(--shell-selected);
+        color:#fff;
+        font-weight:700;
+        box-shadow: inset 0 0 0 1px #70dfcf;
+    }
+    [data-account="STUDENT"] .dashboard-menu summary:has([aria-current]) a {--icon-face:var(--shell-selected)}
+    [data-account="STUDENT"] .dashboard-submenu.menu {color:#d7e4ff}
+    [data-account="STUDENT"] .dashboard-submenu.menu li a {min-height:44px}
+    [data-account="STUDENT"] .sidebar-logout-form {margin-inline:10px}
+    [data-account="STUDENT"] .sidebar-logout-button {color:#ffb8bd; padding-inline:11px}
+    [data-account="STUDENT"] .sidebar-logout-button:is(:hover,:focus-visible) {color:#fff}
+    [data-account="STUDENT"] .dashboard-sidebar :is(button,a,summary):focus-visible {outline-offset:-3px}
+}
 @media (width < 64rem) {
     .dashboard-sidebar {
         grid-area: 3 / 1;
@@ -208,4 +250,8 @@
         background:var(--shell-selected);color:var(--shell-ink);
     }
     .dashboard-menu li:has([aria-current=page]) summary { background:none!important; }
+    [data-account="STUDENT"] .dashboard-menu li:has([aria-current]) [data-index] {
+        box-shadow: inset 0 0 0 1.5px var(--color-primary);
+        font-weight: 700;
+    }
 }
