@@ -8,8 +8,8 @@
   <c:forEach var="day" items="${schedule.days}">
     <button type="button" class="month-cell" data-kind="${day.kind}" aria-haspopup="dialog"
        aria-current="${day.date==schedule.today?'date':'false'}"
-       aria-label="${day.getDateLabel()} ${day.getKindLabel()} ${day.holiday} 学校予定${day.items.size()}件 就職関連予定${day.appointments.size()}件"
-       hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}" hx-target="#schedule-detail" hx-swap="innerHTML" hx-push-url="false">
+       aria-label="${day.getDateLabel()} ${day.getKindLabel()} <c:out value='${day.holiday}'/> 学校予定${day.items.size()}件 就職関連予定${day.appointments.size()}件"
+       hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}" hx-target="#schedule-detail" hx-swap="innerHTML settle:0ms" hx-push-url="false">
       <time datetime="${day.date}">${day.date.dayOfMonth}<c:if test="${not empty day.holiday}"><small><c:out value="${day.holiday}"/></small></c:if></time>
       <c:if test="${not empty day.items}">
         <span class="badge tone-chip" data-kind="SCHOOL"><span class="long"><c:out value="${day.items[0].name}"/><c:if test="${day.items.size()>1}"> 他${day.items.size()-1}件</c:if></span><span class="count">学校${day.items.size()}</span></span>

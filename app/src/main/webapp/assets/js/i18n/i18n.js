@@ -16,7 +16,23 @@
         }
     }
 
-    function translateValue(value, language) {
+    // 「日」「月」は他の画面では期間の単位にもなるため、曜日の変換は時間割に限定する。
+    const weekdays = { 月: "Mon", 火: "Tue", 水: "Wed", 木: "Thu", 金: "Fri", 土: "Sat", 日: "Sun" };
+    function timetableLabel(value) {
+        if (Object.hasOwn(weekdays, value)) return weekdays[value];
+        return value
+            .replace(/^(\d{4})年(\d{1,2})月(?:(\d{1,2})日)?/, (_, y, m, d) => d ? y + "/" + m + "/" + d : y + "/" + m)
+            .replace(/（([月火水木金土日])）/, (_, day) => " (" + weekdays[day] + ")")
+            .replace(/(^| )(開校|休日|休校|長期休暇|日程未設定)(?= |$)/, (_, space, kind) => space + english[kind])
+            .replace(/学校予定(\d+)件/, "School events: $1")
+            .replace(/就職関連予定\s*(\d+)件/, "Career events: $1")
+            .replace(/^学校(\d+)$/, "Sch $1")
+            .replace(/^就活(\d+)$/, "Job $1")
+            .replace(/^(\d+)件$/, "$1")
+            .replace(/の授業$/, " classes");
+    }
+
+    function translateValue(value, language, element) {
         const dictionary = language === "en" ? english : japanese;
         const trimmed = value.trim();
         let translated = dictionary[trimmed];
@@ -35,6 +51,9 @@
             translated = translated.replace(/^(\d{4})年度$/, "Academic Year $1");
             translated = translated.replace(/^(\d+)限$/, "Period $1");
             translated = translated.replace(/^(\d+(?:\.\d+)?)点$/, "$1 points");
+            if (/[年月火水木金土日件学活授（]/.test(translated) && element?.closest("#student-schedule")) {
+                translated = timetableLabel(translated);
+            }
         }
 
         if (translated === undefined) {
@@ -84,7 +103,7 @@
             }
             const dock = activeLanguage === "en" && node.parentElement.classList.contains("dock-label");
             const next = dock ? dockLabels[node.parentElement.closest("a").dataset.menuKey]
-                : translateValue(originalText.get(node), activeLanguage);
+                : translateValue(originalText.get(node), activeLanguage, node.parentElement);
             if (node.nodeValue !== next) node.nodeValue = next;
         }
 
@@ -93,7 +112,7 @@
             ["placeholder", "title", "aria-label", "alt", "data-page-title"].forEach(function (name) {
                 if (!element.hasAttribute(name)) return;
                 const original = originalAttribute(element, name);
-                element.setAttribute(name, translateValue(original, activeLanguage));
+                element.setAttribute(name, translateValue(original, activeLanguage, element));
             });
         });
 
@@ -157,6 +176,9 @@
     window.dashboardI18n = {
         getLanguage: function () {
             return activeLanguage;
+        },
+        applyTo: function (root) {
+            applyLanguage(activeLanguage, root);
         },
         translate: function (value) {
             return translateValue(value, activeLanguage);

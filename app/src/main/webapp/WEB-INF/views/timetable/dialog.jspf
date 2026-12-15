@@ -6,4 +6,5 @@
         </div>
         <div id="schedule-detail" class="dialog-body" aria-live="polite"></div>
     </div>
+    <form method="dialog" class="modal-backdrop" hx-boost="false"><button tabindex="-1" aria-label="閉じる"></button></form>
 </dialog>

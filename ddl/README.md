@@ -17,22 +17,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1
 4. `checks_passed=53` と `Installed multi_management_system. Students 60 / staff 10.` を確認します。対象DBがない場合も同じコマンドで新規作成できます。
 5. アプリの接続ユーザーに対象DBの `SELECT, INSERT, UPDATE, DELETE, EXECUTE` があることを確認し、[アプリの設定とビルド](../doc/別PCへの移行手順.md)を済ませてTomcatを起動します。以前のセッションからログアウトし、下記のIDでログインし直します。
 
-### 既存DBを維持して別名に導入する
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1 -Database multi_management_test -User root
-```
-
-`-ResetDatabase` を省くと、既存オブジェクトがあるDBへの投入を拒否します。新しいDBを使う場合は、アプリの接続先もその名前に合わせます。学校暦などの変更だけを既存データに適用する手順は[既存DBの移行](../doc/データベースセットアップ.md)にあります。
-
-### 既存DBを変更せずに一括テストする
-
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1 -User root -CheckOnly
-```
-
-ランダムな名前の検証用DBで構築、投入、初期検査と[受入テスト](verify/acceptance.sql)を実行し、終了時にそのDBだけを削除します。既存DBを作り直す際も、削除前に同じ検証が走ります。新規・空DBへの通常導入は初期検査までです。照合用のSQLは[要件別の確認例](../doc/データベースセットアップ.md#要件別の確認例)を参照してください。
-
 ## テスト用ログイン
 
 | 区分 | ログインID | パスワード |

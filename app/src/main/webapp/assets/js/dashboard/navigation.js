@@ -81,6 +81,14 @@
         }
     });
     document.body.addEventListener("htmx:afterSwap", function (event) {
+        if (event.target.id === "student-schedule") {
+            const page = document.getElementById("dashboard-page");
+            const changedTab = page.dataset.activeTab !== event.target.dataset.tab;
+            page.dataset.activeTab = event.target.dataset.tab;
+            clearError();
+            sync(changedTab);
+            return;
+        }
         if (!isMenu(event) && !(event.target instanceof Element && event.target.id === "dashboard-page")) return;
         clearError();
         sync(true);

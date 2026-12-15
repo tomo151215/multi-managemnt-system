@@ -170,16 +170,60 @@
         }));
     }
 
-    document.addEventListener("htmx:beforeRequest", ({ detail }) => {
-        if (detail.target?.id !== "schedule-detail") return;
-        detail.target.textContent = "予定を読み込んでいます…";
-        openPanel(detail.target.closest("dialog"));
-    });
-    document.addEventListener("htmx:afterRequest", ({ detail }) => {
-        if (detail.target?.id === "schedule-detail" && detail.failed) {
-            detail.target.textContent = "予定を読み込めませんでした。閉じてもう一度日付を選んでください。";
+    // 後から選ばれた日付を優先し、遅れて届いた応答による表示・履歴の巻き戻しを防ぐ。
+    let scheduleRequest;
+    function clearScheduleRequest() {
+        if (!scheduleRequest) return;
+        const { target, loading, timer } = scheduleRequest;
+        target.removeAttribute("aria-busy");
+        clearTimeout(timer);
+        if (loading) loading.hidden = true;
+        scheduleRequest = null;
+    }
+
+    document.addEventListener("htmx:beforeRequest", ({ detail: { target, elt, xhr } }) => {
+        if (target?.id === "dashboard-page") clearScheduleRequest();
+        if (target?.id !== "student-schedule" && target?.id !== "schedule-detail") return;
+        clearScheduleRequest();
+        target.setAttribute("aria-busy", "true");
+        const loading = target.querySelector(".schedule-loading");
+        const timer = loading && setTimeout(() => { loading.hidden = false; }, 150);
+        scheduleRequest = { xhr, target, loading, timer };
+        // 同一フォームの次の送信は HTMX のキューに入る。先の応答で入力を消さない。
+        const date = elt.querySelector("#schedule-date");
+        const requested = date?.value;
+        // 差し替えで DOM から外れたリクエスト元でも判定できるよう、要素に直接登録する。
+        const check = event => {
+            if (xhr !== scheduleRequest?.xhr || !target.isConnected || date?.value !== requested) event.preventDefault();
+        };
+        elt.addEventListener("htmx:beforeOnLoad", check);
+        xhr.addEventListener("loadend", () => {
+            elt.removeEventListener("htmx:beforeOnLoad", check);
+            if (xhr === scheduleRequest?.xhr) clearScheduleRequest();
+        }, { once: true });
+        if (target.id === "student-schedule") {
+            target.querySelector("[data-schedule-error]").textContent = "";
+        } else {
+            target.textContent = window.dashboardI18n.translate("予定を読み込んでいます…");
+            openPanel(target.closest("dialog"));
         }
     });
+
+    function finishScheduleRequest({ type, detail: { target, failed, xhr } }) {
+        if (!scheduleRequest || xhr !== scheduleRequest.xhr) return;
+        if (!failed && type === "htmx:afterRequest") return;
+        if (target.id === "schedule-detail") {
+            target.textContent = window.dashboardI18n.translate("予定を読み込めませんでした。閉じてもう一度日付を選んでください。");
+        } else {
+            const date = target.querySelector("#schedule-date");
+            if (date) date.value = date.defaultValue;
+            target.querySelector("[data-schedule-error]").textContent =
+                window.dashboardI18n.translate("時間割を更新できませんでした。もう一度お試しください。");
+        }
+    }
+    for (const event of ["htmx:afterRequest", "htmx:sendError", "htmx:timeout"]) {
+        document.addEventListener(event, finishScheduleRequest);
+    }
 
     const ready = new WeakSet();
     function init() {

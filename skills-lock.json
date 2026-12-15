@@ -1,10 +1,17 @@
 {
   "skills": {
     "daisyui": {
-      "commit": "42c76795161d81b723988e5b7848c07697abbce0",
+      "commit": "6b542047b900ec4c5a864c8397afc7486883b8be",
       "computedHash": "1585d0a690f9507ed11b0e744b56b6fdbccd8e11ae192e0b1f71814cc312c687",
-      "skillPath": "skills/daisyui/SKILL.md",
+      "skillPath": ".agents/skills/daisyui/SKILL.md",
       "source": "saadeghi/daisyui",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "8b1c52645dde6310ec1e2635b26ee59cd54a28c1",
+      "computedHash": "a05b1e73d66195a9cc5fb3136c4a6d038e57c8033c69bd5319473b8b03f4d68c",
+      "skillPath": ".agents/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github"
     }
   },

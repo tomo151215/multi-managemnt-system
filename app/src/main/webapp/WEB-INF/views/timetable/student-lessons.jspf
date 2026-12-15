@@ -1,0 +1,98 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="marks" value="${{'PRESENT':'出席','ABSENT':'欠席','LATE':'遅刻','EARLY':'早退','EXCUSED':'公欠','UNCONFIRMED':'未確定'}}"/>
+<c:set var="kinds" value="${{'NORMAL':'通常授業','HR':'ホームルーム','EXAM':'試験','EVENT':'行事'}}"/>
+<c:set var="matrix" value="${schedule.getRows()}"/>
+<c:if test="${tab == 'day'}">
+  <c:set var="day" value="${schedule.days[0]}"/>
+  <div class="school-day" data-kind="${day.kind}">
+    <time datetime="${day.date}">${day.getDateLabel()}</time>
+    <span class="badge schedule-badge">${day.getKindLabel()}</span>
+    <c:if test="${not empty day.holiday}"><strong class="ink"><c:out value="${day.holiday}"/></strong></c:if>
+    <span class="school-term"><span>${day.getSchoolYear()}年度</span> <span>${day.getTermLabel()}</span></span>
+  </div>
+</c:if>
+<c:if test="${tab == 'week' or not empty matrix}">
+  <table class="table class-grid ${tab}" aria-label="${schedule.getPeriodLabel()}の授業">
+    <colgroup><col class="class-axis"><col span="${schedule.days.size()}"></colgroup>
+    <c:if test="${tab == 'week'}">
+      <c:set var="weekUnset" value="${true}"/>
+      <thead><tr>
+        <td></td>
+        <c:forEach var="day" items="${schedule.days}">
+          <c:set var="weekUnset" value="${weekUnset and day.kind == 'UNSET'}"/>
+          <th scope="col" data-kind="${day.kind}">
+            <a href="${scheduleUrl}?tab=day&amp;date=${day.date}" aria-current="${day.date == schedule.today ? 'date' : 'false'}"
+               title="${day.getDateLabel()} ${day.getKindLabel()} <c:out value='${day.holiday}'/>">
+              <span>${day.getWeekday()}</span><time datetime="${day.date}">${day.date.dayOfMonth}</time>
+              <span class="sr-only">${day.getKindLabel()}</span>
+              <span class="sr-only">日別で表示</span>
+            </a>
+          </th>
+        </c:forEach>
+      </tr></thead>
+    </c:if>
+    <tbody>
+      <c:forEach var="row" items="${matrix}">
+        <c:set var="period"><c:out value="${row.axis.name}" default="未設定"/></c:set>
+        <c:set var="hours">
+          <c:choose>
+            <c:when test="${not empty row.axis.start and not empty row.axis.end}">
+              <span>${row.axis.start}</span><span class="range-mark">–</span><span>${row.axis.end}</span>
+            </c:when>
+            <c:otherwise>時間未設定</c:otherwise>
+          </c:choose>
+        </c:set>
+        <tr>
+          <th scope="row">${period}<small class="class-hours">${hours}</small></th>
+          <c:forEach var="cell" items="${row.cells}" varStatus="col">
+            <c:set var="day" value="${schedule.days[col.index]}"/>
+            <td data-kind="${day.kind}">
+              <c:forEach var="lesson" items="${cell}">
+                <%@ include file="student-lesson.jspf" %>
+              </c:forEach>
+            </td>
+          </c:forEach>
+        </tr>
+      </c:forEach>
+    </tbody>
+  </table>
+</c:if>
+<c:if test="${empty matrix and (tab == 'week' or (empty day.notice and day.kind != 'UNSET'))}">
+  <p class="schedule-empty">${weekUnset ? '日程未設定' : tab == 'week' ? 'この週の授業はありません。' : 'この日の授業はありません。'}</p>
+</c:if>
+<c:forEach var="day" items="${schedule.days}">
+  <c:if test="${not empty day.items or not empty day.appointments or not empty day.notice or (tab == 'week' and not empty day.holiday)}">
+    <div class="schedule-notes">
+      <c:if test="${tab == 'week'}"><time datetime="${day.date}">${day.date.monthValue}/${day.date.dayOfMonth}（${day.getWeekday()}）</time></c:if>
+      <div class="grid min-w-0 gap-2">
+        <c:if test="${tab == 'week' and not empty day.holiday}"><strong class="ink" data-kind="HOLIDAY"><c:out value="${day.holiday}"/></strong></c:if>
+        <c:if test="${not empty day.notice}"><p class="alert alert-warning alert-soft"><c:out value="${day.notice}"/></p></c:if>
+        <c:forEach var="item" items="${day.items}">
+          <p class="school-item" data-kind="SCHOOL">
+            <strong class="ink"><c:out value="${item.kind}"/></strong>
+            <span><c:out value="${item.name}"/></span>
+          </p>
+        </c:forEach>
+        <c:choose>
+          <c:when test="${empty inDialog and day.appointments.size() > (tab == 'week' ? 1 : 3)}">
+            <a class="btn tone-chip justify-self-start" data-kind="JOB" aria-haspopup="dialog"
+               href="${scheduleUrl}?tab=day&amp;date=${day.date}" hx-target="#schedule-detail" hx-swap="innerHTML settle:0ms" hx-push-url="false">
+              <span>就職関連予定</span> <span>${day.appointments.size()}件</span>
+            </a>
+          </c:when>
+          <c:otherwise>
+            <c:forEach var="job" items="${day.appointments}">
+              <a class="job-item ink link link-hover" data-kind="JOB" hx-target="#dashboard-page" hx-sync="#dashboard-menu:replace"
+                 href="<c:url value='/app/career/applications'/>?application=${job.application}">
+                <strong>${job.time}</strong>
+                <span><c:out value="${job.company}"/></span>
+                <span><c:out value="${job.getKindLabel()}"/></span>
+                <c:if test="${not empty job.place}"><span><c:out value="${job.place}"/></span></c:if>
+              </a>
+            </c:forEach>
+          </c:otherwise>
+        </c:choose>
+      </div>
+    </div>
+  </c:if>
+</c:forEach>

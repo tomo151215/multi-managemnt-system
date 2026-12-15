@@ -1,0 +1,45 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="mark" value="${empty lesson.attendance ? 'UNCONFIRMED' : lesson.attendance}"/>
+<c:set var="attendanceBadge">
+  <c:if test="${not day.date.isAfter(schedule.today)}">
+    <span class="badge schedule-badge" data-kind="${mark}">${marks[mark]}</span>
+  </c:if>
+</c:set>
+<c:set var="room"><c:out value="${lesson.room}" default="教室未定"/></c:set>
+<c:set var="teacher"><c:out value="${lesson.teacher}" default="担当未定"/></c:set>
+<button type="button" class="class-slot" data-lesson="${day.date}" data-kind="${lesson.kind}"
+        aria-haspopup="dialog" aria-controls="lesson-dialog">
+  <span class="sr-only">${day.getDateLabel()} ${period}</span>
+  <strong class="class-subject">
+    <c:if test="${lesson.kind == 'EVENT' or lesson.kind == 'EXAM'}"><span class="class-kind">${kinds[lesson.kind]}</span></c:if>
+    <c:out value="${lesson.name}"/>
+  </strong>
+  <span class="class-room">${room}</span>
+  <span class="class-teacher">${teacher}</span>
+  ${attendanceBadge}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+</button>
+<%-- 一覧と同じ取得結果を使い、コマの切替時は詳細部分だけを複製する。 --%>
+<template>
+  <article class="lesson-profile" data-kind="${lesson.kind}">
+    <header>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <time datetime="${day.date}">${day.getDateLabel()}</time>
+        <span>${period}</span>
+        <span class="class-hours">${hours}</span>
+      </div>
+      <h3><c:out value="${lesson.name}"/></h3>
+      <div class="flex flex-wrap items-center gap-3">
+        <span>${kinds[lesson.kind]}</span>
+        <c:if test="${lesson.planned}"><span>実施枠未登録</span></c:if>
+      </div>
+    </header>
+    <dl>
+      <div><dt>教室</dt><dd>${room}</dd></div>
+      <div><dt>担当教員</dt><dd>${teacher}</dd></div>
+      <div><dt>コース</dt><dd><c:out value="${lesson.course}"/></dd></div>
+      <div><dt>クラス</dt><dd><c:out value="${lesson.className}"/></dd></div>
+      <c:if test="${not day.date.isAfter(schedule.today)}"><div><dt>出欠</dt><dd>${attendanceBadge}</dd></div></c:if>
+    </dl>
+  </article>
+</template>
