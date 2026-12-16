@@ -9,6 +9,7 @@
 | 目的 | 参照先 |
 | --- | --- |
 | 別PCに開発環境を準備する | [別PCへの移行手順](doc/別PCへの移行手順.md) |
+| 開発DBを削除してテストデータを入れ直す | [一括更新とログイン情報](ddl/README.md) |
 | デモデータで検証する | [検証データと受入SQL](doc/データベースセットアップ.md) |
 | 仕様を確認する | [要件定義書](doc/要件定義書.md) ・ [論理ER図](doc/論理ER図.drawio.pdf) ・ [物理テーブル設計](doc/物理テーブル設計.html) |
 | 画面と業務ルールを照合する | [画面実装計画・運用と検証結果](doc/画面実装計画.md) ・ [DBML](dbml/) |
@@ -33,7 +34,8 @@ app/
   src/test/                Javaとフロントエンドのテスト
 dbml/                      テーブル定義、物理列名、参照関係と制約
 ddl/
-  README.md                各PCでの一括導入とテスト用ログイン情報
+  README.md                一括更新とテスト用ログイン情報
+  reset.cmd                開発DBを全削除してテーブルとテストデータを再作成
   setup_database.ps1       ローカルDBの作成・再構築・事前検証
   schema/                  構築順、tables/ 配下の52表、学校暦と業務制約
   migrations/              既存DB向けの変更SQL
@@ -43,17 +45,15 @@ ddl/
 doc/                       仕様・設計・手順書と参考資料
 ```
 
-**既存DBでの更新**　アプリを切り替える前に [学校日キーと予定の移行手順](doc/データベースセットアップ.md#学校日キーと予定の移行) を確認してください。授業・出欠連絡・予約などは同じ日付キーを参照し、土日・祝休日の判定は [学校暦の定義](ddl/schema/calendar.sql) に集約しています。
+## 開発DBの一括更新
 
-## 開発DBの一括導入
-
-[チーム用の手順・ログインIDとパスワード](ddl/README.md)を確認し、Tomcatを停止してリポジトリ直下で実行します。**次のコマンドはローカルの指定DBを削除して作り直します。バックアップは作りません。** 空のDBに新規導入する場合は `-ResetDatabase` を省き、事前検証だけなら `-CheckOnly` に置き換えてください。
+Tomcatを停止し、リポジトリ直下で次を実行します。**ローカルの `127.0.0.1:3306/multi_management_system` を丸ごと削除して作り直します。バックアップは作りません。** 接続先が違う場合や検証だけ行う場合は[一括更新の手順](ddl/README.md)を確認してください。
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1 -Database multi_management_system -User root -ResetDatabase
+.\ddl\reset.cmd
 ```
 
-[DDLの実行順](ddl/schema/install.sql)と[データの投入順](ddl/seed/install.sql)を管理しています。追加・削除時には検査と設計資料も更新してください。
+表示された対象を確認してMySQLの `root` パスワードを入力すると、[テーブル作成](ddl/schema/install.sql)から[テストデータ投入](ddl/seed/install.sql)と整合性検査まで自動で実行します。既存データを引き継ぐ場合は[別PCへの移行手順](doc/別PCへの移行手順.md)を参照してください。
 
 ## ビルドとテスト
 

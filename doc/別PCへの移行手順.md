@@ -67,7 +67,7 @@ mysql.exe --protocol=TCP --host=127.0.0.1 --port=3306 -u root -p --execute="SELE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1 -Server 127.0.0.1 -Port 3306 -Database multi_management_test -User root
 ```
 
-`checks_passed=53` と `Installed multi_management_test. Students 60 / staff 10.` を確認します。チームで既存のローカルDBを作り直す場合は、[削除対象と一括導入の手順](../ddl/README.md)を確認してから `-ResetDatabase` を付けてください。既存の全データが消えます。バックアップの自動作成はありません。
+`checks_passed=53` と `Installed multi_management_test. Students 60 / staff 10.` を確認します。次回以降、この検証DBを作り直す場合は[削除対象と一括更新の手順](../ddl/README.md)を確認してから `.\ddl\reset.cmd -Database multi_management_test` を実行します。指定したDBの全データが消えます。バックアップの自動作成はありません。
 
 アプリ用の接続ユーザーを準備します。以下はローカルの専用ユーザー `multi_app` を新規発行するSQLの例です。管理ユーザーでMySQLに接続し、プレースホルダーをそのPC用のパスワードに置き換えて実行します。ユーザーが既にある場合は既存の認証情報を使い、対象DBの権限を確認します。
 

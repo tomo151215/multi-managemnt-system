@@ -25,15 +25,26 @@ $utf8 = [Text.UTF8Encoding]::new($false,$true)
 # errors inside included files fatal, including client versions that continue on SOURCE.
 function Read-InstallBatch([string]$Manifest) {
     $lines = [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $Manifest),$utf8)
+    $includes = @{}
     $batch = foreach ($line in $lines) {
         if ($line -match '^SOURCE ((?:schema/(?:tables/)?|seed/|verify/)[a-z0-9_]+\.sql)$') {
             $name = $Matches[1]
+            if ($includes.ContainsKey($name)) { throw "Duplicate SOURCE in ${Manifest}: $name" }
+            $includes[$name] = $true
             "-- $name"
             [IO.File]::ReadAllText((Join-Path $PSScriptRoot $name),$utf8)
         } elseif ($line -match '^\s*SOURCE\b') {
             throw "Invalid include in $Manifest"
         } else {
             $line
+        }
+    }
+    # An unlisted SQL file would silently be left out of every rebuild.
+    $directory = Join-Path $PSScriptRoot (Split-Path -Parent $Manifest)
+    foreach ($file in Get-ChildItem -LiteralPath $directory -File -Recurse -Filter '*.sql') {
+        $relative = $file.FullName.Substring($PSScriptRoot.Length + 1).Replace('\','/')
+        if ($relative -ne $Manifest -and !$includes.ContainsKey($relative)) {
+            throw "Missing SOURCE in ${Manifest}: $relative"
         }
     }
     $sql = $batch -join [Environment]::NewLine
@@ -100,6 +111,9 @@ $seed = Read-InstallBatch 'seed/install.sql'
 $acceptance = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'verify/acceptance.sql'),$utf8)
 if ($schema -notmatch 'CREATE TABLE' -or $seed -notmatch 'AS checks_passed' -or $seed -notmatch '(?m)^COMMIT;') {
     throw 'Incomplete install manifests.'
+}
+if ($ResetDatabase) {
+    Write-Host "RESET: $Server port $Port / $Database. All existing data will be deleted. No backup." -ForegroundColor Yellow
 }
 if (!$PSBoundParameters.ContainsKey('Password')) {
     $Password = Read-Host "MySQL password for $User on $Server port $Port" -AsSecureString
