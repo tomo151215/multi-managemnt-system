@@ -11,7 +11,8 @@ param(
     [int]$Port = 3306,
     [SecureString]$Password,
     [Parameter(ParameterSetName='Install')][switch]$ResetDatabase,
-    [Parameter(ParameterSetName='Test',Mandatory)][switch]$CheckOnly
+    [Parameter(ParameterSetName='Test',Mandatory)][switch]$CheckOnly,
+    [Parameter(ParameterSetName='Connect',Mandatory)][switch]$TestConnection
 )
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
@@ -57,7 +58,10 @@ function Read-InstallBatch([string]$Manifest) {
 function Invoke-LocalMySql([string]$Sql) {
     $info = [Diagnostics.ProcessStartInfo]::new()
     $info.FileName = $client
-    $info.Arguments = "--no-defaults --no-login-paths --protocol=tcp --host=$Server --port=$Port --user=$User --connect-timeout=5 --skip-reconnect --batch --skip-column-names --default-character-set=utf8mb4"
+    # Older mysql clients cannot parse --no-login-paths. Point their login file
+    # at an unused path so saved credentials and connection options stay disabled.
+    $info.EnvironmentVariables['MYSQL_TEST_LOGIN_FILE'] = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+    $info.Arguments = "--no-defaults --protocol=tcp --host=$Server --port=$Port --user=$User --connect-timeout=5 --skip-reconnect --batch --skip-column-names --default-character-set=utf8mb4"
     $info.UseShellExecute = $false
     $info.CreateNoWindow = $true
     $info.RedirectStandardInput = $true
@@ -75,8 +79,9 @@ function Invoke-LocalMySql([string]$Sql) {
         $output = $process.StandardOutput.ReadToEndAsync()
         $errors = $process.StandardError.ReadToEndAsync()
         $bytes = $utf8.GetBytes($Sql + [Environment]::NewLine)
+        $writeError = $null
         try { $process.StandardInput.BaseStream.Write($bytes,0,$bytes.Length) }
-        catch [IO.IOException] { if (!$process.HasExited) { throw } }
+        catch [IO.IOException] { $writeError = $_ }
         finally { $process.StandardInput.Close() }
         $process.WaitForExit()
         $result = $output.GetAwaiter().GetResult().Trim()
@@ -85,6 +90,7 @@ function Invoke-LocalMySql([string]$Sql) {
             if ($result) { Write-Host $result }
             throw "mysql failed. $reason"
         }
+        if ($writeError) { throw $writeError }
         return $result
     } finally {
         $process.Dispose()
@@ -112,6 +118,7 @@ $acceptance = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'verify/acceptance
 if ($schema -notmatch 'CREATE TABLE' -or $seed -notmatch 'AS checks_passed' -or $seed -notmatch '(?m)^COMMIT;') {
     throw 'Incomplete install manifests.'
 }
+Write-Host "MySQL client: $client"
 if ($ResetDatabase) {
     Write-Host "RESET: $Server port $Port / $Database. All existing data will be deleted. No backup." -ForegroundColor Yellow
 }
@@ -119,6 +126,10 @@ if (!$PSBoundParameters.ContainsKey('Password')) {
     $Password = Read-Host "MySQL password for $User on $Server port $Port" -AsSecureString
 }
 $status = Get-TargetStatus
+if ($TestConnection) {
+    Write-Host "Connected to $Server port $Port. Target: $Database. No changes made."
+    return
+}
 $exists = $status[3] -eq '1'
 $populated = [int]$status[4] + [int]$status[6] + [int]$status[7] -gt 0
 if (!$CheckOnly -and $populated) {

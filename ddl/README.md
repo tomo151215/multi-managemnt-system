@@ -60,6 +60,14 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1
 
 ## エラー時の確認
 
+別PCでパスワード入力後にエラーが出る場合は、リポジトリ直下のPowerShellで次を実行します。接続先の情報を読み取るだけで、DBの作成・削除やデータ投入は行いません。
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\ddl\setup_database.ps1 -TestConnection
+```
+
+`Connected to` が出れば接続成功です。`unknown option '--no-login-paths'` が出る場合は、修正後の `ddl/setup_database.ps1` が別PCにも反映されているか確認してください。複数のMySQLがある場合は、表示された `MySQL client` のパスも確認します。
+
 - `mysql.exe` が見つからない場合はMySQLの `bin` にPATHを通します。管理ユーザーにはDBの作成・削除と、表・関数・ビュー・プロシージャ・トリガーの作成権限などが必要です。バイナリログが有効な環境では関数作成権限も確認してください。
 - 未知のDB、システムDB、外部ホスト、不正な名前は拒否されます。既存のDB名を指定する場合は `account`、`student`、`staff` を確認します。別用途のDBはそのまま残し、空き名を指定してください。
 - 事前検証が失敗した場合は対象DBを削除していません。`failed_check` や最初のエラーを確認し、修正後に `-CheckOnly` を再実行します。接続中・更新中のエラーでは他の接続の処理が完了してから再実行します。
