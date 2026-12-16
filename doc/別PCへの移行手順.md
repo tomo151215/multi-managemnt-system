@@ -143,18 +143,21 @@ Set-Location ..
 ```
 
 - VS Codeでリポジトリのルートを開き、Java拡張機能で `app/pom.xml` を読み込みます。旧パスを参照する場合は `Developer: Reload Window`、必要に応じて `Java: Clean Java Language Server Workspace` を実行します。
-- Community Server Connectorの **Servers** で既存のTomcat 11を選びます。未登録なら **Create New Server** からローカルのTomcatのルートを選択します。**Edit Server** で `args.override.boolean` を `true` にし、`args.vm.override.string` 内の `-Dapp.local.config` を手順4で確認した絶対パスに置き換えます。空白を含むパスはVM引数全体を引用符で囲みます。
-- 旧デプロイ登録を外して、**Add Deployment** から `app/target/multi-management-system` を登録します。コンテキストパスは `/multi-management-system` です。スタンドアロンのTomcatなら成果物 `app/target/multi-management-system.war` をデプロイし、同じ接続設定をJVMに渡します。
-
-VM引数の例です。
+- Community Server Connectorの **Servers** でTomcat 11を停止し、右クリックして **Edit Server** を開きます。未登録なら **Create New Server** でローカルのTomcatを先に登録します。
+- `args.override.boolean` を有効にします。文字列で表示される場合は `"false"` を `"true"` に変更します。
+- `args.vm.override.string` の既存引数を残し、末尾に半角スペースを入れて次の引数を追加します。パスは手順4で確認した各PCの絶対パスに変更します。すでに `-Dapp.local.config` がある場合はその値だけを変更します。
 
 ```text
 -Dapp.local.config=C:/Users/example/Git/multi-management-system/app/config/DB_Connection.properties
 ```
 
+- パスに空白がある場合はJSON文字列内で `-Dapp.local.config=\"C:/My Projects/multi-management-system/app/config/DB_Connection.properties\"` のように引用符をエスケープします。**Ctrl+S** で保存し、Edit Serverを開き直して設定を確認します。サーバー設定はGitで共有されないため各PCで保存します。
+- 以前にTomcatの `conf/catalina.properties` に `app.local.config=...` を追加していた場合は、その行だけを削除します。
+- **Add Deployment** から `app/target/multi-management-system` を登録します。コンテキストパスは `/multi-management-system` です。
+
 ## 6. 起動と切り替えを確認する
 
-1. Tomcatを起動し、[ログイン画面](http://localhost:8080/multi-management-system/app/auth/login) を開きます。VS Codeが公開を要求する場合は **Publish Server (Full)** を実行します。
+1. VS Codeの **Servers** からTomcatを起動し、[ログイン画面](http://localhost:8080/multi-management-system/app/auth/login) を開きます。VS Codeが公開を要求する場合は **Publish Server (Full)** を実行します。
 2. 3-Aでは [デモアカウント一覧](../ddl/README.md#テスト用ログイン) の生徒・教職員でログインします。時間割、出欠・成績、就活、写真を開き、選んだ検証DBのデータが表示されることを確認します。
 3. 3-B・3-Cでは復元・変換先の承認済みアカウントでログインし、対象年度の代表記録と写真・PDFを照合します。集計の差や写真の欠落があれば接続の切り替えを保留します。
 4. 正常に動作した後、旧フォルダに残る設定の複製や `target`、`node_modules` を確認します。元DBとバックアップは必要な保全期間に合わせて管理します。

@@ -69,7 +69,7 @@ npm.cmd test
 mvn.cmd clean verify
 ```
 
-Tomcat に `app/target/multi-management-system` を登録し、VM引数 `-Dapp.local.config` に接続設定ファイルの絶対パスを指定します。起動後に [ログイン画面](http://localhost:8080/multi-management-system/app/auth/login) を開きます。
+VS Codeの **Servers → Tomcat 11 → Edit Server** で `args.override.boolean` を有効にし、既存の `args.vm.override.string` の末尾に空白と `-Dapp.local.config=接続設定ファイルの絶対パス` を追加して保存します。[各PCでの設定手順](doc/別PCへの移行手順.md)に従って `app/target/multi-management-system` を登録し、Serversから起動して[ログイン画面](http://localhost:8080/multi-management-system/app/auth/login)を開きます。
 
 ## 帳票と写真の設定
 
