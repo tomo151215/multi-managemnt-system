@@ -1,38 +1,59 @@
 (() => {
     "use strict";
-    let active;
-    function shrink() {
-        if (!active) return;
-        active.style.removeProperty("height");
-        active.setAttribute("aria-expanded","false");
-        active.firstElementChild.style.removeProperty("translate");
-        active = null;
-    }
-    document.addEventListener("click", event => {
-        const slot = event.target.closest(".lesson-slot");
-        const wasOpen = slot === active;
-        shrink();
-        if (!slot || wasOpen) return;
-        active = slot;
-        slot.style.height = slot.offsetHeight + "px";
-        slot.setAttribute("aria-expanded","true");
-        const tile = slot.firstElementChild;
-        const bounds = slot.closest(".modal-box, .dashboard-content").getBoundingClientRect();
-        const box = tile.getBoundingClientRect();
-        const dx = Math.max(bounds.left + 10 - box.left, Math.min(0, bounds.right - 16 - box.right));
-        const dy = Math.max(bounds.top + 10 - box.top, Math.min(0, bounds.bottom - 10 - box.bottom));
-        tile.style.translate = dx + "px " + dy + "px";
-    });
-    document.addEventListener("keydown", event => {
-        if (event.key !== "Escape" || !active) return;
-        event.preventDefault();
-        shrink();
-    });
-    document.addEventListener("focusin", e => { if (!active?.contains(e.target)) shrink(); });
-    window.addEventListener("resize", shrink);
-    document.addEventListener("htmx:beforeSwap", shrink);
     document.addEventListener("change", ({target}) => {
         if (target.id === "schedule-date" && target.validity.valid) target.form.requestSubmit();
+    });
+
+    // 初期表示だけ当日の列を時限軸の右に収める。日別詳細を閉じた後は横位置を保つ。
+    const schedules = new WeakSet();
+    function initSchedule(event) {
+        const root = document.querySelector(".schedule-page");
+        if (!root || schedules.has(root)) return;
+        schedules.add(root);
+        const current = root.querySelector(".schedule-surface [aria-current=date]");
+        const scroll = current?.closest(".class-scroll");
+        if (scroll && scroll.scrollWidth > scroll.clientWidth) {
+            const axis = scroll.querySelector("th").offsetWidth;
+            const center = current.getBoundingClientRect().left + current.offsetWidth / 2;
+            scroll.scrollLeft += center - scroll.getBoundingClientRect().left - (scroll.clientWidth + axis) / 2;
+        }
+        // 年間の全日を順に Tab 移動せず、月ごとに一度だけ日付に入る。
+        for (const month of root.querySelectorAll(".month-grid, .annual-month")) {
+            const first = month.querySelector("[aria-current=date]") || month.querySelector("button");
+            for (const day of month.querySelectorAll("button")) day.tabIndex = day === first ? 0 : -1;
+            month.setAttribute("role", "group");
+            month.setAttribute("aria-describedby", "schedule-key-help");
+        }
+        if (current?.matches("button") && event?.detail?.requestConfig?.elt?.id === "schedule-today") {
+            current.focus({ preventScroll: true });
+            current.scrollIntoView({ block: "center" });
+        }
+    }
+    initSchedule();
+    document.addEventListener("htmx:afterSettle", initSchedule);
+    document.addEventListener("htmx:historyRestore", initSchedule);
+    document.addEventListener("focusin", ({target}) => {
+        if (!target.matches(".schedule-page :is(.month-grid, .annual-month) button")) return;
+        const previous = target.parentElement.querySelector('[tabindex="0"]');
+        if (previous) previous.tabIndex = -1;
+        target.tabIndex = 0;
+    });
+    document.addEventListener("keydown", event => {
+        const {target, key} = event;
+        if (!(target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+        if (target.closest(".schedule-page #lesson-dialog")) {
+            if (key === "ArrowLeft") target.closest("dialog").querySelector("[data-lesson-prev]").click();
+            else if (key === "ArrowRight") target.closest("dialog").querySelector("[data-lesson-next]").click();
+            else return;
+            event.preventDefault();
+            return;
+        }
+        if (!target.matches(".schedule-page :is(.month-grid, .annual-month) button")) return;
+        const offset = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[key];
+        if (!offset) return;
+        const dates = [...target.closest(".schedule-surface").querySelectorAll(".month-cell, .annual-month button")];
+        event.preventDefault();
+        dates[dates.indexOf(target) + offset]?.focus();
     });
 
     // 日・週の HTML に含まれる詳細を使う。週の表は行が時刻順なので、日付で安定ソートする。
@@ -73,9 +94,144 @@
     }
 
     document.addEventListener("click", event => {
-        const trigger = event.target.closest("#student-schedule [data-lesson]");
+        const trigger = event.target.closest(".schedule-page [data-lesson]");
         if (trigger) openLesson(trigger);
     });
+})();
+
+// 教職員の編集画面では、表示中の対象と未反映の絞り込み条件を混同させない。
+(() => {
+    "use strict";
+    function syncFilters() {
+        const date = document.querySelector("[data-change-date]");
+        const choice = document.querySelector("[data-plan-filter]");
+        const help = document.querySelector("[data-filter-help]");
+        if (!help) return;
+        const changedDate = date && date.value !== date.defaultValue;
+        const changedCourse = choice && choice.selectedIndex !== Math.max(0,
+            [...choice.options].findIndex(option => option.defaultSelected));
+        const course = document.querySelector("[data-change-course]");
+        if (course) course.hidden = changedDate;
+        help.hidden = !changedDate && !changedCourse;
+        const plan = document.querySelector("[data-change-plan]");
+        if (plan) plan.hidden = !help.hidden;
+    }
+
+    function syncRange(form) {
+        const [start, end] = form.querySelectorAll('input[type="date"]');
+        end.min = start.value || start.min;
+    }
+
+    function syncSlot(form) {
+        const { display, event, eventName } = form.elements;
+        const isEvent = display.value === "EVENT";
+        form.querySelector("[data-change-event]").hidden = !isEvent;
+        // 日別変更では、既存の行事への参加と新規作成のうち一方だけを送る。
+        if (!isEvent) event.value = "0";
+        eventName.disabled = !isEvent || event.value !== "0";
+        eventName.required = !eventName.disabled;
+    }
+
+    function syncEditing() {
+        syncFilters();
+        document.querySelectorAll("[data-date-range]").forEach(syncRange);
+        document.querySelectorAll("[data-change-slot]").forEach(syncSlot);
+    }
+    syncEditing();
+    document.addEventListener("htmx:load", syncEditing);
+    document.addEventListener("htmx:historyRestore", syncEditing);
+    window.addEventListener("pageshow", syncEditing);
+    document.addEventListener("change", ({target}) => {
+        if (target.matches("[data-change-date], [data-plan-filter]")) syncFilters();
+        if (target.matches('[data-date-range] input[type="date"]')) syncRange(target.form);
+        if (target.matches("[data-change-slot] select")) syncSlot(target.form);
+    });
+
+    function invalid(input, message) {
+        input.setCustomValidity(window.dashboardI18n?.translate(message) ?? message);
+        input.reportValidity();
+        input.setCustomValidity("");
+    }
+
+    let confirmed;
+    document.addEventListener("submit", e => {
+        const {target: form, submitter} = e;
+        if (form.matches("[data-calendar-edit]")) {
+            const {kind, itemKind} = form.elements;
+            const name = form.elements.namedItem("name");
+            if (!kind.value && !name.value.trim() && !itemKind.value.trim()) {
+                e.preventDefault();
+                invalid(kind, "開校状態を選択するか、予定の種別と名称の両方を入力してください。");
+            } else if (Boolean(name.value.trim()) !== Boolean(itemKind.value.trim())) {
+                e.preventDefault();
+                invalid(name.value.trim() ? itemKind : name, "予定種別と予定名を両方入力してください。");
+            }
+            return;
+        }
+        if (!form.matches("[data-change-slot]") || submitter === confirmed) return;
+        e.preventDefault();
+        if (!submitter) return;
+        const {content, display, event, eventName} = form.elements;
+        const action = submitter.value;
+        if (action === "SAVE" && content.value === "0") {
+            invalid(content, "採用する週時間割の配置を選択してください。");
+            return;
+        }
+        if (action === "SAVE" && !eventName.disabled && !eventName.value.trim()) {
+            invalid(eventName, "同日の行事を選ぶか、新しい行事名を入力してください。");
+            return;
+        }
+        const dialog = document.getElementById("change-review");
+        const section = form.closest("section");
+        const summary = section.querySelector("[id^=change-slot]");
+        const label = submitter.textContent.trim();
+        const after = [label];
+        if (action === "SAVE") {
+            after[0] = display.selectedOptions[0].text;
+            if (display.value === "EVENT") after.push(event.value === "0" ? eventName.value.trim() : event.selectedOptions[0].text);
+            after.push(content.selectedOptions[0].text);
+        } else if (action === "RESTORE" && form.dataset.original !== "0") {
+            after.push([...content.options].find(option => option.value === form.dataset.original)?.text);
+        }
+        dialog.querySelector("[data-review-target]").textContent = document.querySelector("[data-change-title]").textContent
+            + "　" + section.querySelector("[data-change-period]").textContent;
+        dialog.querySelector("[data-review-before]").textContent = summary.textContent.trim().replace(/\s+/g, " ");
+        dialog.querySelector("[data-review-after]").textContent = after.join("　");
+        dialog.querySelector("[data-review-action]").textContent = label;
+        // Esc で直前の確定結果を再利用しない。保存時には元の送信ボタンの値を保つ。
+        dialog.returnValue = "";
+        dialog.addEventListener("close", () => {
+            if (dialog.returnValue !== "confirm" || !form.isConnected) return;
+            confirmed = submitter;
+            try { form.requestSubmit(submitter); }
+            finally { confirmed = null; }
+        }, {once:true});
+        dialog.showModal();
+    });
+})();
+
+// 裏面の連絡先は離脱後に表示し続けない。軽減設定でも同じ操作で両面を読める。
+(() => {
+    function flip(card, reverse) {
+        card.setAttribute("aria-pressed", String(reverse));
+        card.setAttribute("aria-describedby", reverse ? "id-back" : "id-front");
+        card.querySelector("#id-front").setAttribute("aria-hidden", String(reverse));
+        card.querySelector("#id-back").setAttribute("aria-hidden", String(!reverse));
+    }
+    function conceal() {
+        const card = document.querySelector('[data-student-card][aria-pressed="true"]');
+        if (card) flip(card, false);
+    }
+    document.addEventListener("click", ({target}) => {
+        const card = target.closest("[data-student-card]");
+        if (card) flip(card, card.getAttribute("aria-pressed") !== "true");
+    });
+    document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && event.target.matches("[data-student-card]")) conceal();
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) conceal(); });
+    document.addEventListener("htmx:beforeHistorySave", conceal);
+    window.addEventListener("pagehide", conceal);
 })();
 
 window.dashboardMotion?.("[data-student-card]", card => {
@@ -145,17 +301,18 @@ window.dashboardMotion?.(".portal-home", root => {
         clock.disconnect();
         pulse?.revert();
         visible.disconnect();
+        visible.takeRecords();
         for (const scene of reveals) scene.revert();
     };
 });
 
-window.dashboardMotion?.("#student-schedule", root => {
+window.dashboardMotion?.(".schedule-page", root => {
     // 固定した時限・曜日の上で、新しい期間と予定印だけが際立つようにする。
     const surface = root.querySelector('[data-animate="schedule"]');
     const focus = surface.querySelector(".school-day time, .class-grid.week [aria-current=date] time, .month-cell[aria-current=date] time");
-    const markers = surface.querySelectorAll(".annual-month button i");
+    const markers = [...surface.querySelectorAll(".annual-month button i")].slice(0, 8);
     const enter = gsap.timeline({defaults: {ease:"power2.out", clearProps:"transform,opacity"}});
-    enter.from(surface, {y:4, opacity:.78, duration:.16});
+    enter.from(surface, {opacity:.78, duration:.16});
     if (focus) enter.from(focus, {y:-3, opacity:.65, duration:.19}, .035);
     if (markers.length) enter.from(markers, {scaleX:.2, duration:.18, stagger:{amount:.12}}, .045);
 
@@ -176,12 +333,12 @@ window.dashboardMotion?.("#student-schedule", root => {
     }
     root.addEventListener("htmx:afterSwap", ({target}) => {
         const dialog = target.closest("#schedule-dialog[open]");
-        // ダイアログ自体の登場は workspace.js が担当する。
+        // ダイアログの開閉は CSS が担当し、取得した予定だけを示す。
         if (dialog && target.id === "schedule-detail") reveal(dialog, target, 5);
     }, options);
     root.addEventListener("timetable:lesson", ({target, detail:{direction}}) => {
         const dialog = target.closest("#lesson-dialog[open]");
-        if (dialog) reveal(dialog, direction ? target : dialog.querySelector(".modal-box"), direction ? direction * 9 : 14);
+        if (dialog && direction) reveal(dialog, target, direction * 9);
     }, options);
     root.addEventListener("close", ({target}) => {
         if (!target.open) stop(target);

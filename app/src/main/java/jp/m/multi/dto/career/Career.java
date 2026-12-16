@@ -14,7 +14,8 @@ public final class Career {
                        boolean upcomingBooking) { }
     public record AvailableRoom(long room, String name, String start, String end) { }
     public record Question(long id, long step, int orderNo, String question, String answer, long version) { }
-    public record Detail(Application application, List<Step> steps, List<Question> questions) { }
+    public record Progress(String state, LocalDateTime recordedAt, Long selection) { }
+    public record Detail(Application application, List<Step> steps, List<Question> questions, List<Progress> history) { }
     public record Company(long id, String name, String kana, String website, long version, List<Office> offices) { }
     public record Office(long id, String name, String prefecture, String address, long version) { }
     public record Companies(List<Company> companies, Company selected, List<Office> offices) { }
@@ -24,7 +25,7 @@ public final class Career {
                               String bookedStart, String bookedEnd, boolean ended) { }
     public record Rooms(LocalDate day, String hours, List<Slot> slots, List<Slot> availability, List<Reservation> choices) { }
     public record Counts(long studentId, String student, long course, long department, long classId, int level,
-                         int applications, int currentOffers, int totalOffers) { }
+                         int applications, int currentOffers, int totalOffers, long teacher) { }
     public record Metric(int value, double average, double median, boolean attention) { }
     public record Statistics(String student, int size, Metric applications, Metric currentOffers, Metric totalOffers) { }
     public record Support(Counts counts,boolean applicationsLow,boolean offersLow,boolean totalLow) { }
@@ -72,5 +73,9 @@ public final class Career {
     }
 
     public record Filter(String search, String state, String kind, String result, String cohort,
-                         String sort, long student, long application, int page) { }
+                         String sort, long student, long application, int page, boolean mine) {
+        public boolean includes(Counts row, long teacher) {
+            return !mine || row.teacher()==teacher;
+        }
+    }
 }

@@ -7,9 +7,9 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.DateTimeException;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import jp.m.multi.dto.weather.WeatherForecast.Day;
@@ -59,7 +59,7 @@ public final class MiyazakiWeatherClient implements WeatherService.ForecastSourc
                 days.add(day);
             }
             return days;
-        } catch (JsonParseException | DateTimeParseException | IllegalArgumentException e) {
+        } catch (JsonParseException | DateTimeException | IllegalArgumentException e) {
             throw new IOException("Invalid weather response", e);
         }
     }

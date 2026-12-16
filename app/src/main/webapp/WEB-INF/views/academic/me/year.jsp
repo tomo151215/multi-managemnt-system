@@ -2,18 +2,16 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
-<div id="student-year" class="space-y-5">
-<c:if test="${fullRecord}"><%@ include file="reports.jspf" %></c:if>
+<div id="student-year" class="workspace-stack">
 <c:if test="${fullRecord}">
-<article class="card border border-base-300 bg-base-100">
-  <div class="card-body gap-4">
-    <div class="flex items-center justify-between gap-3"><h2 class="card-title">${record.year}年度の所属</h2>
-      <span class="badge" data-tone="${record.status == '在籍' ? 'positive' : record.status == '休学' ? 'warning' : 'muted'}"><c:out value="${record.status}" /></span>
+<article class="workspace-panel space-y-3">
+    <div class="workspace-head"><h2><span>${record.year}年度</span> <span>所属</span></h2>
+      <span class="badge tone-chip" data-kind="${record.status == '在籍' ? 'PRESENT' : record.status == '休学' ? 'LATE' : 'UNSET'}"><c:out value="${record.status}" /></span>
     </div>
     <c:set var="m" value="${record.affiliation}" />
     <c:choose>
       <c:when test="${not empty m}">
-        <dl class="grid grid-cols-2 gap-4 rounded-xl bg-base-200/60 p-4 lg:grid-cols-4">
+        <dl class="grid grid-cols-2 gap-3 text-sm wrap-anywhere md:grid-cols-4">
           <div><dt class="text-xs text-base-content/70">学科</dt><dd class="mt-1 font-medium"><c:out value="${m.department}" /></dd></div>
           <div><dt class="text-xs text-base-content/70">コース</dt><dd class="mt-1 font-medium"><c:out value="${m.course}" /></dd></div>
           <div><dt class="text-xs text-base-content/70">学年・クラス</dt><dd class="mt-1 font-medium"><c:out value="${m.getClassLabel()}" /></dd></div>
@@ -31,9 +29,10 @@
         </p>
       </c:if>
     </c:forEach>
+    <div class="record-actions">
     <c:if test="${not empty record.memberships}">
-      <details class="collapse collapse-arrow border border-base-300">
-        <summary class="collapse-title font-semibold">${record.year}年度の学期別所属</summary>
+      <details class="collapse collapse-arrow">
+        <summary class="collapse-title font-semibold">学期別の所属</summary>
         <ul class="collapse-content space-y-2 text-sm">
           <c:forEach var="termRow" items="${record.memberships}">
             <li><strong>${termRow.getTermName()}</strong>　<c:out value="${termRow.start}" /> ～ <c:out value="${termRow.end}" />
@@ -44,25 +43,26 @@
         </ul>
       </details>
     </c:if>
-  </div>
+    <%@ include file="reports.jspf" %>
+    </div>
 </article>
 </c:if>
 
-<c:if test="${fullRecord}"><div class="study-totals">
+<c:if test="${fullRecord}"><div class="stats study-totals">
   <div class="stat">
     <div class="stat-title">認定出席ペース</div>
-    <div class="stat-value" data-tone="${a.total == 0 ? 'muted' : 3 * a.credited >= 2 * a.total ? 'positive' : 'negative'}"><c:choose><c:when test="${a.total > 0}"><fmt:formatNumber value="${a.getPace()}" maxFractionDigits="2" /><span class="text-lg">%</span></c:when><c:otherwise><span class="text-xl">実績なし</span></c:otherwise></c:choose></div>
-    <div class="stat-desc">認定 ${a.credited} ／ 実施済み ${a.total} コマ</div>
+    <div class="stat-value ink" data-kind="${a.total == 0 ? 'UNSET' : 3 * a.credited >= 2 * a.total ? 'PRESENT' : 'ABSENT'}"><c:choose><c:when test="${a.total > 0}"><fmt:formatNumber value="${a.getPace()}" maxFractionDigits="2" /><span class="text-lg">%</span></c:when><c:otherwise><span class="text-xl">実績なし</span></c:otherwise></c:choose></div>
+    <div class="stat-desc"><span>認定</span> ${a.credited} ／ <span>実施済み</span> ${a.total} <span>コマ</span></div>
   </div>
   <div class="stat">
     <div class="stat-title">公開成績の平均点</div>
-    <div class="stat-value" data-tone="${record.gradeSummary.mean == null ? 'muted' : 'info'}"><c:choose><c:when test="${record.gradeSummary.mean != null}"><fmt:formatNumber value="${record.gradeSummary.mean}" minFractionDigits="2" maxFractionDigits="2" /><span class="text-lg">点</span></c:when><c:otherwise><span class="text-xl">公開成績なし</span></c:otherwise></c:choose></div>
-    <div class="stat-desc">学期評価 ${record.gradeSummary.publishedMarks} 件 ／ 履修 ${record.gradeSummary.subjects} 科目</div>
+    <div class="stat-value ink" data-kind="${record.gradeSummary.mean == null ? 'UNSET' : 'LESSON'}"><c:choose><c:when test="${record.gradeSummary.mean != null}"><fmt:formatNumber value="${record.gradeSummary.mean}" minFractionDigits="2" maxFractionDigits="2" /><span class="text-lg">点</span></c:when><c:otherwise><span class="text-xl">公開成績なし</span></c:otherwise></c:choose></div>
+    <div class="stat-desc"><span>学期評価</span> ${record.gradeSummary.publishedMarks} <span>件</span> ／ <span>履修</span> ${record.gradeSummary.subjects} <span>科目</span></div>
   </div>
   <div class="stat">
     <div class="stat-title">資格の合格件数</div>
-    <div class="stat-value" data-tone="${record.passes > 0 ? 'violet' : 'muted'}">${record.passes}<span class="text-lg">件</span></div>
-    <div class="stat-desc">${record.year}年度に受験した資格</div>
+    <div class="stat-value ink" data-kind="${record.passes > 0 ? 'EVENT' : 'UNSET'}">${record.passes}<span class="text-lg">件</span></div>
+    <div class="stat-desc"><span>${record.year}年度</span> <span>受験分</span></div>
   </div>
 </div>
 

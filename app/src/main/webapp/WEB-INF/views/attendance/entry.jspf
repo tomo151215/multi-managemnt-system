@@ -1,60 +1,95 @@
 <%@ page pageEncoding="UTF-8" %>
-<nav class="flex flex-wrap items-center gap-4" aria-label="出欠入力の切替">
-  <a class="link text-sm underline-offset-4" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;scope=${f.scope}">授業一覧へ戻る</a>
-  <c:if test="${attendance.eventLessons.size() > 1 and not f.batch}">
-    <a class="btn" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;lesson=${attendance.eventLessons[0].id}&amp;scope=${f.scope}&amp;batch=1">
-      同じ行事の全時限を一括入力する
-    </a>
+<c:set var="started" value="${attendance.entries[0].started}"/>
+<div>
+  <header class="workspace-head">
+    <div class="flex flex-wrap items-center gap-x-3">
+      <h2><time datetime="${f.date}">${f.date}</time></h2>
+      <span class="quiet">${attendance.getSchoolYear()}年度</span>
+      <strong>${f.batch ? '行事の一括入力' : attendance.overwrite ? '確認・訂正' : '出欠入力'}</strong>
+    </div>
+    <a class="link text-sm underline-offset-4" href="<c:out value='${filteredUrl}'/>">授業一覧へ戻る</a>
+  </header>
+  <c:if test="${attendance.eventLessons.size() > 1}">
+    <nav class="mt-3 flex flex-wrap items-center gap-2 text-sm" aria-label="行事の時限別入力・訂正">
+      <c:set var="batchReady" value="${true}"/>
+      <c:forEach var="peer" items="${attendance.eventLessons}">
+        <c:choose>
+          <c:when test="${peer.id == f.lesson and not f.batch}">
+            <span class="px-2 font-bold" aria-current="page"><c:out value="${peer.period}"/> <c:out value="${peer.room}"/></span>
+          </c:when>
+          <c:when test="${peer.layout == 0 or peer.people == 0}">
+            <c:set var="batchReady" value="${false}"/>
+            <span><c:out value="${peer.period}"/> <span>${peer.layout == 0 ? '座席表未設定' : '対象者未登録'}</span></span>
+          </c:when>
+          <c:otherwise>
+            <a class="btn" href="<c:out value='${filteredUrl}'/>&amp;lesson=${peer.id}">
+              <span><c:out value="${peer.period}"/></span> <c:out value="${peer.room}"/>
+            </a>
+          </c:otherwise>
+        </c:choose>
+      </c:forEach>
+      <c:if test="${not f.batch and batchReady}">
+        <a class="btn" href="<c:out value='${filteredUrl}'/>&amp;lesson=${attendance.eventLessons[0].id}&amp;batch=1">同じ行事の全時限を一括入力する</a>
+      </c:if>
+    </nav>
   </c:if>
-</nav>
-<c:if test="${attendance.eventLessons.size() > 1}">
-  <nav class="flex flex-wrap items-center gap-2 text-sm" aria-label="行事の時限別入力・訂正">
-    <span class="font-semibold">時限別の入力・訂正</span>
-    <c:forEach var="peer" items="${attendance.eventLessons}">
-      <c:choose>
-        <c:when test="${peer.id == f.lesson and not f.batch}">
-          <span class="px-2 font-bold" aria-current="page"><c:out value="${peer.period}"/>　<c:out value="${peer.room}"/></span>
-        </c:when>
-        <c:when test="${peer.layout == 0 or peer.people == 0}">
-          <span><c:out value="${peer.period}"/>　${peer.layout == 0 ? '座席表未設定' : '対象者未登録'}</span>
-        </c:when>
-        <c:otherwise>
-          <a class="btn btn-sm min-h-10" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;lesson=${peer.id}&amp;scope=${f.scope}">
-            <c:out value="${peer.period}"/>　<c:out value="${peer.room}"/>
-          </a>
-        </c:otherwise>
-      </c:choose>
-    </c:forEach>
-  </nav>
-</c:if>
-<div class="space-y-1 text-sm leading-6 text-base-content/80">
-  <p>氏名を押すと出席、欠席、遅刻、早退、公欠の順に切り替わります。区分を直接選ぶこともできます。</p>
-  <p>開始から20分以上での参加は遅刻です。途中で退室した場合は早退を優先します。</p>
-  <c:if test="${f.batch}"><p class="font-bold">最初の時限の区分を後続の時限に反映します。後続の時限だけに参加する生徒は個別に入力してください。</p></c:if>
 </div>
-<form method="post" action="${attendanceUrl}" hx-boost="false" class="space-y-6">
+<form method="post" action="${attendanceUrl}" hx-boost="false" class="workspace-stack" data-roll-form>
   <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
   <input type="hidden" name="operation" value="confirm">
   <input type="hidden" name="date" value="${f.date}">
   <input type="hidden" name="lesson" value="${f.lesson}">
   <input type="hidden" name="batch" value="${f.batch ? 1 : 0}">
+  <div class="workspace-head">
+    <div class="quiet">
+      <c:choose>
+        <c:when test="${started}">
+          <p>氏名を押すと出席、欠席、遅刻、早退、公欠の順に切り替わります。区分を直接選ぶこともできます。</p>
+          <p>開始から20分以上での参加は遅刻です。途中で退室した場合は早退を優先します。</p>
+          <c:if test="${f.batch}"><p class="font-bold">最初の時限の区分を後続の時限に反映します。後続の時限だけに参加する生徒は個別に入力してください。</p></c:if>
+        </c:when>
+        <c:otherwise><p class="font-semibold">授業開始後に開き直すと、出欠を入力・確定できます。</p></c:otherwise>
+      </c:choose>
+    </div>
+    <div class="tabs tabs-box" role="group" aria-label="名簿の表示方法" data-roll-views hidden>
+      <button type="button" class="tab" data-roll-view="seats" aria-pressed="true">座席表</button>
+      <button type="button" class="tab" data-roll-view="list" aria-pressed="false">一覧</button>
+    </div>
+  </div>
   <c:forEach var="entry" items="${attendance.entries}">
     <c:set var="lesson" value="${entry.lesson}"/>
     <c:set var="initial" value="${lesson.starts == attendance.entries[0].lesson.starts}"/>
     <input type="hidden" name="v_${lesson.id}" value="${lesson.version}">
-    <section class="space-y-3 border-t border-base-300 pt-4">
-      <h3 class="break-all text-lg font-bold">${lesson.getTermName()}　<c:out value="${lesson.period}"/>　<c:out value="${lesson.title}"/>（${lesson.people}人）</h3>
-      <p class="break-all text-sm text-base-content/80">${lesson.starts}〜${lesson.ends}　<c:out value="${lesson.course}"/>　<c:out value="${lesson.className}"/>　<c:out value="${lesson.room}"/>　<c:out value="${lesson.teacher}"/></p>
-      <div class="overflow-x-auto" role="region" aria-label="座席表" tabindex="0">
-        <table class="w-full border-separate border-spacing-1 text-sm">
-          <caption class="bg-base-200 py-2 font-bold">教卓</caption>
+    <section class="workspace-panel" data-roll-lesson aria-labelledby="lesson-${lesson.id}">
+      <header class="workspace-head">
+        <div>
+          <p class="quiet"><span>${lesson.getTermName()}</span> <span><c:out value="${lesson.period}"/></span> ${lesson.starts.substring(0,5)}–${lesson.ends.substring(0,5)}</p>
+          <h3 id="lesson-${lesson.id}" class="text-lg font-bold"><c:out value="${lesson.title}"/></h3>
+          <p class="quiet flex flex-wrap gap-x-3">
+            <span><c:out value="${lesson.course}"/></span><span><c:out value="${lesson.className}"/></span>
+            <span><c:out value="${lesson.room}"/></span><span><c:out value="${lesson.teacher}"/></span>
+          </p>
+        </div>
+        <div class="text-sm">
+          <strong class="ink" data-kind="${lesson.completed ? 'OPEN' : 'UNCONFIRMED'}">${lesson.completed ? '確定済み' : lesson.isOverwrite() ? '未確定' : '未入力'}</strong>
+          <span class="ml-2">対象者</span> <strong>${lesson.people}</strong>
+        </div>
+      </header>
+      <div class="roll-totals text-sm" role="status" aria-atomic="true" hidden>
+        <c:forEach var="code" items="${['PRESENT','ABSENT','LATE','EARLY','EXCUSED','UNCONFIRMED']}">
+          <span><span class="ink" data-kind="${code}">${code == 'UNCONFIRMED' ? '未登録' : labels[code]}</span> <b data-count="${code}"></b></span>
+        </c:forEach>
+      </div>
+      <div class="overflow-x-auto" role="region" aria-labelledby="lesson-${lesson.id}" tabindex="0" data-roll-seats>
+        <table class="table roll-table">
+          <caption class="py-2 font-bold">教卓</caption>
           <tbody>
             <c:forEach var="row" items="${entry.rows}">
               <tr>
                 <c:forEach var="seat" items="${row}">
-                  <td class="min-w-32 rounded-lg p-2 text-center ${seat.position.usable ? 'bg-base-200' : ''}">
+                  <td>
                     <c:choose>
-                      <c:when test="${not seat.position.usable}"><span class="text-xs text-base-content/70">使用不可</span></c:when>
+                      <c:when test="${not seat.position.usable}"><span class="quiet">使用不可</span></c:when>
                       <c:when test="${empty seat.pupil}">空席</c:when>
                       <c:otherwise>
                         <c:set var="pupil" value="${seat.pupil}"/>
@@ -69,25 +104,33 @@
         </table>
       </div>
       <c:if test="${not empty entry.unseated}">
-        <h4 class="font-semibold">座席未割当</h4>
-        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+        <h4 class="my-3 font-semibold"><span>座席未割当</span> ${entry.unseated.size()}</h4>
+        <ul class="roll-unseated">
           <c:forEach var="pupil" items="${entry.unseated}">
-            <li class="rounded-lg bg-base-200 p-2 text-center text-sm"><%@ include file="pupil.jspf" %></li>
+            <li><%@ include file="pupil.jspf" %></li>
           </c:forEach>
         </ul>
       </c:if>
     </section>
   </c:forEach>
-  <c:choose>
-    <c:when test="${not attendance.entries[0].started}"><p class="alert">授業開始後に確定できます。</p></c:when>
-    <c:otherwise>
+  <c:if test="${started}">
+    <div class="workspace-panel space-y-3">
+      <div class="workspace-head">
+        <p class="flex flex-wrap items-center gap-x-3 font-semibold">
+          <time datetime="${f.date}">${f.date}</time>
+          <span><c:out value="${f.batch ? '行事の全時限' : attendance.entries[0].lesson.period}"/></span>
+          <span><c:out value="${attendance.entries[0].lesson.title}"/></span>
+          <c:if test="${not f.batch}"><span><c:out value="${attendance.entries[0].lesson.className}"/></span></c:if>
+        </p>
+        <button class="btn" type="button" data-find-missing hidden>未登録の生徒へ移動</button>
+      </div>
       <c:if test="${attendance.overwrite}">
-        <label class="alert alert-warning">
+        <label class="roll-check">
           <input type="checkbox" name="overwrite" value="1" class="checkbox" required>
-          保存済みの出欠を確認しました。${f.batch ? '行事の全時限' : 'この時限だけ'}の出欠を上書きします。
+          <span>${f.batch ? '行事の全時限の保存済み出欠を確認し、上書きします。' : 'この時限の保存済み出欠を確認し、上書きします。'}</span>
         </label>
       </c:if>
-      <button type="submit" class="btn btn-primary min-h-12">${f.batch ? '行事の全時限' : 'この時限'}の出欠を${attendance.overwrite and not f.batch ? '更新' : '確定'}する</button>
-    </c:otherwise>
-  </c:choose>
+      <button type="submit" class="btn btn-primary">${f.batch ? '行事の全時限の出欠を確定する' : attendance.overwrite ? 'この時限の出欠を更新する' : 'この時限の出欠を確定する'}</button>
+    </div>
+  </c:if>
 </form>

@@ -1,5 +1,5 @@
 -- 履歴書（要件 11.1–11.4）
--- 途中保存を許容する。本人写真・記載日・連絡先などの必須判定とA4一枚への収まりはPDF出力時に行う。
+-- 途中保存を許容する。本人写真・記載日・連絡先などの必須判定とA3横見開き1枚への収まりはPDF出力時に行う。
 CREATE TABLE `resume` (
     `resume_id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '履歴書ID',
     `student_id` BIGINT UNSIGNED NOT NULL COMMENT '所有生徒ID',

@@ -5,23 +5,23 @@
       <h2>出欠情報</h2>
       <a class="home-link" href="${academicUrl}?tab=attendance&amp;year=${record.year}">出欠の詳細</a>
     </header>
-    <p class="quiet"><span>${record.year}年度</span> · <span>認定</span> ${a.credited} / ${a.total} <span>コマ</span></p>
+    <p class="quiet"><span>${record.year}年度</span> · <span>認定 / 確定済み</span> ${a.credited} / ${a.total} <span>コマ</span></p>
     <c:if test="${empty a.subjects}"><p class="quiet">この年度の履修科目はありません。</p></c:if>
     <ul>
       <c:forEach var="subject" items="${a.subjects}">
         <c:set var="needed" value="${subject.getStillRequired()}"/>
         <c:set var="pass" value="${3*subject.credited ge 2*subject.total}"/>
-        <c:set var="warning" value="${subject.total gt 0 and subject.getProjectedCredit() lt subject.getRequired()}"/>
+        <c:set var="warning" value="${subject.isProjectionBelowTarget()}"/>
         <c:set var="signal" value="${not subject.ready or subject.getEstimatedTotal()==0?'UNSET':needed gt subject.remaining?'ABSENT':warning?'LATE':subject.total==0?'EXCUSED':'PRESENT'}"/>
         <li data-kind="${signal}">
           <div>
             <strong data-no-translate><c:out value="${subject.name}"/></strong>
-            <b class="ink" data-kind="${subject.total==0?'UNSET':pass?'PRESENT':'ABSENT'}">${subject.total>0?subject.getPace():'—'}${subject.total>0?'%':''}</b>
+            <b class="ink" data-kind="${subject.total==0?'UNSET':pass?'PRESENT':'ABSENT'}">${subject.total>0?subject.getPace():'算出対象外'}${subject.total>0?'%':''}</b>
           </div>
           <div>
             <span class="tone-chip">${subject.getOutlook()}</span>
             <c:if test="${subject.ready and not subject.yearClosed and subject.getEstimatedTotal() gt 0}">
-              <span class="quiet"><span>残り</span> ${subject.remaining} · <span>あと必要</span> ${needed} <span>コマ</span></span>
+              <span class="quiet"><span>残り見込み</span> ${subject.remaining} · <span>あと必要</span> ${needed} <span>コマ</span></span>
             </c:if>
           </div>
           <c:if test="${signal=='LATE'}"><p class="ink">今のペースでは必要数に届きません。</p></c:if>
@@ -34,12 +34,12 @@
       <h2>履修・成績情報</h2>
       <a class="home-link" href="${academicUrl}?tab=grades&amp;year=${record.year}">成績の詳細</a>
     </header>
-    <p class="quiet"><span>${record.year}年度</span> · <span>履修科目</span> ${g.subjects} · <span>公開済みの学期評価</span> ${g.publishedMarks}</p>
+    <p class="quiet"><span>${record.year}年度</span> · <span>履修科目</span> ${g.subjects} · <span class="inline-block"><span>公開済みの学期評価</span> ${g.publishedMarks}</span></p>
     <c:choose>
       <c:when test="${empty record.grades}"><p class="quiet">この年度の履修科目はありません。</p></c:when>
       <c:otherwise>
         <c:set var="gradeStates" value="${{'MISSING':'未確定','PRIVATE':'非公開','INCOMPLETE':'設定未完了','UNAVAILABLE':'算出不可'}}"/>
-        <table class="table home-marks">
+        <table class="table home-marks" aria-label="科目ごとの学期・年間成績">
           <thead>
             <tr><th scope="col">科目</th><th scope="col">前期</th><th scope="col">後期</th><th scope="col">年間</th></tr>
           </thead>
@@ -64,7 +64,7 @@
                       <c:choose>
                         <c:when test="${empty mark}"><span class="quiet">未履修</span></c:when>
                         <c:when test="${mark.state=='PUBLIC' and mark.score!=null}">
-                          <strong><fmt:formatNumber value="${mark.score}" maxFractionDigits="3"/></strong>
+                          <strong><fmt:formatNumber value="${mark.getSummaryScore()}" minFractionDigits="${mark.period==3?2:0}" maxFractionDigits="3"/></strong>
                           <c:if test="${not empty mark.band}">
                             <b class="tone-chip" data-kind="${mark.band=='D'?'ABSENT':'LESSON'}">${mark.band}<c:if test="${mark.band=='D'}"> <span>要注意</span></c:if></b>
                           </c:if>

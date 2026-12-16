@@ -10,6 +10,7 @@
 <script src="<c:url value='/assets/js/attendance/entry.js' />" defer></script>
 <script src="<c:url value='/assets/js/documents/forms.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/workspace.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/settings.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/agenda.js' />" defer></script>
 <script src="<c:url value='/assets/js/career/rooms.js' />" defer></script>
 <script src="<c:url value='/assets/js/career/motion.js' />" defer></script>

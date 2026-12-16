@@ -26,11 +26,12 @@ public class Web {
         if (session == null) {
             return null;
         }
-        Object value = session.getAttribute(LOGIN_USER);
-        if (value instanceof LoginUserDto) {
-            return (LoginUserDto) value;
+        try {
+            Object value = session.getAttribute(LOGIN_USER);
+            return value instanceof LoginUserDto user ? user : null;
+        } catch (IllegalStateException expired) {
+            return null;
         }
-        return null;
     }
 
     /** サーバー内でJSPへ転送 */
@@ -83,25 +84,23 @@ public class Web {
         view(request, response, "error/error");
     }
 
-    public static void databaseError(HttpServletRequest request, HttpServletResponse response,
-            SQLException exception) throws ServletException, IOException {
-        String sqlState = exception.getSQLState();
-        request.getServletContext().log("Database operation failed; SQLState=" + sqlState);
+    public static void internalError(HttpServletRequest request, HttpServletResponse response,
+            Throwable error) throws ServletException, IOException {
+        request.getServletContext().log("Request failed: " + FailureLog.summary(error));
+        // 送信後に元の例外を渡すと、コンテナの技術ログにSQLや入力値が記録されてしまう。
         if (response.isCommitted()) {
-            throw new ServletException("Response already committed", exception);
+            throw new ServletException("Response already committed");
         }
-        boolean connectionError = false;
-        if (exception instanceof SQLTransientConnectionException
-                || exception instanceof SQLNonTransientConnectionException) {
-            connectionError = true;
-        }
-        if (sqlState != null && sqlState.startsWith("08")) {
-            connectionError = true;
-        }
-        if (connectionError) {
-            error(request, response, 503, "現在データベースに接続できません。時間をおいて再度お試しください。");
-        } else {
-            error(request, response, 500, "処理を完了できませんでした。");
+        boolean unavailable = error instanceof SQLTransientConnectionException
+                || error instanceof SQLNonTransientConnectionException
+                || (error instanceof SQLException sql && sql.getSQLState() != null && sql.getSQLState().startsWith("08"));
+        try {
+            error(request, response, unavailable ? 503 : 500, unavailable
+                    ? "現在データベースに接続できません。時間をおいて再度お試しください。"
+                    : "処理を完了できませんでした。");
+        } catch (ServletException | IOException | RuntimeException | LinkageError failure) {
+            request.getServletContext().log("Error page failed: " + FailureLog.summary(failure));
+            throw new ServletException("Could not send error page");
         }
     }
 

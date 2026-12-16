@@ -88,6 +88,7 @@ public final class StudentInfoService {
         if (from == null || through == null || from.isAfter(through) || from.getYear() < 1000 || through.getYear() > 9999) {
             throw new IllegalArgumentException("対象期間は開始日から終了日の順に指定してください。");
         }
+        String schoolNote = attendanceNote(note);
         LocalDate today = LocalDate.now(schoolClock);
         var report = snapshot(c -> {
             var profile = info.profileForStaff(c, student);
@@ -97,15 +98,23 @@ public final class StudentInfoService {
             var forecasts = new LinkedHashMap<Integer, List<AttendanceDto.Subject>>();
             LocalDate monday = today.with(TemporalAdjusters.next(DayOfWeek.MONDAY));
             for (int year : terms.stream().map(Membership::year).distinct().sorted().toList()) {
-                LocalDate until = LocalDate.of(year + 1, 3, 31);
-                if (profile.exitOn() != null && profile.exitOn().isBefore(until)) until = profile.exitOn();
+                LocalDate until = lastEnrolledDay(LocalDate.of(year + 1, 3, 31), profile.exitOn());
                 forecasts.put(year, AttendanceReport.subjects(attendance.plans(c, student, year, monday, until),
                         attendance.counts(c, student, year, today), monday, until));
             }
-            return new AcademicPdf.Attendance(header, from, through, note,
+            return new AcademicPdf.Attendance(header, from, through, schoolNote,
                     attendance.totals(c, student, from, through, today), forecasts);
         });
         return AcademicPdf.attendance(report);
+    }
+
+    /** textarea と同じく、改行を LF に統一した後の UTF-16 長で検証。末尾の空行も数える。 */
+    static String attendanceNote(String raw) {
+        String note = raw == null ? "" : raw.replace("\r\n", "\n").replace('\r', '\n');
+        if (note.length() > 2000 || note.chars().filter(ch -> ch == '\n').count() >= 40) {
+            throw new IllegalArgumentException("学校連絡事項は2,000文字以内、40行以内で入力してください。");
+        }
+        return note;
     }
 
     public byte[] gradesPdf(LoginUserDto actor, long student, int year, int term) throws SQLException, IOException {
@@ -137,19 +146,28 @@ public final class StudentInfoService {
 
     public void saveQualification(LoginUserDto actor, QualificationEdit edit) throws SQLException {
         requireStaff(actor);
-        if (edit.exam().isAfter(LocalDate.now(schoolClock))) {
+        LocalDate today = LocalDate.now(schoolClock);
+        if (edit.exam().isAfter(today)) {
             throw new IllegalArgumentException("受験日は本日以前を指定してください。受験予定は登録できません。");
         }
-        try (Connection c = dataSource.getConnection()) {
-            if (info.saveQualification(c, edit) != 1) {
-                throw new ConcurrentModificationException("受験記録が変更されました。最新の内容を確認してください。");
-            }
+        if (edit.acquired() != null && edit.acquired().isAfter(today)) {
+            throw new IllegalArgumentException("取得日は本日以前を指定してください。");
+        }
+        try {
+            Jdbc.transaction(dataSource, c -> {
+                if (info.saveQualification(c, edit) != 1) {
+                    throw new ConcurrentModificationException("受験記録が変更されました。最新の内容を確認してください。");
+                }
+            });
         } catch (SQLException failure) {
             if (failure.getErrorCode() == 1062) {
                 throw new ConcurrentModificationException("同じ受験回が登録済みです。受験履歴を確認してください。");
             }
             if (failure.getErrorCode() == 1216 || failure.getErrorCode() == 1452) {
                 throw new IllegalArgumentException("生徒または資格が登録されていません。");
+            }
+            if (failure.getErrorCode() == 1205 || failure.getErrorCode() == 1213) {
+                throw new ConcurrentModificationException("保存が競合しました。受験履歴を開き直してください。", failure);
             }
             throw failure;
         }
@@ -159,13 +177,23 @@ public final class StudentInfoService {
         requireStaff(actor);
         if (student<=0 || version<0 || image==null) throw new IllegalArgumentException("対象の生徒と写真を確認してください。");
         try (Connection c=dataSource.getConnection()) {
+            c.setAutoCommit(false);
             String key=StudentPhotos.store(student,image);
             try {
                 checkStudentVersion(info.updatePhoto(c,student,version,key));
-            } catch (ConcurrentModificationException ex) {
-                StudentPhotos.discard(student,key,ex);
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    c.rollback();
+                } catch (SQLException rollback) {
+                    ex.addSuppressed(rollback);
+                }
+                StudentPhotos.discard(student, key, ex);
                 throw ex;
             }
+            // コミット中の切断ではDBに反映された可能性があるため、写真は残す。
+            c.commit();
+        } catch (SQLException e) {
+            throw studentWriteError(e);
         }
     }
 
@@ -177,7 +205,16 @@ public final class StudentInfoService {
         }
         try (Connection c = dataSource.getConnection()) {
             checkStudentVersion(info.updateProfile(c, edit));
+        } catch (SQLException e) {
+            throw studentWriteError(e);
         }
+    }
+
+    private static ConcurrentModificationException studentWriteError(SQLException e) throws SQLException {
+        if (e.getErrorCode() == 1205 || e.getErrorCode() == 1213) {
+            return new ConcurrentModificationException("生徒情報が更新されました。個票を開き直してください。", e);
+        }
+        throw e;
     }
 
     public void registerExit(LoginUserDto actor, long student, long version, String kind, LocalDate date)
@@ -211,7 +248,13 @@ public final class StudentInfoService {
                 }
             });
         } catch (SQLException e) {
-            if (e.getErrorCode() == 1062) throw new ConcurrentModificationException("卒業・退学日が既に登録されています。");
+            if ("45000".equals(e.getSQLState())) {
+                throw new IllegalArgumentException(EnrollmentService.constraintMessage(e.getMessage()), e);
+            }
+            if (e.getErrorCode() == 1062) {
+                throw new ConcurrentModificationException(exitVersion == null ? "卒業・退学日が既に登録されています。"
+                        : "授業名簿または座席が競合しました。対象期間の授業を確認してください。", e);
+            }
             if (e.getErrorCode() == 1205 || e.getErrorCode() == 1213) {
                 throw new ConcurrentModificationException("異動の処理が競合しました。個票を開き直してください。", e);
             }
@@ -271,7 +314,7 @@ public final class StudentInfoService {
                 var plans = attendance.batchPlans(c, ids, year, monday, end);
                 var counts = attendance.batchCounts(c, ids, year, today);
                 for (var student : batch) {
-                    LocalDate until = student.exitOn() != null && student.exitOn().isBefore(end) ? student.exitOn() : end;
+                    LocalDate until = lastEnrolledDay(end, student.exitOn());
                     var reports = AttendanceReport.subjects(plans.getOrDefault(student.id(), List.of()),
                             counts.getOrDefault(student.id(), List.of()), monday, until);
                     if (reports.isEmpty()) {
@@ -364,16 +407,17 @@ public final class StudentInfoService {
         else years.removeIf(y -> y > current);
         int year = f.year() == null ? current : f.year();
         if (!years.contains(year)) throw new IllegalArgumentException("一覧にある年度を選択してください。");
-        if (f.date() != null && f.date().minusMonths(3).getYear() != year) {
+        if (f.date() != null && (f.date().isBefore(LocalDate.of(year, 4, 1))
+                || f.date().isAfter(LocalDate.of(year + 1, 3, 31)))) {
             throw new IllegalArgumentException("選択した年度内の日付を指定してください。");
         }
         List<Membership> terms = memberships.stream().filter(m -> m.year() == year).toList();
         // 現年度は効力発生日、過年度は最後に所属した学期を基準にする。
         Membership affiliation = terms.stream().filter(m -> !m.start().isAfter(today)
-                        && (profile.exitOn() == null || !m.start().isAfter(profile.exitOn())))
+                        && (profile.exitOn() == null || m.start().isBefore(profile.exitOn())))
                 .max(Comparator.comparing(Membership::start)).orElse(dashboard || terms.isEmpty() ? null : terms.getFirst());
         LocalDate yearEnd = LocalDate.of(year + 1, 3, 31);
-        LocalDate until = profile.exitOn() != null && profile.exitOn().isBefore(yearEnd) ? profile.exitOn() : yearEnd;
+        LocalDate until = lastEnrolledDay(yearEnd, profile.exitOn());
         String status = status(profile, affiliation, today.isBefore(yearEnd) ? today : yearEnd);
         if (affiliation == null && year == current && !memberships.isEmpty()
                 && memberships.stream().allMatch(m -> m.start().isAfter(today))) {
@@ -386,7 +430,7 @@ public final class StudentInfoService {
         var gradeYears = new LinkedHashMap<Integer,List<GradeDto>>();
         List<GradeDto> marks = List.of();
         if (dashboard) {
-            marks = grades.grades(c, student, year);
+            marks = studentGrades(c, student, year);
         } else if (f.tab().equals("grades")) {
             var reportYears = new TreeSet<Integer>(Comparator.reverseOrder());
             reportYears.add(year);
@@ -394,7 +438,7 @@ public final class StudentInfoService {
                 memberships.stream().filter(m -> !m.start().isAfter(today)).forEach(m -> reportYears.add(m.year()));
             }
             for (int academicYear : reportYears) {
-                var visible = staff ? grades.gradesForStaff(c, student, academicYear) : grades.grades(c, student, academicYear);
+                var visible = staff ? grades.gradesForStaff(c, student, academicYear) : studentGrades(c, student, academicYear);
                 var rows = visible.stream().filter(g -> f.term() == 0 || g.period() == f.term())
                         .filter(g -> f.publication().equals("all")
                                 || g.state().equals("PUBLIC") == f.publication().equals("public")).toList();
@@ -408,6 +452,14 @@ public final class StudentInfoService {
                 selectedExams.stream().filter(Qualification::isPassed).count(),
                 staff && f.tab().equals("qualifications") ? info.qualificationNames(c) : List.of(),
                 full ? info.editor(c, student) : null);
+    }
+
+    private List<GradeDto> studentGrades(Connection c, long student, int year) throws SQLException {
+        return grades.grades(c, student, year).stream().map(GradeDto::forStudent).toList();
+    }
+
+    private static LocalDate lastEnrolledDay(LocalDate yearEnd, LocalDate exitOn) {
+        return exitOn != null && !exitOn.isAfter(yearEnd) ? exitOn.minusDays(1) : yearEnd;
     }
 
     private static String status(Profile profile, Membership term, LocalDate asOf) {

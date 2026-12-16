@@ -20,12 +20,21 @@
             : {current:"進行中", next:"次の予定", past:"終了", started:"開始時刻経過", future:""};
         const stale = today !== agenda.dataset.agendaDate;
         const stamp = agenda.querySelector("[data-home-now]");
-        stamp.textContent = stale ? (en ? "New day · Refresh Home" : "日付が変わりました。ホームを更新してください")
-            : (en ? "JST " : "現在 ") + time;
+        stamp.hidden = stale;
+        stamp.dateTime = today + "T" + time + "+09:00";
+        stamp.textContent = time + " JST";
+        const refresh = agenda.querySelector("[data-agenda-refresh]");
+        refresh.hidden = !stale;
+        if (stale) refresh.textContent = en ? "New day · Refresh Home" : "日付が変わりました。ホームを更新";
 
         let nextStart;
         let marked = false;
-        for (const row of agenda.querySelectorAll("li[data-start][data-end]")) {
+        const rows = agenda.querySelectorAll("li[data-start][data-end]");
+        // 終了時刻が未確定の予定を含む日は、全件終了とは表示しない。
+        const complete = !stale && rows.length > 0 && [...rows].every(({dataset}) =>
+            dataset.start && dataset.end && dataset.end.slice(0, 5) <= time);
+        agenda.querySelector("[data-agenda-complete]").hidden = !complete;
+        for (const row of rows) {
             const start = row.dataset.start.slice(0, 5);
             const end = row.dataset.end.slice(0, 5);
             let phase;
@@ -36,7 +45,7 @@
             } else if (!end) phase = time === start ? "current" : "started";
             else phase = time < end ? "current" : "past";
             row.dataset.timePhase = phase;
-            row.querySelector("[data-time-state]").textContent = labels[phase];
+            row.querySelector("[data-time-state]").textContent = complete ? "" : labels[phase];
             if (!marked && (phase === "current" || phase === "next")) {
                 row.setAttribute("aria-current", "time");
                 marked = true;

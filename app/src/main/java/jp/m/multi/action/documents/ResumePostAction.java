@@ -14,6 +14,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import jp.m.multi.action.CreateToken;
 import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.dto.documents.DocumentPage.Entry;
 import jp.m.multi.dto.documents.DocumentPage.Resume;
@@ -32,6 +33,7 @@ public class ResumePostAction extends DocumentAction {
                 date(request, "birthDate"), value(request, "gender"), value(request, "postalCode"), value(request, "address"),
                 value(request, "addressKana"), value(request, "phone"), value(request, "email"), value(request, "motivation"),
                 value(request, "selfPr"), value(request, "preferences"), entries(request));
+        if (draft.id()==0) CreateToken.consume(request,"resume",student);
         long savedId;
         try {
             byte[] image = null;

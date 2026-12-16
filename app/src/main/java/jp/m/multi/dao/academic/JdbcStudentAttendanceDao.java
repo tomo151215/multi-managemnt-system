@@ -21,11 +21,19 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
              JOIN subject_offering o ON o.offering_id=e.offering_id
              JOIN lesson l ON l.offering_id=e.offering_id
              JOIN lesson_student mine ON mine.lesson_id=l.lesson_id AND mine.student_id=e.student_id
-             JOIN school_calendar d ON d.day_date=l.day_date AND d.day_kind='OPEN'
+             JOIN %s d ON d.day_date=l.day_date
              LEFT JOIN completed_lesson done ON done.lesson_id=l.lesson_id
              LEFT JOIN attendance a ON a.lesson_id=done.lesson_id AND a.student_id=e.student_id
              WHERE e.student_id IN (%s) AND t.year_no=?
             """;
+
+    private static String lessonRows(List<Long> ids) {
+        // 全校集計で祝休日関数を生徒×時限ごとに再実行しない。DISTINCT で年度の開校日を先に確定する。
+        String days = ids.size() == 1
+                ? "(SELECT day_date FROM school_calendar WHERE day_kind='OPEN')"
+                : "(SELECT DISTINCT day_date FROM school_calendar WHERE year_no=? AND day_kind='OPEN')";
+        return LESSONS.formatted(days, placeholders(ids));
+    }
 
     @Override
     public List<PeriodTotal> totals(Connection c, long student, LocalDate from, LocalDate through, LocalDate today)
@@ -65,13 +73,15 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
                 SELECT e.student_id,o.subject_id,t.term_no,
                        CASE WHEN l.day_date<=? THEN a.attendance_code END AS confirmed_status,
                        (o.subject_kind='SUBJECT' AND l.lesson_kind IN ('NORMAL','EVENT')) AS countable,
-                       COUNT(*) AS lessons
-                """ + LESSONS.formatted(placeholders(ids)) + """
+                       COUNT(*) AS lessons,
+                       MAX(TIMESTAMP(l.day_date,l.ends_at)>CURRENT_TIMESTAMP) AS unfinished
+                """ + lessonRows(ids) + """
                  GROUP BY e.student_id,o.subject_id,t.term_no,confirmed_status,countable
                 """;
         try (PreparedStatement st = c.prepareStatement(sql)) {
             st.setObject(1, today);
             int index = 2;
+            if (ids.size() > 1) st.setInt(index++, year);
             for (long id : ids) st.setLong(index++, id);
             st.setInt(index, year);
             try (ResultSet r = st.executeQuery()) {
@@ -79,7 +89,8 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
                 while (r.next()) {
                     rows.computeIfAbsent(r.getLong("student_id"), ignored -> new ArrayList<>())
                             .add(new Count(r.getLong("subject_id"), r.getInt("term_no"),
-                            r.getString("confirmed_status"), r.getBoolean("countable"), r.getInt("lessons")));
+                            r.getString("confirmed_status"), r.getBoolean("countable"), r.getInt("lessons"),
+                            r.getBoolean("unfinished")));
                 }
                 return rows;
             }
@@ -94,7 +105,7 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
                        LEFT(l.starts_at,5),LEFT(l.ends_at,5),
                        CASE WHEN done.lesson_id IS NOT NULL THEN
                            done.counts_as_period AND a.attendance_code IN ('PRESENT','EXCUSED') END AS credit
-                """ + LESSONS.formatted("?") + " AND l.day_date<=? ORDER BY l.day_date,l.starts_at,l.lesson_id",
+                """ + lessonRows(List.of(student)) + " AND l.day_date<=? ORDER BY l.day_date,l.starts_at,l.lesson_id",
                 r -> new Lesson(r.getObject(1, LocalDate.class), r.getString(2), r.getString(3), r.getString(4),
                         r.getString(5), r.getString(6), r.getObject("credit", Integer.class),
                         r.getString(7), r.getString(8)), student, year, today);
@@ -107,7 +118,7 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
                 SELECT l.day_date,l.period_name,l.subject_name,l.event_name,l.lesson_kind,a.attendance_code,
                        CASE WHEN done.lesson_id IS NOT NULL THEN
                            done.counts_as_period AND a.attendance_code IN ('PRESENT','EXCUSED') END AS credit
-                """ + LESSONS.formatted("?") + (filter.date() == null ? " AND l.day_date<=? " : " AND l.day_date=? ") + """
+                """ + lessonRows(List.of(student)) + (filter.date() == null ? " AND l.day_date<=? " : " AND l.day_date=? ") + """
                  AND (?=0 OR t.term_no=?) AND (?='all' OR COALESCE(a.attendance_code,'UNCONFIRMED')=?)
                  ORDER BY l.day_date DESC,l.starts_at,l.lesson_id LIMIT ? OFFSET ?
                 """;
@@ -152,9 +163,9 @@ public final class JdbcStudentAttendanceDao implements StudentAttendanceDao {
                        (SELECT COUNT(*) FROM weekly_placement p WHERE p.template_id=w.template_id
                            AND p.offering_id=s.enrolled) AS periods,
                        (SELECT COUNT(*) FROM forecast_week f WHERE f.template_id=w.template_id
-                           AND f.week_start>=? AND f.week_start<=DATE_SUB(LEAST(?,COALESCE(s.exit_on,s.ends_on)),INTERVAL 6 DAY)) AS registered_weeks,
+                           AND f.week_start>=? AND f.week_start<=DATE_SUB(LEAST(?,COALESCE(s.exit_on - INTERVAL 1 DAY,s.ends_on)),INTERVAL 6 DAY)) AS registered_weeks,
                        (SELECT COUNT(*) FROM forecast_week f WHERE f.template_id=w.template_id AND f.is_teaching=1
-                           AND f.week_start>=? AND f.week_start<=DATE_SUB(LEAST(?,COALESCE(s.exit_on,s.ends_on)),INTERVAL 6 DAY)) AS teaching_weeks
+                           AND f.week_start>=? AND f.week_start<=DATE_SUB(LEAST(?,COALESCE(s.exit_on - INTERVAL 1 DAY,s.ends_on)),INTERVAL 6 DAY)) AS teaching_weeks
                 FROM slots s LEFT JOIN weekly_template w
                     ON s.enrolled IS NOT NULL AND w.term_curriculum_id=s.term_curriculum_id
                 ORDER BY s.student_id,s.subject_id,s.term_no,w.valid_from

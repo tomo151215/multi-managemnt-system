@@ -6,9 +6,9 @@
     const active = new Map();
 
     // 画面固有の演出は差し替え単位ごとに登録し、同一要素には重ねない。
-    function mount(scope) {
-        if (!motion.matches) return;
-        for (const [selector, setup] of scenes) {
+    function mount(scope, registrations = scenes) {
+        if (!motion.matches || !scope.isConnected) return;
+        for (const [selector, setup] of registrations) {
             const targets = scope.matches?.(selector) ? [scope] : scope.querySelectorAll(selector);
             for (const root of targets) {
                 if (!active.has(root)) active.set(root, gsap.context(() => setup(root), root));
@@ -25,7 +25,7 @@
     }
     window.dashboardMotion = (selector, setup) => {
         scenes.set(selector, setup);
-        mount(document);
+        mount(document, [[selector, setup]]);
     };
     document.addEventListener("htmx:beforeCleanupElement", e => dispose(e.target));
     document.addEventListener("htmx:load", e => mount(e.detail?.elt ?? e.target));

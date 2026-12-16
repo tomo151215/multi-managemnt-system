@@ -1,34 +1,56 @@
 <%@ page pageEncoding="UTF-8" %>
-<section class="subjects">
+<section class="subjects" aria-labelledby="attendance-subject-heading">
   <div class="workspace-head">
-    <h2>履修科目ごとの出席状況</h2>
-    <span class="attendance-target">認定の目安　各科目の 2/3 以上</span>
+    <div>
+      <h2 id="attendance-subject-heading">履修科目ごとの出席状況</h2>
+      <p class="attendance-target">認定の目安　各科目の 2/3 以上</p>
+    </div>
+    <c:if test="${fn:length(a.subjects) gt 1}">
+      <div class="subject-tools">
+        <input type="search" class="input" data-subject-query aria-label="科目名で検索" placeholder="科目名で検索">
+        <select class="select" data-subject-order aria-label="並べ替え">
+          <option value="name">科目名順</option>
+          <option value="rate">出席率の低い順</option>
+          <option value="absence">欠席の多い順</option>
+        </select>
+      </div>
+    </c:if>
   </div>
   <details class="metric-help">
     <summary>出席率と見込みの見方</summary>
     <p>出席率は確定した対象コマのうち、出席と公欠を合わせた割合です。遅刻・早退は認定数にも欠席数にも含めません。</p>
-    <p>残りは翌週以降の授業週と週のコマ数から計算します。年度の必要数は見込み総数の3分の2を切り上げた値です。</p>
+    <p>翌週以降の授業週に、週あたりの授業コマ数を掛けて合計します。今週・端数の週・長期休暇は含めません。</p>
+    <p>振替・行事・臨時休校による変更は、授業の実施後に反映されます。</p>
+    <p>年度の必要数は、総コマ数の3分の2を切り上げた値です。</p>
+    <p>出席率や認定見込みの判定には、表示用に丸める前の値を使います。</p>
     <p>「達成見込みあり」は残りの授業で必要数に届く可能性を示します。実際の進級は教員が判断します。</p>
   </details>
-  <c:if test="${empty a.subjects}"><p class="workspace-panel quiet">この年度の履修科目はありません。</p></c:if>
+  <c:if test="${empty a.subjects}"><p class="workspace-panel quiet" role="status">この年度の履修科目はありません。</p></c:if>
+  <c:if test="${fn:length(a.subjects) gt 1}">
+    <div class="workspace-panel subject-empty quiet" role="status" hidden>
+      <p>条件に合う履修科目はありません。</p>
+      <button type="button" class="btn btn-outline" data-subject-reset>絞り込みを解除</button>
+    </div>
+  </c:if>
   <div class="subject-plots">
-    <c:forEach var="subject" items="${a.subjects}">
+    <c:forEach var="subject" items="${a.subjects}" varStatus="order">
       <c:set var="total" value="${subject.getEstimatedTotal()}"/>
       <c:set var="needed" value="${subject.getStillRequired()}"/>
       <c:set var="pass" value="${3*subject.credited ge 2*subject.total}"/>
       <c:set var="paceTone" value="${subject.total==0?'UNSET':pass?'PRESENT':'ABSENT'}"/>
       <c:set var="forecast" value="${subject.ready and total gt 0}"/>
       <c:set var="shortfall" value="${needed gt subject.remaining}"/>
-      <c:set var="warning" value="${subject.total gt 0 and subject.getProjectedCredit() lt subject.getRequired()}"/>
+      <c:set var="warning" value="${subject.isProjectionBelowTarget()}"/>
       <c:set var="outlookTone" value="${not forecast?'UNSET':shortfall?'ABSENT':warning?'LATE':subject.total==0?'EXCUSED':'PRESENT'}"/>
-      <article class="workspace-panel" data-kind="${outlookTone}" data-animate="attendance-subject">
+      <article class="workspace-panel" data-kind="${outlookTone}" data-animate="attendance-subject"
+               data-position="${order.index}" data-rate="${subject.total gt 0 ? subject.credited / subject.total : ''}" data-absence="${subject.absent}">
         <header>
-          <h3 data-no-translate><c:out value="${subject.name}"/></h3>
+          <h3 id="attendance-course-${order.index}" data-no-translate><c:out value="${subject.name}"/></h3>
           <span class="tone-chip">${subject.getOutlook()}</span>
         </header>
         <div class="attendance-actual">
           <div data-kind="${paceTone}">
-            <strong class="ink">${subject.total>0?subject.getPace():'—'}${subject.total>0?'%':''}</strong>
+            <strong class="ink">${subject.total>0?subject.getPace():'算出対象外'}${subject.total>0?'%':''}</strong>
             <span class="ink">${subject.getPaceLabel()}</span>
           </div>
           <dl>
@@ -41,7 +63,7 @@
             <c:set var="earned" value="${100.0 * subject.credited / total}"/>
             <c:set var="target" value="${100.0 * subject.getRequired() / total}"/>
             <c:set var="remainingWidth" value="${100.0 * subject.remaining / total}"/>
-            <figure class="attendance-plot">
+            <figure class="attendance-plot" aria-labelledby="attendance-course-${order.index}">
               <figcaption>
                 <span>${subject.yearClosed?'年度の総コマ数':'年度の見込み総数'} <b>${total}</b></span>
                 <span class="plot-target"><span>必要認定</span> <b>${subject.getRequired()}</b></span>
@@ -62,6 +84,13 @@
                 </c:if>
                 <li class="key-missed"><span>未認定</span> <b>${subject.total-subject.credited}</b></li>
               </ul>
+              <c:if test="${not subject.yearClosed}">
+                <dl class="attendance-need">
+                  <div><dt>あと必要</dt><dd class="ink">${needed} <span>コマ</span></dd></div>
+                  <div><dt>残り必要率</dt><dd>${subject.remaining>0?subject.getRequiredRate():'算出対象外'}${subject.remaining>0?'%':''}</dd></div>
+                  <div><dt>${shortfall?'全出席でも不足':'欠席できる目安'}</dt><dd>${shortfall?needed-subject.remaining:subject.getAbsenceAllowance()} <span>コマ</span></dd></div>
+                </dl>
+              </c:if>
               <c:if test="${subject.total gt 0 and subject.remaining gt 0}">
                 <div class="attendance-projection">
                   <span>今のペースなら</span>
@@ -70,35 +99,58 @@
                 </div>
               </c:if>
             </figure>
-            <c:choose>
-              <c:when test="${subject.yearClosed}">
-                <p class="attendance-notice">${pass?'年度の認定基準を満たしています。':'年度の認定基準に届きませんでした。'}</p>
-              </c:when>
-              <c:otherwise>
-                <dl class="attendance-need">
-                  <div><dt>あと必要</dt><dd class="ink">${needed}</dd></div>
-                  <div><dt>残り必要率</dt><dd>${subject.remaining>0?subject.getRequiredRate():'—'}${subject.remaining>0?'%':''}</dd></div>
-                  <div><dt>${shortfall?'全出席でも不足':'未認定の余裕'}</dt><dd>${shortfall?needed-subject.remaining:subject.getAbsenceAllowance()}</dd></div>
-                </dl>
-                <c:if test="${subject.remaining==0}"><p class="quiet">未確定の授業があるため、最終結果は変わる場合があります。</p></c:if>
-              </c:otherwise>
-            </c:choose>
+            <c:if test="${subject.yearClosed}">
+              <p class="attendance-notice">${pass?'年度の認定基準を満たしています。':'年度の認定基準に届きませんでした。'}</p>
+            </c:if>
+            <c:if test="${not subject.yearClosed and subject.remaining==0}">
+              <p class="quiet">すべての授業が終了し、出欠が確定するまで結果は変わる場合があります。</p>
+            </c:if>
           </c:when>
           <c:otherwise>
             <p class="attendance-notice">${subject.ready?'確定した授業がありません。':'履修・時間割の設定が完了すると見込みを表示します。'}</p>
           </c:otherwise>
         </c:choose>
-        <c:if test="${not empty subject.segments and not subject.yearClosed}">
+        <c:if test="${forecast or not subject.yearClosed and not empty subject.segments}">
           <details class="metric-help">
-            <summary>予測の根拠</summary>
-            <c:forEach var="seg" items="${subject.segments}">
-              <p><b>${seg.term==1?'前期':'後期'}</b>　${seg.start} – ${seg.end}<br>
-                ${seg.periodsPerWeek} <span>コマ/週</span> × ${seg.teachingWeeks} <span>授業週</span> = ${seg.getRemaining()} <span>コマ</span>
-                <c:if test="${seg.registeredWeeks ne seg.expectedWeeks}"><br>
-                  <span>登録週 / 必要週</span>　${seg.registeredWeeks} / ${seg.expectedWeeks}
+            <summary>${subject.yearClosed?'判定の根拠':'予測の根拠'}</summary>
+            <c:if test="${not subject.yearClosed}">
+              <c:forEach var="seg" items="${subject.segments}">
+                <p><b>${seg.term==1?'前期':'後期'}</b>　${seg.start} – ${seg.end}<br>
+                  <c:choose>
+                    <c:when test="${seg.registeredWeeks ne seg.expectedWeeks}">
+                      <span>設定未完了</span>　<span>登録週 / 必要週</span>　${seg.registeredWeeks} / ${seg.expectedWeeks}
+                    </c:when>
+                    <c:otherwise>
+                      ${seg.periodsPerWeek} <span>コマ/週</span> × ${seg.teachingWeeks} <span>授業週</span> = <b>${seg.getRemaining()}</b> <span>コマ</span>
+                    </c:otherwise>
+                  </c:choose>
+                  <c:if test="${staffView and seg.registeredWeeks eq seg.expectedWeeks}">
+                    <br><span>登録週 / 必要週</span>　${seg.registeredWeeks} / ${seg.expectedWeeks}
+                  </c:if>
+                </p>
+              </c:forEach>
+            </c:if>
+            <c:if test="${forecast}">
+              <dl class="attendance-math">
+                <div><dt>未認定</dt><dd><span>欠席</span> ${subject.absent} + <span>遅刻・早退</span> ${subject.total-subject.credited-subject.absent} = <b>${subject.total-subject.credited}</b></dd></div>
+                <c:if test="${not subject.yearClosed}">
+                  <div><dt>実施済み ＋ 残り</dt><dd>${subject.total} + ${subject.remaining} = <b>${total}</b></dd></div>
                 </c:if>
-              </p>
-            </c:forEach>
+                <div><dt>必要認定（切り上げ）</dt><dd>${total} × 2 ÷ 3 → <b>${subject.getRequired()}</b></dd></div>
+                <c:if test="${not subject.yearClosed}">
+                  <div><dt>あと必要</dt><dd>${subject.getRequired()} − ${subject.credited} → <b>${needed}</b></dd></div>
+                  <c:if test="${subject.remaining gt 0}">
+                    <div><dt>残り必要率</dt><dd>${needed} ÷ ${subject.remaining} × 100 ≈ <b>${subject.getRequiredRate()}%</b></dd></div>
+                    <c:if test="${subject.total gt 0}">
+                      <div><dt>今のペースなら</dt><dd>${subject.credited} ÷ ${subject.total} × ${total} ≈ <b>${subject.getProjectedCredit()}</b></dd></div>
+                    </c:if>
+                  </c:if>
+                </c:if>
+              </dl>
+              <c:if test="${not subject.yearClosed and subject.credited gt subject.getRequired()}">
+                <p>認定済みのコマ数が必要数を上回る場合、あと必要なコマ数は0です。</p>
+              </c:if>
+            </c:if>
           </details>
         </c:if>
       </article>

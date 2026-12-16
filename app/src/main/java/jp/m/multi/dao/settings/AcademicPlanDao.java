@@ -9,6 +9,7 @@ import java.util.ConcurrentModificationException;
 import java.util.List;
 import jp.m.multi.dto.settings.AcademicPlan.*;
 import jp.m.multi.dto.settings.SchoolSettings.Option;
+import jp.m.multi.dao.academic.EnrollmentDao;
 import jp.m.multi.dao.timetable.WeeklyDao;
 
 public final class AcademicPlanDao {
@@ -73,12 +74,27 @@ public final class AcademicPlanDao {
     }
 
     public void changeTerm(Connection c,Term term,LocalDate start,LocalDate end) throws SQLException {
+        for(long student:query(c,"""
+                SELECT student_id FROM student_membership WHERE term_id=? AND status_code='LEAVE' FOR SHARE
+                """,r->r.getLong(1),term.id())) EnrollmentDao.checkLeave(c,student,start,end);
         // 異動の登録後に学期を動かす場合にも、卒退学日以降に新たな所属を作らない。
         if(!query(c,"""
                 SELECT m.student_id FROM student_membership m JOIN student_exit x USING(student_id)
                 WHERE m.term_id=? AND x.exit_on<=? LIMIT 1 FOR SHARE
                 """,r->r.getLong(1),term.id(),start).isEmpty())
             throw new IllegalArgumentException("変更後の学期開始日までに卒業・退学する生徒が所属しています。日付と所属を確認してください。");
+        if(!query(c,"""
+                SELECT x.change_id FROM term_curriculum tc JOIN day_change x USING(term_curriculum_id)
+                WHERE tc.term_id=? AND x.day_date NOT BETWEEN ? AND ? LIMIT 1 FOR SHARE
+                """,r->r.getLong(1),term.id(),start,end).isEmpty())
+            throw new IllegalArgumentException("学期外になる日別変更があります。対象日の時間割を先に確認してください。");
+        // 選択授業専用の版は、その開講学期の範囲でしか利用できない。
+        if(!query(c,"""
+                SELECT v.layout_id FROM term_curriculum tc JOIN subject_offering o USING(term_curriculum_id)
+                JOIN seat_plan p ON p.offering_id=o.offering_id JOIN seat_layout v ON v.plan_id=p.plan_id
+                WHERE tc.term_id=? AND v.valid_from NOT BETWEEN ? AND ? LIMIT 1 FOR SHARE
+                """,r->r.getLong(1),term.id(),start,end).isEmpty())
+            throw new IllegalArgumentException("選択授業用の座席表版が学期外になります。適用開始日を確認してください。");
         applied(update(c,"""
                 UPDATE school_term SET starts_on=?,ends_on=?,row_version=row_version+1
                 WHERE term_id=? AND row_version=? AND starts_on>CURRENT_DATE AND ?>CURRENT_DATE
@@ -89,11 +105,10 @@ public final class AcademicPlanDao {
     public void changePeriod(Connection c,long period,LocalDate start,String name,String from,String until,long version)
             throws SQLException {
         query(c,"SELECT year_no FROM school_year ORDER BY year_no FOR UPDATE",r->r.getInt(1));
-        applied(update(c,"""
+        new WeeklyDao().changePeriod(c,period,start,tx -> applied(update(tx,"""
                 UPDATE period_version SET period_name=?,starts_at=?,ends_at=?,row_version=row_version+1
                 WHERE period_id=? AND valid_from=? AND row_version=? AND valid_from>CURRENT_DATE
-                """,name,from,until,period,start,version));
-        new WeeklyDao().checkUsingPeriod(c,period,start);
+                """,name,from,until,period,start,version)));
     }
 
     // 年度課程の名称スナップショットはDBで変更禁止。参照がない未使用課程だけを同一取引で再作成。
@@ -153,6 +168,11 @@ public final class AcademicPlanDao {
                             SELECT ?,?,subject_id,subject_kind,? FROM subject WHERE subject_id=?
                             """,tc,curriculum,after[i],subject));
                 } else {
+                    if("REQUIRED".equals(after[i]) && !query(c,"""
+                            SELECT p.plan_id FROM subject_offering o JOIN seat_plan p USING(offering_id)
+                            WHERE o.term_curriculum_id=? AND o.subject_id=? LIMIT 1 FOR SHARE
+                            """,r->r.getLong(1),tc,subject).isEmpty())
+                        throw new IllegalArgumentException("選択授業用の座席表が登録されているため、必修へ変更できません。");
                     applied(update(c,"""
                             UPDATE subject_offering SET requirement=?,row_version=row_version+1
                             WHERE term_curriculum_id=? AND subject_id=?

@@ -95,6 +95,8 @@ public final class SettingsService {
 
     public void homeroom(LoginUserDto user,long classroom,long staff,LocalDate start,long version,boolean replace) throws SQLException {
         check(user);
+        if (start == null || start.getYear() < 1000 || start.getYear() > 9999)
+            throw new IllegalArgumentException("交代日はクラスの年度内で指定してください。");
         try {
             Jdbc.transaction(source,c->dao.homeroom(c,classroom,staff,start,version,replace));
         } catch(SQLException ex) {

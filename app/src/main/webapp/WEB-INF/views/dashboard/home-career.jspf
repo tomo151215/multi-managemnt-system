@@ -17,13 +17,6 @@
     </c:when>
     <c:otherwise><p class="quiet">次の選考予定はありません</p></c:otherwise>
   </c:choose>
-  <c:choose>
-    <c:when test="${not empty stats}">
-      <p class="quiet home-cohort"><span>在学中の全年度</span> · <span>同一コースの在籍者（本人含む）</span> ${stats.size} <span>人</span></p>
-      <%@ include file="../career/comparison.jspf" %>
-    </c:when>
-    <c:otherwise><p class="home-cohort"><span>応募</span> ${career.applications} <span>件</span></p></c:otherwise>
-  </c:choose>
   <h3 class="home-selection-title"><span>選考の進捗</span> <span>${fn:length(jobs.applications)}</span></h3>
   <c:if test="${empty jobs.applications}"><p class="quiet">現在進行中の応募はありません。</p></c:if>
   <ul class="home-applications">
@@ -35,18 +28,25 @@
             <c:if test="${not empty app.officeName}"><small><c:out value="${app.officeName}"/></small></c:if>
           </span>
           <span class="tone-chip" data-kind="${app.state=='OFFER' or app.state=='INFORMAL_OFFER'?'PRESENT':'LESSON'}">${progress[app.state]}</span>
-          <span class="stage-track steps">
-            <c:forEach var="stage" items="${jobs.stages[app.id]}">
-              <span class="step" data-state="${stage.result=='FAILED'?'FAILED':stage.status}">
+          <ol class="stage-track steps">
+            <c:forEach var="stage" varStatus="stageIndex" items="${jobs.stages[app.id]}">
+              <li class="step" data-content="${stageIndex.count}" data-state="${stage.result=='FAILED'?'FAILED':stage.status}">
                 <span><c:out value="${stage.kind=='OTHER'?stage.other:selectionKinds[stage.kind]}"/>
                   <small>${stage.status=='DONE'?selectionResults[stage.result]:'予定'}</small>
                 </span>
-              </span>
+              </li>
             </c:forEach>
-            <c:if test="${empty jobs.stages[app.id]}"><span class="quiet">選考未登録</span></c:if>
-          </span>
+            <c:if test="${empty jobs.stages[app.id]}"><li class="quiet">選考未登録</li></c:if>
+          </ol>
         </a>
       </li>
     </c:forEach>
   </ul>
+  <c:choose>
+    <c:when test="${not empty stats}">
+      <p class="quiet home-cohort"><span>在学中の全年度</span> · <span>同一コースの在籍者（本人含む）</span> ${stats.size} <span>人</span></p>
+      <%@ include file="../career/comparison.jspf" %>
+    </c:when>
+    <c:otherwise><p class="home-cohort"><span>応募</span> ${career.applications} <span>件</span></p></c:otherwise>
+  </c:choose>
 </section>

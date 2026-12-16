@@ -1,8 +1,8 @@
 .dashboard-shell {
     --tone-class: #4c51c5;
-    --tone-job: #a74b14;
-    --tone-open: #087461;
-    --tone-holiday: #b53551;
+    --tone-job: var(--color-warning);
+    --tone-open: var(--color-success);
+    --tone-holiday: var(--color-error);
     --tone-vacation: #2261ae;
     --tone-muted: #606978;
     --tone-school: #833aaa;
@@ -12,8 +12,7 @@
     accent-color:var(--color-primary);
 }
 [data-theme="dark"] .dashboard-shell {
-    --tone-class:#b7baff; --tone-job:#ffb576; --tone-open:#61ddc2;
-    --tone-holiday:#ff91a8; --tone-vacation:#8bcaff; --tone-school:#dba6ff; --tone-muted:#b2c1d0;
+    --tone-class:#b7baff; --tone-vacation:#8bcaff; --tone-school:#dba6ff; --tone-muted:#b2c1d0;
 }
 [data-kind="OPEN"],[data-kind="PRESENT"] {--tone:var(--tone-open)}
 [data-kind="HOLIDAY"],[data-kind="ABSENT"] {--tone:var(--tone-holiday)}
@@ -36,7 +35,16 @@
 .workspace-head .tab-active {color:var(--shell-ink)}
 .quiet {font-size:.84rem; color:var(--faint);line-height:1.6}
 .workspace-dialog {z-index:30;background:rgb(9 15 35 / .42);overscroll-behavior:contain}
-.workspace-dialog .modal-box {width:min(94vw,46rem);max-width:none;max-height:90dvh;overscroll-behavior:contain; padding:0;}
+.workspace-dialog .modal-box {width:min(94vw,46rem);max-width:none;max-height:90dvh;overscroll-behavior:contain;padding:0;scroll-padding-block:6rem 1rem}
+/* 開閉は open 属性に同期させる。閉じた時点で背景と入力欄の演出も終える。 */
+.workspace-dialog, .workspace-dialog > .modal-box {transition:none}
+.workspace-dialog > .modal-box {scale:1;opacity:1}
+@media (prefers-reduced-motion:no-preference) {
+    .workspace-dialog[open] > .modal-box {animation:workspace-open .22s cubic-bezier(.2,0,0,1)}
+}
+@keyframes workspace-open {
+    from {transform:translateY(10px);opacity:.75}
+}
 .workspace-dialog .dialog-head {position:sticky;z-index:4;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:var(--color-base-100);border-bottom:1px solid var(--shell-line);}
 .dialog-head h2 {font-weight:700;font-size:1.08rem;overflow-wrap:anywhere}
 .workspace-dialog .dialog-body {padding:20px 22px 24px;min-width:0}
@@ -44,9 +52,14 @@
 .dashboard-shell .chart-box canvas {max-width:100%}
 .dashboard-shell .btn {height:auto; min-height:40px;line-height:1.4;white-space:normal}
 .dashboard-shell .btn.btn-sm {min-height:36px}
-.dashboard-shell .btn.btn-circle {min-height:0;}
+.workspace-dialog .dialog-head .btn-circle {width:44px;height:44px}
 .dashboard-shell .btn.btn-square {min-height:40px; width:40px;}
 .dashboard-shell .btn.dashboard-menu-trigger {width:44px}
+/* 横向きやソフトキーボード表示時は、見出しの下にも入力欄の高さを確保する。 */
+@media (height < 24rem) {
+    .workspace-dialog .dialog-head {position:static}
+    .workspace-dialog .modal-box {scroll-padding-block:1rem}
+}
 @media (width < 48rem){
     .workspace-dialog .modal-box {width:100%;max-height:94dvh;border-radius:20px 20px 0 0}
     .workspace-dialog {align-items:end}

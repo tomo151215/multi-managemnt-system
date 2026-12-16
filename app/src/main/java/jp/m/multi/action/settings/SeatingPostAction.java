@@ -34,27 +34,23 @@ public final class SeatingPostAction extends Action {
             long version=Long.parseLong(field(request,"version"));
             start=LocalDate.parse(field(request,"start"));
             String operation=field(request,"operation");
+            String token=field(request,"planToken");
             if ("layout".equals(operation)) {
-                if (plan==0) {
-                    synchronized (session) {
-                        if (!field(request,"newPlanToken").equals(session.getAttribute("newPlanToken"))) {
-                            throw new IllegalArgumentException("発行済みの画面です。座席表を確認してください。");
-                        }
-                        session.removeAttribute("newPlanToken");
-                    }
-                }
+                SeatingGetAction.consume(session,token,year,plan,version,0,null);
                 plan=service.addLayout(actor,year,plan,version,Web.singleParameter(request,"scope"),
                         plan==0 ? Long.parseLong(field(request,"room")) : 0,Web.singleParameter(request,"name"),
                         start,Integer.parseInt(field(request,"rows")),Integer.parseInt(field(request,"cols")),
                         field(request,"disabled"));
             } else if ("assign".equals(operation)) {
+                long layout=Long.parseLong(field(request,"layout"));
+                SeatingGetAction.consume(session,token,year,plan,version,layout,start);
                 var desired=new HashMap<String,Long>();
                 for (String key:request.getParameterMap().keySet()) {
                     if (!key.startsWith("seat-")) continue;
                     String value=field(request,key);
                     desired.put(key.substring(5),value.isEmpty() ? null : Long.valueOf(value));
                 }
-                service.change(actor,year,plan,version,Long.parseLong(field(request,"layout")),start,
+                service.change(actor,year,plan,version,layout,start,
                         LocalDate.parse(field(request,"end")),desired);
             } else throw new IllegalArgumentException("操作を選択してください。");
             session.setAttribute("seatingNotice","layout".equals(operation) ? "新しい座席表版を登録しました。" : "座席の割当を保存しました。");
@@ -64,8 +60,8 @@ public final class SeatingPostAction extends Action {
             session.setAttribute("seatingError",e.getMessage());
         } catch (SQLException e) {
             if ("45000".equals(e.getSQLState())) {
-                session.setAttribute("seatingError",e.getMessage());
-            } else if ("23000".equals(e.getSQLState()) || "40001".equals(e.getSQLState())) {
+                session.setAttribute("seatingError","割当期間・座席表の版・合同授業の重複を確認してください。");
+            } else if ("23000".equals(e.getSQLState()) || "40001".equals(e.getSQLState()) || e.getErrorCode()==1205) {
                 session.setAttribute("seatingError","他の割当や設定と競合しました。再表示して確認してください。");
             } else throw e;
         }

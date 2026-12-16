@@ -13,6 +13,7 @@ import java.util.ConcurrentModificationException;
 import java.util.List;
 import javax.sql.DataSource;
 import jp.m.multi.dao.grades.GradeDao;
+import jp.m.multi.dto.academic.GradeDto;
 import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.dto.grades.GradeEdit;
@@ -37,6 +38,18 @@ class GradeServiceTest {
             assertThrows(IllegalArgumentException.class, () -> GradeEdit.parseScore(raw));
         }
         assertThrows(IllegalArgumentException.class, () -> new GradeEdit(2026, 3, 10, 2, null, BigDecimal.TEN, false));
+    }
+
+    @Test void annualMeanRoundsOnlyForDisplayWithoutPromotingTheBandOrChangingTermPrecision() {
+        var score = new BigDecimal("79.9951");
+        var annual = new GradeDto(3, 1, "英語", null, "PUBLIC", score, "B", 1, 1, score, null);
+        assertEquals("80.00", annual.getScoreLabel());
+        assertEquals("80.00", annual.getSummaryScore().toPlainString());
+        assertEquals(score, annual.score());
+        assertEquals("B", annual.band());
+        var term = new GradeDto(1, 1, "英語", "REQUIRED", "PUBLIC", score, null, 1, 1, score, null);
+        assertEquals("79.9951", term.getScoreLabel());
+        assertEquals("79.995", term.getSummaryScore().toPlainString());
     }
 
     @Test void rejectsStudentBeforeAccessingDb() {
@@ -69,6 +82,18 @@ class GradeServiceTest {
         assertThrows(ConcurrentModificationException.class, () -> grades.save(staff, correction));
         assertThrows(ConcurrentModificationException.class, () -> grades.save(staff, edit));
         verify(c, times(2)).rollback();
+        verify(c, never()).commit();
+    }
+
+    @Test void lockTimeoutAndDeadlockAreConflictsButDatabaseOutageIsNot() throws SQLException {
+        when(db.getConnection()).thenReturn(c);
+        when(dao.lockEnrollment(c, edit)).thenThrow(new SQLException("timeout", "HY000", 1205))
+                .thenReturn(true).thenThrow(new SQLException("offline", "08006"));
+        when(dao.save(c, edit, LocalDateTime.now(clock))).thenThrow(new SQLException("deadlock", "40001", 1213));
+        assertThrows(ConcurrentModificationException.class, () -> grades.save(staff, edit));
+        assertThrows(ConcurrentModificationException.class, () -> grades.save(staff, edit));
+        assertThrows(SQLException.class, () -> grades.save(staff, edit));
+        verify(c, times(3)).rollback();
         verify(c, never()).commit();
     }
 }

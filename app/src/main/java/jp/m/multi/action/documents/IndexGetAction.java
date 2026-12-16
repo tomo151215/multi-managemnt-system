@@ -27,6 +27,7 @@ public class IndexGetAction extends DocumentAction {
                 var image = ResumePhotos.read(page.photo(), request.getServletContext()::getResourceAsStream);
                 request.setAttribute("previewImage", ResumePdf.preview(ResumePdf.render(page, image)));
                 request.setAttribute("previewReady", true);
+                ResumePreview.of(page).remember(request);
             } catch (IllegalArgumentException | IllegalStateException e) {
                 request.setAttribute("resumeError", e.getMessage());
             }

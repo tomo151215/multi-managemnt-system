@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:set var="mark" value="${empty lesson.attendance ? 'UNCONFIRMED' : lesson.attendance}"/>
 <c:set var="attendanceBadge">
-  <c:if test="${not day.date.isAfter(schedule.today)}">
+  <c:if test="${not schedule.staff and not day.date.isAfter(schedule.today)}">
     <span class="badge schedule-badge" data-kind="${mark}">${marks[mark]}</span>
   </c:if>
 </c:set>
@@ -16,6 +16,10 @@
   </strong>
   <span class="class-room">${room}</span>
   <span class="class-teacher">${teacher}</span>
+  <c:if test="${schedule.staff}">
+    <span class="class-owner"><c:out value="${lesson.course}"/> <c:out value="${lesson.className}"/></span>
+  </c:if>
+  <c:if test="${not schedule.staff and not day.date.isAfter(schedule.today)}"><span class="sr-only">出欠</span></c:if>
   ${attendanceBadge}
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
 </button>
@@ -31,7 +35,7 @@
       <h3><c:out value="${lesson.name}"/></h3>
       <div class="flex flex-wrap items-center gap-3">
         <span>${kinds[lesson.kind]}</span>
-        <c:if test="${lesson.planned}"><span>実施枠未登録</span></c:if>
+        <c:if test="${lesson.planned}"><span>${schedule.staff ? '実施枠未登録' : '予定'}</span></c:if>
       </div>
     </header>
     <dl>
@@ -39,7 +43,7 @@
       <div><dt>担当教員</dt><dd>${teacher}</dd></div>
       <div><dt>コース</dt><dd><c:out value="${lesson.course}"/></dd></div>
       <div><dt>クラス</dt><dd><c:out value="${lesson.className}"/></dd></div>
-      <c:if test="${not day.date.isAfter(schedule.today)}"><div><dt>出欠</dt><dd>${attendanceBadge}</dd></div></c:if>
+      <c:if test="${not schedule.staff and not day.date.isAfter(schedule.today)}"><div><dt>出欠</dt><dd>${attendanceBadge}</dd></div></c:if>
     </dl>
   </article>
 </template>

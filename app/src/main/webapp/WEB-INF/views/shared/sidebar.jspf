@@ -19,9 +19,10 @@
                         points="60,26.5 68,30.5 68,49.5 60,53.5 52,49.5 52,30.5"></polygon>
                 </g>
                 <path class="dashboard-menu-bars" d="M34 26H86 M34 40H86 M34 54H86" />
-                <path class="dashboard-menu-close" d="M42 22L78 58 M42 58L78 22" />
+                <path class="dashboard-menu-close" d="M36 18V62 M75 21L55 40L75 59" />
             </svg>
         </button>
+        <span class="dashboard-menu-label">${sessionScope.loginUser.accountType == 'STUDENT' ? '生徒用メニュー' : '教職員用メニュー'}</span>
     </div>
     <nav id="dashboard-menu" class="dashboard-menu" aria-label="メインメニュー"
          hx-boost="true" hx-target="#dashboard-page" hx-select="#dashboard-page"

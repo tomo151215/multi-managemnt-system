@@ -1,8 +1,8 @@
 <%@ page pageEncoding="UTF-8" %>
-<nav class="tabs tabs-border mb-6 flex-wrap" aria-label="設定項目"
+<nav class="tabs tabs-border settings-tabs" aria-label="設定項目"
      hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
     <c:forEach var="entry" items="${[['index','学校・年度'],['curriculum','教育課程・評価'],['timetable','時間割・出欠'],['classroom','教室・座席'],['account','アカウント'],['certificate','証明書・資格']]}">
-        <a class="tab min-h-11 ${entry[0] == currentTab ? 'tab-active font-semibold' : ''}"
+        <a class="tab ${entry[0] == currentTab ? 'tab-active font-semibold' : ''}"
            aria-current="${entry[0] == currentTab ? 'page' : 'false'}" href="${settingsUrl}?tab=${entry[0]}">${entry[1]}</a>
     </c:forEach>
 </nav>

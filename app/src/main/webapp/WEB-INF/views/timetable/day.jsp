@@ -3,7 +3,4 @@
 <c:url var="scheduleUrl" value="/app/timetable/index"/>
 <c:set var="inDialog" value="true"/>
 <c:set var="tab" value="day"/>
-<c:choose>
-  <c:when test="${schedule.staff}"><%@ include file="weekly.jspf" %></c:when>
-  <c:otherwise><%@ include file="student-lessons.jspf" %></c:otherwise>
-</c:choose>
+<%@ include file="student-lessons.jspf" %>

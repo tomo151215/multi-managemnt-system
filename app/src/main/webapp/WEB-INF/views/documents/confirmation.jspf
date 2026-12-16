@@ -1,26 +1,29 @@
 <%@ page pageEncoding="UTF-8" %>
-<section class="max-w-2xl space-y-5" data-contact>
-    <h2 class="text-xl font-bold">証明書の申請内容を確認</h2>
-    <p class="text-sm leading-6">まだ送信されていません。内容を確認し、Gmailで送信してください。訂正・再申請・取消は担当者へ直接ご連絡ください。</p>
-    <c:forEach var="field" items="${{'recipient':'宛先', 'subject':'件名', 'body':'本文'}}">
-        <div>
+<div class="space-y-3">
+    <p class="text-sm leading-6"><strong>まだ送信されていません。</strong>宛先と文面を確認し、Gmailで送信してください。</p>
+    <c:if test="${certificateMail.copyRequired}">
+        <p class="alert alert-warning alert-soft" role="status">文面が長いためGmailには宛先だけを設定します。下の件名と本文をコピーして貼り付けてください。</p>
+    </c:if>
+    <c:forEach var="field" items="${[['recipient','宛先','宛先をコピー'],['subject','件名','件名をコピー'],['body','本文','本文をコピー']]}">
+        <div data-contact>
             <div class="mb-1 flex items-center justify-between gap-2">
-                <label for="certificate-${field.key}" class="text-sm font-semibold">${field.value}</label>
-                <button type="button" class="btn btn-ghost btn-sm" data-copy-contact="certificate-${field.key}" aria-label="${field.value}をコピー">コピー</button>
+                <label for="certificate-${field[0]}" class="text-sm font-semibold">${field[1]}</label>
+                <button type="button" class="btn btn-ghost min-h-11" data-copy-contact="certificate-${field[0]}" aria-label="${field[2]}">コピー</button>
             </div>
-            <textarea id="certificate-${field.key}" readonly data-no-translate
-                      rows="${field.key == 'body' ? '11' : '2'}" class="textarea w-full text-base leading-6"><c:out value="${certificateMail[field.key]}" /></textarea>
+            <textarea id="certificate-${field[0]}" readonly data-no-translate
+                      rows="${field[0] == 'body' ? '11' : '2'}" class="textarea block max-h-80 min-h-11 w-full text-base leading-6 [field-sizing:content]"><c:out value="${certificateMail[field[0]]}" /></textarea>
+            <p class="mt-1 text-sm empty:hidden" role="status" data-contact-status></p>
         </div>
     </c:forEach>
     <p class="text-sm leading-6">Gmailが開けない場合やログインできない場合は、宛先・件名・本文をコピーしてご利用ください。</p>
-    <p class="text-sm" role="status" data-contact-status></p>
-    <form method="post" action="${certificatePost}" class="flex flex-wrap items-center gap-3">
+    <p class="text-sm leading-6">受付時に担当者からメールが届きます。訂正・再申請・取消は担当者に直接ご連絡ください。</p>
+    <form method="post" action="${certificatePost}" class="grid gap-2 pt-2 sm:flex sm:flex-wrap sm:justify-end">
         <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
         <input type="hidden" name="mode" value="edit">
         <c:forEach var="key" items="${['kind','company','copies','neededOn','purpose']}">
             <input type="hidden" name="${key}" value="<c:out value='${param[key]}' />">
         </c:forEach>
-        <a href="<c:out value='${certificateMail.url}' />" class="btn btn-primary min-h-11" target="_blank" rel="noopener noreferrer">Gmailで作成する</a>
+        <a href="<c:out value='${certificateMail.url}' />" class="btn btn-primary min-h-11" target="_blank" rel="noopener noreferrer" hx-boost="false">${certificateMail.copyRequired?'宛先だけをGmailで開く':'Gmailで作成する'}</a>
         <button class="btn btn-ghost min-h-11">入力内容を修正する</button>
     </form>
-</section>
+</div>

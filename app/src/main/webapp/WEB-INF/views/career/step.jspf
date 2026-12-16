@@ -1,9 +1,16 @@
 <%@ page pageEncoding="UTF-8" %>
-<button class="btn ${empty step?'btn-primary my-4':''}" type="button" data-dialog="step-${empty step?0:step.id}">${empty step?'＋ 選考を追加':'予定・会場を変更'}</button>
+<button class="btn ${empty step?'btn-primary':''}" type="button" data-dialog="step-${empty step?0:step.id}">${empty step?'＋ 選考を追加':'予定・会場を変更'}</button>
 <ui:panel id="step-${empty step?0:step.id}" title="${empty step?'選考を追加':'選考予定を変更'}">
     <form data-availability="<c:url value='/app/career/availability'/>" data-current-room="${step.room}" method="post" action="${saveUrl}" class="mt-2 grid gap-4 text-sm md:grid-cols-2">
         <%@ include file="identity.jspf" %>
-        <p class="quiet md:col-span-2">日時が未定でも登録できます。教室を予約する場合は同じ平日の開始・終了日時を入力し、会場に「学校」を選んでください。</p>
+        <p class="font-semibold wrap-anywhere md:col-span-2" data-no-translate><c:out value="${app.company}"/></p>
+        <label class="grid gap-2">選考種別
+            <select class="select w-full" name="kind" required>
+                <option value="">選択してください</option>
+                <c:forEach var="k" items="${kinds}"><option value="${k.key}" ${step.kind==k.key?'selected':''}>${k.value}</option></c:forEach>
+            </select>
+        </label>
+        <label class="grid gap-2" data-other-kind ${step.kind=='OTHER'?'':'hidden'}>選考名<input class="input w-full" name="other" maxlength="150" value="<c:out value='${step.other}' />"></label>
         <c:choose>
           <c:when test="${empty detail.steps or (not empty step and detail.steps.size()==1)}">
             <input type="hidden" name="after" value="0">
@@ -11,13 +18,13 @@
           <c:otherwise>
         <fieldset class="min-w-0 space-y-2 md:col-span-2" data-order-picker>
             <legend class="font-semibold">選考を入れる位置</legend>
-            <div class="stages-scroll">
+            <div class="stages-scroll" role="group" aria-label="選考を入れる位置">
                 <ul class="steps">
                     <li class="step" data-content="＋"><label>先頭<input class="radio radio-sm" type="radio" name="after" value="0" required
                         ${empty detail.steps or (not empty step and detail.steps[0].id==step.id)?'checked':''}></label></li>
                     <c:forEach var="prior" items="${detail.steps}" varStatus="idx">
                         <c:if test="${empty step or prior.id!=step.id}">
-                            <li class="step step-primary" data-content="${idx.count - (not empty step and prior.orderNo>step.orderNo?1:0)}"><label><c:out value="${prior.kind=='OTHER'?prior.other:kinds[prior.kind]}"/>の後
+                            <li class="step" data-content="${idx.count - (not empty step and prior.orderNo>step.orderNo?1:0)}"><label><span><span><c:out value="${prior.kind=='OTHER'?prior.other:kinds[prior.kind]}"/></span><span>の後</span></span>
                                 <c:if test="${not empty prior.start}"><small class="quiet">${fn:substring(prior.start,5,16)}</small></c:if>
                                 <input class="radio radio-sm" type="radio" name="after" value="${prior.id}" required
                                 ${(empty step and idx.last) or (not empty step and not idx.last and detail.steps[idx.index+1].id==step.id)?'checked':''}></label>
@@ -30,15 +37,10 @@
         </fieldset>
           </c:otherwise>
         </c:choose>
-        <label class="grid gap-2">選考種別
-            <select class="select w-full" name="kind" required>
-                <option value="">選択してください</option>
-                <c:forEach var="k" items="${kinds}"><option value="${k.key}" ${step.kind==k.key?'selected':''}>${k.value}</option></c:forEach>
-            </select>
-        </label>
-        <label class="grid gap-2" data-other-kind>選考名<input class="input w-full" name="other" maxlength="150" value="<c:out value='${step.other}' />"></label>
+        <p class="quiet md:col-span-2">日付だけ分かる場合は「日時の補足」に入力してください。</p>
         <label class="grid min-w-0 gap-2">開始日時（未定なら空欄）<input class="input w-full" type="datetime-local" step="any" name="starts" value="${step.start.replace(' ','T')}"></label>
         <label class="grid min-w-0 gap-2">終了日時（未定なら空欄）<input class="input w-full" type="datetime-local" step="any" name="ends" value="${step.end.replace(' ','T')}"></label>
+        <label class="grid gap-2 md:col-span-2">日時の補足<input class="input w-full" name="note" maxlength="255" value="<c:out value='${step.note}' />"></label>
         <label class="grid gap-2">会場
             <select class="select w-full" name="venue">
                 <c:forEach var="v" items="${places}"><option value="${v.key}" ${step.venue==v.key or (empty step and v.key=='TBD')?'selected':''}>${v.value}</option></c:forEach>
@@ -49,15 +51,14 @@
             <p class="quiet md:col-span-2">予約中の教室　<strong data-current-name><c:out value="${step.roomName}"/></strong>。会場を学校以外に変更するか、日時を未定にして保存すると、今の予約を取り消します。</p>
         </c:if>
         <fieldset data-room-chooser class="room-chooser md:col-span-2" hidden>
-            <legend>面接教室の予約</legend>
+            <legend>校内会場予約</legend>
             <button class="btn btn-sm btn-ghost" type="button" data-refresh-rooms>空きを再確認</button>
             <p role="status"></p>
-            <div class="room-options" data-no-translate hx-get="<c:url value='/app/career/availability'/>"
+            <div class="room-options" hx-get="<c:url value='/app/career/availability'/>"
                  hx-trigger="rooms" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"
                  hx-include="closest form" hx-params="step,starts,ends" hx-push-url="false"></div>
         </fieldset>
-        <label class="grid gap-2 md:col-span-2">日時の補足<input class="input w-full" name="note" maxlength="255" value="<c:out value='${step.note}' />"></label>
         <p role="alert" data-step-error class="text-error md:col-span-2" hidden></p>
-        <button class="btn btn-primary justify-self-start" name="operation" value="step">予定を保存</button>
+        <button class="btn btn-primary md:col-span-2" name="operation" value="step">予定を保存</button>
     </form>
 </ui:panel>

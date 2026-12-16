@@ -1,10 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
-<article class="card border border-base-300 bg-base-100 shadow-sm" aria-labelledby="student-name">
-  <div class="card-body gap-5">
+<article class="workspace-panel" aria-labelledby="student-name">
+  <div class="grid min-w-0 gap-3 text-sm">
     <c:if test="${studentSaved}"><p role="status" class="alert alert-success">生徒情報を保存しました。</p></c:if>
-    <div class="flex flex-wrap items-center gap-5">
+    <div class="flex items-center gap-4">
       <div class="avatar">
-        <div class="w-20 rounded-2xl bg-base-200 sm:w-24">
+        <div class="w-16 rounded-lg bg-base-200 sm:w-20">
           <c:choose>
             <c:when test="${not empty p.photoKey}">
               <c:url var="photoUrl" value="${staffView ? '/app/academic/student-photo' : '/app/academic/me-photo'}">
@@ -17,14 +17,15 @@
         </div>
       </div>
       <div class="min-w-0 flex-1">
-        <p class="text-xs text-base-content/70"><c:out value="${p.kana}" /></p>
-        <h2 id="student-name" class="mt-1 text-2xl font-bold"><c:out value="${p.name}" /></h2>
+        <p class="quiet wrap-anywhere" data-no-translate><c:out value="${p.kana}" /></p>
+        <h2 id="student-name" class="mt-1 text-xl font-bold wrap-anywhere md:text-2xl" data-no-translate><c:out value="${p.name}" /></h2>
         <div class="mt-2 flex flex-wrap items-center gap-2">
-          <span class="text-sm">学籍番号 <span class="font-mono"><c:out value="${p.number}" /></span></span>
+          <span class="text-sm"><span>学籍番号</span> <span class="font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}" /></span></span>
         </div>
       </div>
     </div>
-    <details class="collapse collapse-arrow border border-base-300">
+    <div class="record-actions">
+    <details class="collapse collapse-arrow">
       <summary class="collapse-title font-semibold">基本情報・連絡先</summary>
       <div class="collapse-content">
         <dl class="grid gap-x-6 gap-y-4 pt-2 text-sm sm:grid-cols-2">
@@ -42,7 +43,16 @@
         </c:if>
       </div>
     </details>
-    <c:if test="${staffView}"><%@ include file="student-edit.jspf" %></c:if>
+    <c:if test="${staffView}">
+      <%@ include file="../contact.jspf" %>
+      <details class="collapse collapse-arrow">
+        <summary class="collapse-title font-semibold">学籍情報の変更</summary>
+        <div class="collapse-content grid min-w-0 gap-3">
+          <%@ include file="student-edit.jspf" %>
+        </div>
+      </details>
+    </c:if>
+    </div>
     <c:if test="${staffView and !record.editor.active and not empty p.exitOn and !p.exitOn.isAfter(record.today)}">
       <a class="link inline-flex min-h-11 w-fit items-center text-sm underline-offset-4" hx-boost="false"
          href="<c:url value='/app/academic/removal'/>?student=${staffStudentId}">個人記録の削除対象を確認（停止済みのみ）</a>

@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
-<div id="student-results" class="space-y-3" hx-target="#student-results" aria-live="polite">
+<div id="student-results" class="workspace-stack" hx-target="#student-results" aria-live="polite">
   <c:choose>
     <c:when test="${filters.tab == 'attendance'}"><%@ include file="results-attendance.jspf" %></c:when>
     <c:when test="${filters.tab == 'grades'}"><%@ include file="results-grades.jspf" %></c:when>

@@ -55,7 +55,7 @@ public final class AcademicPlanService {
                 case 1217,1451 -> throw new IllegalArgumentException("履修・時間割・座席表などが参照しています。使用中の課程や科目は変更できません。");
                 case 1216,1452,3819 -> throw new IllegalArgumentException("年度・課程・科目の組み合わせと入力範囲を確認してください。");
                 case 1205,1213 -> throw new ConcurrentModificationException("他の登録と競合しました。再表示してください。");
-                case 1644 -> throw new IllegalArgumentException(ex.getMessage());
+                case 1644 -> throw new IllegalArgumentException("登録済みの履修・授業・時間割と矛盾します。対象の学期・開講区分・時限を確認してください。");
                 default -> throw ex;
             }
         }
@@ -73,6 +73,8 @@ public final class AcademicPlanService {
             var term=terms.stream().filter(t->t.id()==id && t.version()==version).findFirst()
                     .orElseThrow(()->new ConcurrentModificationException("学期が変更されています。再表示してください。"));
             validateDates(year,term,start,end,LocalDate.now(clock));
+            if (term.number()==1 ? !end.isBefore(terms.getLast().start()) : !start.isAfter(terms.getFirst().end()))
+                throw new IllegalArgumentException("前期の終了日は後期の開始日より前にしてください。");
             dao.changeTerm(c,term,start,end);
         });
     }
@@ -125,7 +127,8 @@ public final class AcademicPlanService {
     public void period(LoginUserDto actor,long period,long version,LocalDate start,String name,String from,String until)
             throws SQLException {
         change(actor,c->{
-            if(name.isBlank() || name.codePointCount(0,name.length())>80 || !start.isAfter(LocalDate.now(clock))
+            if(name==null || name.isBlank() || name.codePointCount(0,name.length())>80
+                    || start==null || !start.isAfter(LocalDate.now(clock)) || start.getYear()>9999
                     || SettingsService.time(from).compareTo(SettingsService.time(until))>=0)
                 throw new IllegalArgumentException("将来の時限名と開始・終了時刻を確認してください。");
             dao.changePeriod(c,period,start,name,from,until,version);

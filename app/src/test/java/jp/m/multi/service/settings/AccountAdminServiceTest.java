@@ -77,6 +77,20 @@ class AccountAdminServiceTest {
     }
 
     @Test
+    void invalidRecipientCannotBeIssuedButAnExistingIdStillAllowsProfileCorrections() throws SQLException {
+        var legacy = new AccountRegistration(AccountType.STAFF, "staff@local", "山田", "太郎",
+                "やまだ", "たろう", null, "PART_TIME", "EMPLOYED", TODAY, TODAY, null);
+        assertThrows(IllegalArgumentException.class, () -> service.issue(STAFF, legacy));
+        verifyNoInteractions(source);
+        var existing = new AccountRow(3, AccountType.STAFF, 33, null, "", legacy.email(), true, "rev",
+                null,null,TODAY,null,TODAY);
+        when(dao.lock(connection,1,3)).thenReturn(List.of(OPERATOR,existing));
+        var profile = new StaffProfile(3,"rev",legacy,null,null,null,null);
+        service.saveStaff(STAFF,profile);
+        verify(dao).saveStaff(connection,profile);
+    }
+
+    @Test
     void duplicateStudentNumberRollsBackAccount() throws SQLException {
         doThrow(new SQLException("duplicate", "23000", 1062)).when(dao).create(connection, PERSON, "hash");
         assertThrows(IllegalArgumentException.class, () -> service.issue(STAFF, PERSON));
@@ -171,6 +185,17 @@ class AccountAdminServiceTest {
         var basic = new AccountRegistration(AccountType.STAFF, staff(3).email(), "姓", "名", "せい", "めい", null,
                 "FULL_TIME", "EMPLOYED", TODAY, TODAY, null);
         when(dao.assignedBefore(connection, 33, TODAY)).thenReturn(true);
+        assertThrows(IllegalArgumentException.class, () -> service.saveStaff(STAFF,
+                new StaffProfile(3, "rev", basic, null, null, null, null)));
+        verify(dao, never()).saveStaff(any(), any());
+        verify(connection).rollback();
+    }
+
+    @Test
+    void shorteningEmploymentChecksFutureAssignmentsEvenWithoutRetirement() throws SQLException {
+        var basic = new AccountRegistration(AccountType.STAFF, staff(3).email(), "姓", "名", "せい", "めい", null,
+                "FULL_TIME", "EMPLOYED", TODAY.minusYears(1), TODAY, TODAY);
+        when(dao.homeroomAfter(connection, 33, TODAY)).thenReturn("2026年度 1組");
         assertThrows(IllegalArgumentException.class, () -> service.saveStaff(STAFF,
                 new StaffProfile(3, "rev", basic, null, null, null, null)));
         verify(dao, never()).saveStaff(any(), any());

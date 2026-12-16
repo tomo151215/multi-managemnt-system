@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.auth.LoginUserDto;
+import jp.m.multi.dto.timetable.TimetableFilter;
 import jp.m.multi.dto.timetable.WeeklyPage.Edit;
 import jp.m.multi.dto.timetable.WeeklyPage.Template;
 import org.junit.jupiter.api.Test;
@@ -55,11 +56,20 @@ class WeeklyServiceTest {
         }
     }
 
-    @Test void hidesForeignKeyDetailsForRestrictedAccountsToo() {
-        for(int code:List.of(1216,1217,1451,1452)) {
+    @Test void hidesTriggerAndForeignKeyDetailsForRestrictedAccountsToo() {
+        for(int code:List.of(1216,1217,1451,1452,1644)) {
             var error=new SQLException("private detail","23000",code);
             var shown=assertThrows(IllegalArgumentException.class,()->WeeklyService.failure(error));
             assertFalse(shown.getMessage().contains("private detail"));
         }
+    }
+
+    @Test void rejectsDatesBeyondSchoolYearBeforeOpeningAConnection() {
+        var service=new WeeklyService(null,Clock.systemUTC());
+        var teacher=new LoginUserDto(1,1,AccountType.STAFF,"","",1,"");
+        var beyond=TimetableFilter.LAST_DAY.plusDays(1);
+        var edit=new Edit(1,0,0,"new",beyond,beyond,0,0,0,0,0,null,0,List.of());
+        assertThrows(IllegalArgumentException.class,()->service.save(teacher,edit));
+        assertThrows(IllegalArgumentException.class,()->service.period(teacher,1,"1限","09:00","10:00",beyond));
     }
 }

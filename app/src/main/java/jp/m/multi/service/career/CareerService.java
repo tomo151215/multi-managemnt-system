@@ -4,6 +4,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 import javax.sql.DataSource;
@@ -16,6 +17,10 @@ import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.dto.career.Career.*;
 
 public final class CareerService {
+    private static final Set<String> KINDS=Set.of("CONSIDER","BRIEFING","DOCUMENT","WEB_TEST",
+            "WRITTEN","INTERVIEW_1","INTERVIEW_2","INTERVIEW_3","INTERVIEW_4","FINAL","OTHER");
+    private static final Set<String> STATES=Set.of("CONSIDERING","APPLIED","SELECTING","INFORMAL_OFFER",
+            "OFFER","REJECTED","WITHDRAWN","CANCELLED");
     private final DataSource source;
     private final CareerDao dao = new CareerDao();
     private final CareerEditDao edits = new CareerEditDao();
@@ -27,9 +32,7 @@ public final class CareerService {
         String operation = form.value("operation","");
         boolean master = operation.equals("company") || operation.equals("office");
         if (master != (owner==0)) throw new SecurityException();
-        if (operation.equals("step") && (!java.util.Set.of("CONSIDER","BRIEFING","DOCUMENT","WEB_TEST",
-                "WRITTEN","INTERVIEW_1","INTERVIEW_2","INTERVIEW_3","INTERVIEW_4","FINAL","OTHER")
-                .contains(form.value("kind","")) || !java.util.Set.of("HOME","COMPANY","SCHOOL","OTHER","TBD")
+        if (operation.equals("step") && (!KINDS.contains(form.value("kind","")) || !Set.of("HOME","COMPANY","SCHOOL","OTHER","TBD")
                 .contains(form.value("venue",""))))
             throw new IllegalArgumentException("選考種別と会場を選んでください。");
         return Jdbc.transactionResult(source,c -> {
@@ -56,25 +59,33 @@ public final class CareerService {
 
     public Overview load(LoginUserDto user, Filter filter) throws SQLException {
         long owner = owner(user);
-        if (filter.student()<0 || filter.application()<0 || filter.page()<1 || filter.search().length()>254)
+        if (filter.student()<0 || filter.application()<0 || filter.page()<1 || filter.search().length()>254
+                || (!filter.kind().isEmpty() && !KINDS.contains(filter.kind()))
+                || (!filter.state().isEmpty() && !STATES.contains(filter.state()))
+                || !Set.of("","UNKNOWN","PASSED","FAILED","NA").contains(filter.result())
+                || !Set.of("course","class","department","level").contains(filter.cohort())
+                || !Set.of("number","applications","offers").contains(filter.sort()))
             throw new IllegalArgumentException("表示条件を確認してください。");
-        if (owner!=0 && filter.student()!=0) throw new SecurityException();
-        try (var c = source.getConnection()) {
+        if (owner!=0 && (filter.student()!=0 || filter.mine())) throw new SecurityException();
+        return Jdbc.transactionResult(source, c -> {
             if (filter.application()!=0) {
                 return new Overview(List.of(),dao.detail(c,owner,filter.application()),List.of(),null,java.util.Map.of());
             }
             var all = dao.cohort(c);
-            long target = owner==0 ? filter.student() : owner;
-            var stats = statistics(all,target,filter.cohort());
             var students = owner==0 ? all.stream().sorted(switch (filter.sort()) {
                 case "offers" -> Comparator.comparingInt(Counts::currentOffers);
                 case "applications" -> Comparator.comparingInt(Counts::applications);
                 default -> Comparator.comparing(Counts::student);
             }).toList() : List.<Counts>of();
-            var apps=dao.applications(c,target,filter);
+            var visible = students.stream().filter(s -> filter.includes(s,user.getProfileId())).toList();
+            // 範囲の切替で選択済みの生徒が外れたら、その範囲の全員に戻す。
+            long target = owner!=0 ? owner : filter.student();
+            if (filter.mine() && visible.stream().noneMatch(s -> s.studentId()==filter.student())) target=0;
+            var stats = statistics(all,target,filter.cohort());
+            var apps=dao.applications(c,target,filter,visible);
             return new Overview(apps,null,
                     students,stats,dao.stages(c,apps));
-        }
+        });
     }
 
     public Companies companies(LoginUserDto user, long company, String search) throws SQLException {

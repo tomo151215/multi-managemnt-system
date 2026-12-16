@@ -1,74 +1,106 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:set var="noticeCodes" value="${['ABSENT','LATE','EARLY','EXCUSED']}"/>
 <c:choose>
-  <c:when test="${attendance.dayKind == 'UNSET'}"><p>学校日程を設定してから、事前連絡を登録してください。</p></c:when>
+  <c:when test="${attendance.dayKind == 'UNSET'}"><p class="roll-divider quiet">学校日程を設定してから、事前連絡を登録してください。</p></c:when>
   <c:otherwise>
-    <form method="get" action="${attendanceUrl}" class="flex flex-wrap items-end gap-3">
+    <form method="get" action="${attendanceUrl}" class="roll-divider flex flex-wrap items-end gap-3 text-sm">
       <input type="hidden" name="tab" value="notices">
       <input type="hidden" name="date" value="${f.date}">
-      <label class="min-w-0 text-sm font-semibold">対象生徒
-        <select class="select mt-1 block w-full" name="student" required>
+      <input type="hidden" name="scope" value="${f.scope}">
+      <input type="hidden" name="order" value="${f.order}">
+      <input type="hidden" name="q" value="<c:out value='${f.query}'/>">
+      <label class="min-w-0 grow basis-48 font-semibold sm:max-w-sm">対象生徒
+        <select class="select mt-1 block w-full" name="student" required ${empty attendance.students ? 'disabled' : ''}>
           <option value="">${empty attendance.students ? '該当する生徒がいません' : '学籍番号・氏名を選択'}</option>
           <c:forEach var="s" items="${attendance.students}">
             <option value="${s.id}" ${f.student == s.id ? 'selected' : ''}><c:out value="${s.number}"/>　<c:out value="${s.name}"/></option>
           </c:forEach>
         </select>
       </label>
-      <button type="submit" class="btn">連絡を開く</button>
+      <button type="submit" class="btn" ${empty attendance.students ? 'disabled' : ''}>連絡を開く</button>
     </form>
     <c:if test="${not empty attendance.target}">
-      <form method="post" action="${attendanceUrl}" hx-boost="false" class="space-y-4 border-t border-base-300 pt-5">
-        <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
-        <input type="hidden" name="date" value="${f.date}">
-        <input type="hidden" name="student" value="${attendance.target.id}">
-        <input type="hidden" name="version" value="${attendance.version}">
-        <h3 class="break-all text-lg font-bold"><c:out value="${attendance.target.number}"/>　<c:out value="${attendance.target.name}"/>さんの事前連絡</h3>
-        <p class="text-sm leading-6">終日または時限別のどちらかを入力してください。事前連絡は授業の出欠入力時に候補として表示します。</p>
-        <label class="block text-sm font-semibold">終日
-          <select name="whole" class="select mt-1 block w-44">
-            <option value="">指定なし</option>
-            <c:forEach var="code" items="${noticeCodes}">
-              <option value="${code}" ${attendance.whole == code ? 'selected' : ''}>${labels[code]}</option>
-            </c:forEach>
-          </select>
-        </label>
-        <fieldset class="flex flex-wrap gap-3">
-          <legend class="mb-2 text-sm font-semibold">時限別</legend>
-          <c:if test="${empty attendance.periods}"><p class="text-sm">この日に適用できる時限が未設定です。</p></c:if>
-          <c:forEach var="period" items="${attendance.periods}">
-            <label class="min-w-0 break-all text-sm"><c:out value="${period.name}"/>
-              <select name="period_${period.id}" class="select mt-1 block w-32">
+      <c:set var="existing" value="${attendance.version >= 0}"/>
+      <section class="roll-divider" aria-labelledby="notice-target">
+        <header class="workspace-head">
+          <h3 class="font-bold" id="notice-target">
+            <span class="quiet"><c:out value="${attendance.target.number}"/></span>
+            <c:out value="${attendance.target.name}"/> <time datetime="${f.date}">${f.date}</time>
+          </h3>
+          <strong class="text-sm">${existing ? '事前連絡の変更' : '事前連絡の登録'}</strong>
+        </header>
+        <p class="quiet mt-2">終日または時限別のどちらかを入力してください。事前連絡は授業の出欠入力時に候補として表示します。</p>
+        <form method="post" action="${attendanceUrl}" hx-boost="false" class="mt-4 space-y-4" data-roll-notice>
+          <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+          <input type="hidden" name="date" value="${f.date}">
+          <input type="hidden" name="student" value="${attendance.target.id}">
+          <input type="hidden" name="version" value="${attendance.version}">
+          <div class="tabs tabs-box w-fit" role="group" aria-label="連絡の対象" data-notice-views hidden>
+            <button type="button" class="tab" data-notice-view="whole" aria-pressed="${empty attendance.codes}">終日</button>
+            <button type="button" class="tab" data-notice-view="periods" aria-pressed="${not empty attendance.codes}">時限別</button>
+          </div>
+          <fieldset data-notice-fields="whole">
+            <label class="block text-sm font-semibold">終日の区分
+              <select name="whole" class="select mt-1 block w-full max-w-60">
                 <option value="">指定なし</option>
                 <c:forEach var="code" items="${noticeCodes}">
-                  <option value="${code}" ${attendance.codes[period.id] == code ? 'selected' : ''}>${labels[code]}</option>
+                  <option value="${code}" ${attendance.whole == code ? 'selected' : ''}>${labels[code]}</option>
                 </c:forEach>
               </select>
             </label>
-          </c:forEach>
-        </fieldset>
-        <c:if test="${attendance.version >= 0}">
-          <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="replace" value="1" class="checkbox" required>
-            この生徒の対象日すべての連絡を変更・削除することを確認しました。
-          </label>
-        </c:if>
-        <div class="flex flex-wrap gap-3">
-          <button type="submit" class="btn btn-primary" name="operation" value="notice">事前連絡を保存</button>
-          <c:if test="${attendance.version >= 0}">
-            <button type="submit" class="btn btn-outline btn-error" name="operation" value="delete">この日の連絡を削除</button>
+          </fieldset>
+          <fieldset data-notice-fields="periods">
+            <legend class="mb-2 text-sm font-semibold">時限別の区分</legend>
+            <c:if test="${empty attendance.periods}"><p class="quiet">この日に適用できる時限が未設定です。</p></c:if>
+            <div class="roll-periods">
+              <c:forEach var="period" items="${attendance.periods}">
+                <label class="text-sm"><c:out value="${period.name}"/>
+                  <select name="period_${period.id}" class="select mt-1 block w-full">
+                    <option value="">指定なし</option>
+                    <c:forEach var="code" items="${noticeCodes}">
+                      <option value="${code}" ${attendance.codes[period.id] == code ? 'selected' : ''}>${labels[code]}</option>
+                    </c:forEach>
+                  </select>
+                </label>
+              </c:forEach>
+            </div>
+          </fieldset>
+          <c:if test="${existing}">
+            <label class="roll-check"><input type="checkbox" name="replace" value="1" class="checkbox" required>
+              <span>この生徒の当日の連絡を、選択した内容にすべて置き換えます。</span>
+            </label>
           </c:if>
-        </div>
-      </form>
+          <button type="submit" class="btn btn-primary" name="operation" value="notice">${existing ? '事前連絡を更新' : '事前連絡を保存'}</button>
+        </form>
+        <c:if test="${existing}">
+          <details class="roll-delete">
+            <summary>この日の連絡を削除</summary>
+            <form method="post" action="${attendanceUrl}" hx-boost="false" class="space-y-2">
+              <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
+              <input type="hidden" name="date" value="${f.date}">
+              <input type="hidden" name="student" value="${attendance.target.id}">
+              <input type="hidden" name="version" value="${attendance.version}">
+              <label class="roll-check"><input type="checkbox" name="replace" value="1" class="checkbox" required>
+                <span><c:out value="${attendance.target.name}"/>　${f.date} <span>この日の事前連絡をすべて削除します。</span></span>
+              </label>
+              <button type="submit" class="btn btn-outline btn-error" name="operation" value="delete">削除を確定</button>
+            </form>
+          </details>
+        </c:if>
+      </section>
     </c:if>
-    <section class="border-t border-base-300 pt-4">
-      <h3 class="mb-3 font-bold">この日の登録済み連絡</h3>
-      <c:if test="${empty attendance.notices}"><p class="text-sm text-base-content/75">事前連絡はありません。</p></c:if>
+    <section class="roll-divider">
+      <h3 class="font-bold"><span>この日の登録済み連絡</span> ${attendance.notices.size()}</h3>
+      <c:if test="${empty attendance.notices}"><p class="quiet mt-2">${empty f.query ? '事前連絡はありません。' : '条件に一致する事前連絡はありません。'}</p></c:if>
       <ul class="divide-y divide-base-200">
         <c:forEach var="n" items="${attendance.notices}">
-          <li class="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-            <a class="link break-all underline-offset-4" href="${attendanceUrl}?tab=notices&amp;date=${f.date}&amp;student=${n.student.id}">
+          <li class="flex flex-wrap items-center justify-between gap-x-3 py-2 text-sm">
+            <a class="link inline-flex min-h-11 items-center underline-offset-4" href="<c:out value='${filteredUrl}'/>&amp;student=${n.student.id}">
               <c:out value="${n.student.number}"/>　<c:out value="${n.student.name}"/>
             </a>
-            <span><c:out value="${n.periodName}" default="${empty n.period ? '終日' : '時限未設定'}"/>　<strong>${labels[n.code]}</strong></span>
+            <span><span><c:out value="${n.periodName}" default="${empty n.period ? '終日' : '時限未設定'}"/></span>
+              <strong class="badge tone-chip" data-kind="${n.code}">${labels[n.code]}</strong>
+            </span>
           </li>
         </c:forEach>
       </ul>

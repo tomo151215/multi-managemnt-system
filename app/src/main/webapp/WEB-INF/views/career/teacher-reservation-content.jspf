@@ -1,7 +1,14 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:url var="bookingUrl" value="/app/career/booking"/>
 <c:set var="monday" value="${bookingWeek.monday}"/>
-<section class="space-y-4">
+<c:set var="bookings" value="${0}"/>
+<c:set var="canBook" value="${false}"/>
+<c:forEach var="choice" items="${rooms.choices}">
+    <c:if test="${staffView and bookingSelection==choice.selection}"><c:set var="selectedStage" value="${choice}"/></c:if>
+    <c:if test="${not empty choice.date}"><c:set var="bookings" value="${bookings+1}"/></c:if>
+    <c:if test="${not choice.ended}"><c:set var="canBook" value="${true}"/></c:if>
+</c:forEach>
+<section class="space-y-4 workspace-panel">
   <div class="workspace-head">
     <h2>${staffView ? '校内会場の代理予約' : '校内会場予約'}</h2>
     <nav class="join" aria-label="予約週の移動">
@@ -10,6 +17,61 @@
       <c:if test="${monday.year<9999}"><a class="join-item btn text-lg" aria-label="次の週" href="${careerUrl}?tab=${bookingTab}&amp;date=${monday.plusWeeks(1)}&amp;room=${bookingWeek.selected}${bookingSelection>0?'&amp;selection=':''}${bookingSelection>0?bookingSelection:''}">›</a></c:if>
     </nav>
   </div>
+  <c:if test="${staffView and bookingSelection>0}">
+    <div class="workspace-head text-sm">
+      <c:choose>
+        <c:when test="${not empty selectedStage}">
+          <div class="min-w-0 wrap-anywhere">
+            <strong data-no-translate><c:out value="${selectedStage.student}"/></strong>
+            <span class="ml-2" data-no-translate><c:out value="${selectedStage.company}"/></span>
+            <span ${selectedStage.kind=='OTHER'?'data-no-translate':''}><c:out value="${selectedStage.kind=='OTHER'?selectedStage.other:kinds[selectedStage.kind]}"/></span>
+            <c:if test="${not empty selectedStage.start}"><time>${fn:replace(selectedStage.start,'T',' ')}</time></c:if>
+          </div>
+        </c:when>
+        <c:otherwise><p role="status">指定した選考は予約対象にありません。</p></c:otherwise>
+      </c:choose>
+      <a class="btn btn-ghost" href="${careerUrl}?tab=${bookingTab}&amp;date=${rooms.day}&amp;room=${bookingWeek.selected}">選考の指定を解除</a>
+    </div>
+  </c:if>
+  <details class="border-y border-base-300" ${staffView ? (empty selectedStage.date?'':'open') : (bookingSelection>0 or (bookings>0 and bookings<=2)?'open':'')}>
+    <summary class="cursor-pointer py-3 font-semibold"><span>${staffView?'予約一覧':'自分の予約'}</span>（${bookings}）<c:if test="${bookings>0}"><span class="quiet">変更・取消</span></c:if></summary>
+    <c:if test="${staffView and bookings>0}">
+      <label class="mb-2 grid gap-1 text-sm">予約を検索
+        <input type="search" class="input w-full max-w-md" data-find-reservation autocomplete="off" placeholder="学籍番号・氏名・企業名・教室">
+      </label>
+      <p class="quiet mb-3" role="status" data-no-reservations hidden>該当する予約はありません。</p>
+    </c:if>
+    <div class="reservation-choices divide-y divide-base-300 text-sm">
+      <c:forEach var="b" items="${rooms.choices}">
+        <c:if test="${not empty b.date}">
+          <div class="workspace-head py-3 ${bookingSelection==b.selection?'bg-base-200':''}" aria-current="${bookingSelection==b.selection}" ${staffView?'data-reservation':''}>
+            <div class="wrap-anywhere"><strong><span data-no-translate><c:out value="${b.company}"/></span>　<span><c:out value="${b.kind=='OTHER'?b.other:kinds[b.kind]}"/></span></strong>
+              <c:if test="${staffView}"><span data-no-translate><c:out value="${b.student}"/></span></c:if>
+              <p>${b.date}　${b.bookedStart} 〜 ${b.bookedEnd}　<c:out value="${b.roomName}"/></p>
+            </div>
+            <button type="button" data-dialog="reservation-${b.selection}" class="btn">${b.ended?'予約を取り消す':'変更・取消'}</button>
+            <ui:panel id="reservation-${b.selection}" title="${b.ended?'予約を取り消す':'予約を変更・取消'}">
+              <p class="wrap-anywhere"><c:if test="${staffView}"><span data-no-translate><c:out value="${b.student}"/></span>　</c:if><strong data-no-translate><c:out value="${b.company}"/></strong>　<span><c:out value="${b.kind=='OTHER'?b.other:kinds[b.kind]}"/></span></p>
+              <p class="mt-1 wrap-anywhere">${b.date} ${b.bookedStart} 〜 ${b.bookedEnd}　<c:out value="${b.roomName}"/></p>
+              <c:if test="${not b.ended}">
+                <button type="button" class="btn btn-primary mt-4" data-rebook="${b.selection}" data-day="${b.date}" data-start="${b.bookedStart}" data-end="${b.bookedEnd}" data-room="<c:out value='${b.roomName}'/>">この予約の時間・教室を変更</button>
+              </c:if>
+              <form method="post" action="${bookingUrl}" class="mt-5 grid gap-4 border-t border-base-300 pt-4">
+                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}"><input type="hidden" name="operation" value="cancel">
+                <input type="hidden" name="selection" value="${b.selection}"><input type="hidden" name="version" value="${b.version}">
+                <input type="hidden" name="day" value="${b.date}">
+                <p>予定中の選考は日時を残して会場を「未定」に戻します。実施済みの選考記録はそのままです。</p>
+                <label><input type="checkbox" name="confirm" value="1" required class="checkbox"> この予約を取り消す</label>
+                <button class="btn btn-error btn-soft">予約を取り消す</button>
+              </form>
+            </ui:panel>
+          </div>
+        </c:if>
+      </c:forEach>
+      <c:if test="${bookings==0}"><p class="quiet pb-3">予約はありません。</p></c:if>
+    </div>
+  </details>
+  <c:if test="${not empty bookingWeek.rooms}">
   <form action="${careerUrl}" method="get" class="booking-search flex flex-wrap items-end gap-3 text-sm">
     <input type="hidden" name="tab" value="${bookingTab}">
     <c:if test="${bookingSelection>0}"><input type="hidden" name="selection" value="${bookingSelection}"></c:if>
@@ -19,9 +81,16 @@
     </select></label>
     <button class="btn">表示</button>
   </form>
-  <p class="quiet">空いている時間帯を選び、選考を指定します。連続した空き時間内で1分単位の調整ができます。前後5分の間隔を確保した空き枠を表示しています。</p>
-  <c:if test="${empty bookingWeek.rooms}"><p>選考用の教室が登録されていません。</p></c:if>
-  <c:if test="${empty rooms.choices}"><p role="status" class="alert alert-soft">予約できる選考がありません。<a class="link" href="${careerUrl}">${staffView?'進捗・統計へ':'応募先を開く'}</a></p></c:if>
+  </c:if>
+  <c:choose>
+    <c:when test="${empty bookingWeek.rooms}"><p role="status">選考用の教室が登録されていません。</p></c:when>
+    <c:when test="${not canBook}"><p role="status" class="quiet"><span>予約できる選考がありません。</span> <a class="link" href="${careerUrl}">${staffView?'進捗・統計へ':'応募先から選考を追加'}</a></p></c:when>
+    <c:when test="${staffView}">
+      <p class="quiet"><span>${empty selectedStage or selectedStage.ended?'空き枠を選び、生徒と選考を指定してください。':'空き枠を選ぶと、この生徒の選考を指定して開きます。'}</span>
+        <span>前後5分の間隔を確保した空き時間内で、1分単位で調整できます。</span></p>
+    </c:when>
+    <c:otherwise><p class="quiet">空き枠を選んで予約します。前後5分の間隔を確保した空き時間内で、1分単位で調整できます。</p></c:otherwise>
+  </c:choose>
   <c:set var="hours" value="${bookingWeek.getHours()}"/>
   <c:if test="${not empty bookingWeek.days}">
     <div class="slot-agenda">
@@ -30,16 +99,20 @@
           <h3>${d.day.monthValue}/${d.day.dayOfMonth}（${['月','火','水','木','金'][i.index]}）</h3>
           <div>
             <c:if test="${empty d.free}"><span class="quiet">${empty d.hours?'予約対象外':'空きなし'}</span></c:if>
-            <c:forEach var="slot" items="${d.free}">
-              <button class="tone-chip btn" type="button" data-kind="OPEN" data-dialog="booking-dialog"
+            <c:forEach var="slot" items="${d.getTimeline()}">
+              <c:choose>
+              <c:when test="${d.free.contains(slot)}">
+              <button class="tone-chip btn" type="button" data-kind="OPEN" aria-haspopup="dialog" data-dialog="booking-dialog"
                   data-day="${d.day}" data-room="<c:out value='${slot.roomName}'/>" data-start="${slot.start}" data-end="${slot.end}"
-                  data-min="${slot.start}" data-max="${slot.end}" ${empty rooms.choices?'disabled':''}>
-                  空き　${slot.start} – ${slot.end}
+                  data-min="${slot.start}" data-max="${slot.end}" ${not canBook?'disabled':''}>
+                  <span class="sr-only">${d.day}</span><span>空き</span> ${slot.start} – ${slot.end}
               </button>
-            </c:forEach>
-            <c:forEach var="slot" items="${d.slots}">
-              <c:if test="${not empty slot.start}"><p class="quiet">${slot.start} – ${slot.end}　<c:out value="${slot.owner}" default="使用中"/>
-                <c:if test="${staffView}">　<c:out value="${slot.operator}"/></c:if></p></c:if>
+              </c:when>
+              <c:otherwise>
+                <p class="quiet py-2 wrap-anywhere">${slot.start} – ${slot.end}　<span><c:out value="${staffView ? slot.owner : empty slot.owner ? '使用中' : '自分の予約'}"/></span>
+                  <c:if test="${staffView}"><small class="block"><span>操作者</span>　<c:out value="${slot.operator}"/></small></c:if></p>
+              </c:otherwise>
+              </c:choose>
             </c:forEach>
           </div>
         </section>
@@ -65,17 +138,16 @@
                   <c:choose>
                     <c:when test="${block.available}">
                       <button class="tone-chip" type="button" data-kind="OPEN" aria-haspopup="dialog" data-dialog="booking-dialog"
-                         aria-label="${d.day} ${block.start} 〜 ${block.end} 空き枠を選択"
                          data-day="${d.day}" data-room="<c:out value='${slot.roomName}'/>" data-start="${block.start}" data-end="${block.end}"
-                         data-min="${slot.start}" data-max="${slot.end}" ${empty rooms.choices?'disabled':''}>
-                        <strong>${block.start} – ${block.end}</strong><span>空き</span>
+                         data-min="${slot.start}" data-max="${slot.end}" ${not canBook?'disabled':''}>
+                        <span class="sr-only">${d.day}</span><strong>${block.start} – ${block.end}</strong><span>空き</span>
                       </button>
                     </c:when>
                     <c:otherwise>
                       <div class="tone-chip booked-time" data-kind="${empty slot.owner?'CLOSED':'LESSON'}">
                         <strong>${slot.start} – ${slot.end}</strong>
-                        <c:out value="${slot.owner}" default="使用中"/>
-                        <c:if test="${staffView}"><small>操作者　<c:out value="${slot.operator}"/></small></c:if>
+                        <span><c:out value="${staffView ? slot.owner : empty slot.owner ? '使用中' : '自分の予約'}"/></span>
+                        <c:if test="${staffView}"><small><span>操作者</span>　<c:out value="${slot.operator}"/></small></c:if>
                       </div>
                     </c:otherwise>
                   </c:choose>
@@ -90,37 +162,5 @@
     <c:if test="${empty hours}"><p class="quiet">この週に予約できる時間はありません。</p></c:if>
   </c:if>
   <%@ include file="booking-form.jspf" %>
-  <details ${not staffView or bookingSelection>0?'open':''}>
-    <summary class="cursor-pointer py-3 font-semibold">${staffView?'予約一覧':'自分の予約'}・変更と取消</summary>
-    <div class="reservation-choices divide-y divide-base-300 text-sm">
-      <c:set var="bookings" value="${0}"/>
-      <c:forEach var="b" items="${rooms.choices}">
-        <c:if test="${not empty b.date}">
-          <c:set var="bookings" value="${bookings+1}"/>
-          <div class="workspace-head py-3 ${bookingSelection==b.selection?'bg-base-200':''}">
-            <div class="wrap-anywhere"><strong><c:out value="${b.company}"/>　<c:out value="${b.kind=='OTHER'?b.other:kinds[b.kind]}"/></strong>
-              <c:if test="${staffView}"><c:out value="${b.student}"/></c:if>
-              <p>${b.date}　${b.bookedStart} 〜 ${b.bookedEnd}　<c:out value="${b.roomName}"/></p>
-            </div>
-            <button type="button" data-dialog="reservation-${b.selection}" class="btn">変更・取消</button>
-            <ui:panel id="reservation-${b.selection}" title="予約を変更・取消">
-              <p><c:out value="${b.student}"/>　<c:out value="${b.company}"/>　${b.date} ${b.bookedStart} 〜 ${b.bookedEnd}　<c:out value="${b.roomName}"/></p>
-              <c:if test="${not b.ended}">
-                <button type="button" class="btn btn-primary mt-4" data-rebook="${b.selection}" data-day="${b.date}" data-start="${b.bookedStart}" data-end="${b.bookedEnd}" data-room="<c:out value='${b.roomName}'/>">この予約の時間・教室を変更</button>
-              </c:if>
-              <form method="post" action="${bookingUrl}" class="mt-5 grid gap-4 border-t border-base-300 pt-4">
-                <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}"><input type="hidden" name="operation" value="cancel">
-                <input type="hidden" name="selection" value="${b.selection}"><input type="hidden" name="version" value="${b.version}">
-                <input type="hidden" name="day" value="${b.date}">
-                <p>予定中の選考は日時を残して会場を「未定」に戻します。実施済みの選考記録はそのままです。</p>
-                <label><input type="checkbox" name="confirm" value="1" required class="checkbox"> この予約を取り消す</label>
-                <button class="btn btn-error btn-soft">予約を取り消す</button>
-              </form>
-            </ui:panel>
-          </div>
-        </c:if>
-      </c:forEach>
-      <c:if test="${bookings==0}"><p class="quiet">予約はありません。</p></c:if>
-    </div>
-  </details>
+
 </section>

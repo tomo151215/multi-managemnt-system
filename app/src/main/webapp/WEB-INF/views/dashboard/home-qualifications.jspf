@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <section class="home-awards workspace-panel" data-animate="home-section">
   <header class="workspace-head">
-    <h2><span>取得資格</span> <span>${record.passes}</span></h2>
+    <h2><span>取得資格</span> <span class="quiet">全年度</span> <span>${record.passes}</span></h2>
     <a class="home-link" href="${academicUrl}?tab=qualifications">受験履歴</a>
   </header>
   <c:if test="${record.passes==0}"><p class="quiet">取得した資格はまだありません。</p></c:if>

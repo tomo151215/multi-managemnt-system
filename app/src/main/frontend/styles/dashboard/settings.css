@@ -1,0 +1,143 @@
+/* 学校設定の対象は狭い画面でも同じ行で確認できるようにする。 */
+.settings-page {
+    overflow-wrap: anywhere;
+}
+.settings-page .settings-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.settings-tabs .tab {
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: .45rem .25rem;
+    text-align: center;
+    white-space: normal;
+    line-height: 1.45;
+}
+.settings-tabs .tab-active {
+    color: var(--shell-ink);
+    font-weight: 700;
+}
+.settings-page :is(label, form, details, summary, .btn, .input, .select) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+}
+.settings-page :is(.btn, summary, .select, .input:not(.cally-native, .input-sm)) {
+    min-block-size: 44px;
+}
+.settings-page :is(.input, .select) {
+    font-weight: 400;
+}
+.settings-page summary {
+    line-height: 1.6;
+}
+.settings-page summary:hover, .settings-page details[open] > summary {
+    color: var(--shell-ink);
+}
+.settings-page :is(.settings-warning, [aria-invalid="true"]) {
+    color: var(--tone-holiday);
+}
+.settings-page .settings-warning[role="alert"] {
+    scroll-margin-block: 1rem;
+}
+.settings-page .settings-records {
+    line-height: 1.55;
+}
+.settings-records :is(th, td) {
+    padding: .75rem .625rem;
+    border-color: var(--seam);
+}
+.settings-records th {
+    color: var(--faint);
+    font-size: .84rem;
+}
+.settings-records td:first-child {
+    font-weight: 650;
+}
+.settings-key {
+    display: none;
+}
+.settings-seat-map {
+    max-block-size: 55dvh;
+    scroll-padding: 3.5rem 1rem 1rem 5rem;
+    border: 1px solid var(--seam);
+    border-radius: var(--radius-field);
+}
+.settings-seat-map th {
+    color: var(--faint);
+    background: var(--paper);
+}
+.settings-seat-map .select {
+    min-inline-size: 11rem;
+}
+.settings-seat-map .select[aria-invalid="true"] {
+    border-color: currentColor;
+}
+@media (width >= 48rem) {
+    .settings-account-filter {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+    }
+    .settings-account-filter label:first-of-type { grid-column: 1 / -1; }
+    .settings-page .settings-tabs {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .settings-page .settings-tabs .tab {
+        padding-inline: .5rem;
+    }
+    .settings-records tbody tr:hover {
+        background: var(--wash);
+    }
+}
+@media (width < 48rem) {
+    .settings-page .settings-records, .settings-records tbody {
+        display: block;
+    }
+    .settings-records thead {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .settings-records tbody tr:not([hidden]) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .45rem 1rem;
+        padding-block: .875rem;
+        border-top: 1px solid var(--seam);
+        border-bottom: 0;
+    }
+    .settings-records tbody td {
+        min-inline-size: 0;
+        padding: 0;
+    }
+    .settings-records .settings-wide {
+        grid-column: 1 / -1;
+    }
+    .settings-key {
+        display: block;
+        font-size: .8rem;
+        color: var(--faint);
+        font-weight: 400;
+    }
+    .settings-page form > label.grid:not([class*="basis-"]) {
+        width: 100%;
+    }
+}
+@media (width < 23rem) {
+    .settings-page .settings-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (width >= 80rem) {
+    .settings-account-filter {
+        grid-template-columns: minmax(0, 2fr) 1fr 1fr 1.3fr auto auto;
+    }
+    .settings-account-filter label:first-of-type { grid-column: auto; }
+}
+@media (width >= 90rem) {
+    .settings-records :is(th, td) {
+        padding-inline: 1rem;
+    }
+}

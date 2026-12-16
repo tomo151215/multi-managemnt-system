@@ -2,13 +2,23 @@
 <c:set var="marks" value="${{'PRESENT':'出席','ABSENT':'欠席','LATE':'遅刻','EARLY':'早退','EXCUSED':'公欠','UNCONFIRMED':'未確定'}}"/>
 <c:set var="kinds" value="${{'NORMAL':'通常授業','HR':'ホームルーム','EXAM':'試験','EVENT':'行事'}}"/>
 <c:set var="matrix" value="${schedule.getRows()}"/>
+<c:if test="${schedule.staff}">
+  <c:url var="changeUrl" value="/app/timetable/change"/>
+</c:if>
 <c:if test="${tab == 'day'}">
   <c:set var="day" value="${schedule.days[0]}"/>
   <div class="school-day" data-kind="${day.kind}">
-    <time datetime="${day.date}">${day.getDateLabel()}</time>
-    <span class="badge schedule-badge">${day.getKindLabel()}</span>
+    <time id="${empty inDialog ? 'schedule-day-label' : 'schedule-detail-label'}" datetime="${day.date}"
+          aria-current="${day.date == schedule.today ? 'date' : 'false'}">
+      <c:if test="${day.date == schedule.today}"><span class="schedule-current">今日</span></c:if>
+      ${day.getDateLabel()}
+    </time>
+    <span class="badge tone-chip">${day.getKindLabel()}</span>
     <c:if test="${not empty day.holiday}"><strong class="ink"><c:out value="${day.holiday}"/></strong></c:if>
-    <span class="school-term"><span>${day.getSchoolYear()}年度</span> <span>${day.getTermLabel()}</span></span>
+    <span class="school-term quiet"><span>${day.getSchoolYear()}年度</span> <span>${day.getTermLabel()}</span></span>
+    <c:if test="${schedule.staff and day.kind == 'OPEN'}">
+      <a class="btn min-h-11" href="${changeUrl}?date=${day.date}">日別変更</a>
+    </c:if>
   </div>
 </c:if>
 <c:if test="${tab == 'week' or not empty matrix}">
@@ -17,26 +27,56 @@
     <colgroup>
       <col class="class-axis">
       <c:forEach var="day" items="${schedule.days}">
-        <c:set var="rest" value="${day.kind == 'HOLIDAY' or day.date.dayOfWeek.value >= 6 or not empty day.holiday}"/>
+        <c:set var="rest" value="${day.kind == 'HOLIDAY' or (day.kind != 'OPEN' and (day.date.dayOfWeek.value >= 6 or not empty day.holiday))}"/>
         <col class="${rest and empty day.items and empty day.appointments and empty day.lessons ? 'class-rest' : ''}">
       </c:forEach>
     </colgroup>
+    <c:if test="${tab == 'day'}">
+      <thead><tr>
+        <th scope="col">時限</th>
+        <th scope="col">
+          <div class="class-labels">
+            <span>授業・行事</span>
+            <span class="class-room">教室</span>
+            <span class="class-teacher">担当教員</span>
+            <c:choose>
+              <c:when test="${schedule.staff}"><span class="class-owner">コース・クラス</span></c:when>
+              <c:when test="${not schedule.date.isAfter(schedule.today)}"><span>出欠</span></c:when>
+            </c:choose>
+          </div>
+        </th>
+      </tr></thead>
+    </c:if>
     <c:if test="${tab == 'week'}">
-      <c:set var="weekUnset" value="${true}"/>
       <thead><tr>
         <th scope="col">時限</th>
         <c:forEach var="day" items="${schedule.days}">
-          <c:set var="weekUnset" value="${weekUnset and day.kind == 'UNSET'}"/>
           <th scope="col" data-kind="${day.kind}">
-            <a href="${scheduleUrl}?tab=day&amp;date=${day.date}" aria-current="${day.date == schedule.today ? 'date' : 'false'}"
+            <a href="${scheduleUrl}?tab=day&amp;date=${day.date}${scopeQuery}" aria-current="${day.date == schedule.today ? 'date' : 'false'}"
                title="${day.getDateLabel()} ${day.getKindLabel()} <c:out value='${day.holiday}'/>">
               <time datetime="${day.date}">${day.date.monthValue}/${day.date.dayOfMonth}<span>（${day.getWeekday()}）</span></time>
-              <span class="sr-only">${day.getKindLabel()}</span>
+              <span class="day-kind">
+                <c:if test="${day.date == schedule.today}"><span class="schedule-current">今日</span></c:if>
+                <span>${day.getKindLabel()}</span>
+              </span>
+              <c:if test="${not empty day.holiday}"><span class="sr-only"><c:out value="${day.holiday}"/></span></c:if>
               <span class="sr-only">日別で表示</span>
             </a>
           </th>
         </c:forEach>
       </tr></thead>
+      <c:if test="${schedule.staff}">
+        <tbody class="day-changes"><tr>
+          <th scope="row">日別変更</th>
+          <c:forEach var="day" items="${schedule.days}">
+            <td data-kind="${day.kind}">
+              <c:if test="${day.kind == 'OPEN'}">
+                <a class="link link-hover" href="${changeUrl}?date=${day.date}"><span class="sr-only">${day.getDateLabel()}</span>変更</a>
+              </c:if>
+            </td>
+          </c:forEach>
+        </tr></tbody>
+      </c:if>
     </c:if>
     <tbody>
       <c:forEach var="row" items="${matrix}">
@@ -65,34 +105,76 @@
   </table>
   </div>
 </c:if>
-<c:if test="${empty matrix and (tab == 'week' or (empty day.notice and day.kind != 'UNSET'))}">
-  <p class="schedule-empty">${weekUnset ? '日程未設定' : tab == 'week' ? 'この週の授業はありません。' : 'この日の授業はありません。'}</p>
+<c:if test="${empty matrix and (tab == 'week' or empty schedule.days[0].notice)}">
+  <p class="schedule-empty" role="status">
+    <c:choose>
+      <c:when test="${tab == 'day' and schedule.days[0].kind == 'UNSET'}">この日の学校日程はまだ設定されていません。</c:when>
+      <c:when test="${calendarUnset}">この期間の学校日程はまだ設定されていません。</c:when>
+      <c:when test="${schedule.staff and schedule.scope == 'mine'}">この期間に表示できる担当授業はありません。</c:when>
+      <c:when test="${tab == 'day'}">この日の授業はありません。</c:when>
+      <c:otherwise>この週に表示できる授業はありません。</c:otherwise>
+    </c:choose>
+  </p>
+</c:if>
+<c:if test="${schedule.staff}">
+  <%-- 学内の同一の設定不足をまとめ、該当日を省略しない。 --%>
+  <c:forEach var="notice" items="${schedule.getDaysByNotice()}">
+    <div class="schedule-notes">
+      <div class="grid gap-1" role="status">
+        <c:if test="${tab == 'week'}">
+          <div class="flex flex-wrap gap-x-3 text-sm font-semibold">
+            <c:forEach var="day" items="${notice.value}">
+              <time datetime="${day.date}">${day.date.monthValue}/${day.date.dayOfMonth}</time>
+            </c:forEach>
+          </div>
+        </c:if>
+        <p><c:out value="${notice.key}"/></p>
+      </div>
+      <c:choose>
+        <c:when test="${notice.value[0].term == 0}">
+          <a class="link underline-offset-4" href="<c:url value='/app/settings/index'/>">学校・年度の設定</a>
+        </c:when>
+        <c:otherwise>
+          <a class="link underline-offset-4" href="<c:url value='/app/settings/index?tab=curriculum'/>">教育課程の設定</a>
+          <a class="link underline-offset-4" href="<c:url value='/app/timetable/weekly'/>">週時間割の設定</a>
+        </c:otherwise>
+      </c:choose>
+    </div>
+  </c:forEach>
 </c:if>
 <c:forEach var="day" items="${schedule.days}">
-  <c:if test="${not empty day.items or not empty day.appointments or not empty day.notice or (tab == 'week' and not empty day.holiday)}">
+  <c:if test="${not empty day.items or not empty day.appointments or (not schedule.staff and not empty day.notice) or (tab == 'week' and not empty day.holiday)}">
     <div class="schedule-notes">
-      <c:if test="${tab == 'week'}"><time datetime="${day.date}">${day.date.monthValue}/${day.date.dayOfMonth}（${day.getWeekday()}）</time></c:if>
+      <c:if test="${tab == 'week'}">
+        <a class="link link-hover" href="${scheduleUrl}?tab=day&amp;date=${day.date}${scopeQuery}">
+          <time datetime="${day.date}">${day.date.monthValue}/${day.date.dayOfMonth}（${day.getWeekday()}）</time>
+          <span class="sr-only">日別で表示</span>
+        </a>
+      </c:if>
       <div class="grid min-w-0 gap-2">
         <c:if test="${tab == 'week' and not empty day.holiday}"><strong class="ink" data-kind="${day.kind == 'VACATION' ? 'VACATION' : 'HOLIDAY'}"><c:out value="${day.holiday}"/></strong></c:if>
-        <c:if test="${not empty day.notice}"><p class="alert alert-warning alert-soft"><c:out value="${day.notice}"/></p></c:if>
+        <c:if test="${not schedule.staff and not empty day.notice}"><p class="alert alert-warning alert-soft"><c:out value="${day.notice}"/></p></c:if>
         <c:forEach var="item" items="${day.items}">
           <p class="school-item" data-kind="SCHOOL">
-            <strong class="ink"><c:out value="${item.kind}"/></strong>
+            <strong class="ink">学校予定</strong>
+            <span><c:out value="${item.kind}"/></span>
             <span><c:out value="${item.name}"/></span>
           </p>
         </c:forEach>
         <c:choose>
           <c:when test="${empty inDialog and day.appointments.size() > (tab == 'week' ? 1 : 3)}">
             <a class="btn tone-chip justify-self-start" data-kind="JOB" aria-haspopup="dialog"
-               href="${scheduleUrl}?tab=day&amp;date=${day.date}" hx-target="#schedule-detail" hx-swap="innerHTML settle:0ms" hx-push-url="false">
+               href="${scheduleUrl}?tab=day&amp;date=${day.date}${scopeQuery}" hx-target="#schedule-detail" hx-swap="innerHTML settle:0ms" hx-push-url="false">
               <span>就職関連予定</span> <span>${day.appointments.size()}件</span>
             </a>
           </c:when>
           <c:otherwise>
             <c:forEach var="job" items="${day.appointments}">
               <a class="job-item ink link link-hover" data-kind="JOB" hx-target="#dashboard-page" hx-sync="#dashboard-menu:replace"
-                 href="<c:url value='/app/career/applications'/>?application=${job.application}">
-                <strong>${job.time}</strong>
+                 href="<c:url value='/app/career/${schedule.staff ? "overview" : "applications"}'/>?application=${job.application}">
+                <strong>就職活動</strong>
+                <span>${job.time}</span>
+                <c:if test="${schedule.staff}"><span data-no-translate><c:out value="${job.student}"/></span></c:if>
                 <span><c:out value="${job.company}"/></span>
                 <span><c:out value="${job.getKindLabel()}"/></span>
                 <c:if test="${not empty job.place}"><span><c:out value="${job.place}"/></span></c:if>

@@ -18,8 +18,7 @@ public class PdfGetAction extends DocumentAction {
         Long id = optionalId(request, "resume");
         if (id == null) throw new IllegalArgumentException("履歴書を指定してください。");
         var page = service.load(actor, student, id, null, null);
-        if (!Long.toString(page.resume().version()).equals(Web.singleParameter(request,"version"))
-                || !page.today().toString().equals(Web.singleParameter(request,"date"))) {
+        if (!ResumePreview.of(page).confirmed(request)) {
             Web.redirectPage(request,response,"/app/documents/index?student=" + student + "&resume=" + id + "&preview=1");
             return;
         }

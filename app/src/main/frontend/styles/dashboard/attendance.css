@@ -1,0 +1,81 @@
+/* 出欠の対象と操作は揃えて表示し、横スクロールは座席表だけに限定する。 */
+.staff-attendance {overflow-wrap:anywhere}
+.staff-attendance .roll-nav {row-gap:0}
+.roll-nav .link {display:inline-flex;align-items:center;min-height:44px;color:var(--tone-class)}
+.staff-attendance .tab {height:auto;min-height:44px;line-height:1.4;text-align:center}
+.staff-attendance .tab[aria-pressed=true] {background:var(--paper);color:var(--tone-class);font-weight:700}
+.roll-filters {display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:14px}
+.roll-filters> :is(label,div) {flex:1 0 9rem;min-width:0;max-width:13rem}
+.roll-filters label.roll-query {flex:3 0 13rem;max-width:28rem}
+.staff-attendance :is(.btn,.select,.input:not(.input-sm,.cally-native)) {min-height:44px}
+.roll-divider {border-top:1px solid var(--seam);margin-top:18px;padding-top:18px}
+.roll-lessons li {
+    display:grid;grid-template-columns:7rem minmax(0,1fr) minmax(14rem,auto);align-items:center;
+    gap:10px 16px;border-bottom:1px solid var(--seam);padding-block:15px;
+}
+.roll-lessons li:last-child {border-bottom:none;padding-bottom:0}
+.roll-time span:last-child {display:block}
+.roll-action {display:flex;align-items:center;gap:10px 20px;justify-content:space-between;flex-wrap:wrap}
+.roll-action .btn {width:8rem}
+.roll-check {display:flex;align-items:center;gap:10px;min-height:44px;font-size:.9rem;cursor:pointer}
+.roll-check input {flex:none}
+.roll-periods,.roll-unseated {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));gap:12px}
+.roll-periods label {min-width:0}
+.roll-delete summary {cursor:pointer;width:fit-content;padding-block:12px;font-size:.875rem;color:var(--tone-holiday)}
+.roll-totals {
+    display:flex;flex-wrap:wrap;gap:6px 22px;margin-block:14px;padding-block:12px;
+    border-block:1px solid var(--seam);
+}
+.roll-totals>span {white-space:nowrap}
+.roll-table {border-spacing:6px}
+.roll-table.table td,.roll-unseated li {
+    text-align:center;border-radius:10px;border:1px solid var(--seam);background:var(--wash);
+    vertical-align:middle;padding:8px;min-width:9rem;
+}
+.roll-table.table td:not(:has([data-attendance-pupil])) {background:transparent;color:var(--faint);border-style:dashed}
+[data-attendance-pupil] {display:grid;align-items:center;gap:4px;min-width:0;font-size:.9rem}
+[data-attendance-pupil]:has(select:enabled) {cursor:pointer}
+[data-attendance-pupil] .btn {min-width:0;padding-inline:3px}
+[data-attendance-pupil] .btn:disabled {color:var(--color-base-content);background:transparent}
+[data-attendance-pupil] .select {font-weight:700}
+[data-attendance-pupil] option {color:var(--color-base-content)}
+.roll-number,.roll-source {font-size:.8rem;color:var(--faint)}
+.roll-source strong {color:var(--tone-job)}
+html[lang=en] .staff-attendance {--roll-width:12rem}
+html[lang=en] .roll-table.table td {min-width:12rem}
+html[lang=en] .roll-periods,html[lang=en] .roll-unseated {grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr))}
+
+/* 一覧は座席表と同じフォーム要素を使い、選択値やフォーカス先を保持する。 */
+[data-view=list] .roll-table :is(caption,td:not(:has([data-attendance-pupil]))) {display:none}
+[data-view=list] .roll-table,[data-view=list] .roll-table tbody {display:block}
+[data-view=list] .roll-table tr {display:contents}
+[data-view=list] .roll-unseated {display:block}
+[data-view=list] :is(.roll-table.table td:has([data-attendance-pupil]),.roll-unseated li) {
+    display:block;min-width:0;text-align:start;background:none;border:none;border-radius:0;
+    border-bottom:1px solid var(--seam);padding:10px 4px;
+}
+[data-view=list] [data-attendance-pupil] {
+    grid-template-columns:7rem minmax(0,1fr) var(--roll-width,9rem) minmax(0,1fr);
+    gap:2px 12px;
+}
+[data-view=list] [data-cycle-attendance] {justify-content:start;text-align:start}
+@media (width < 48rem) {
+    .roll-nav .tabs {display:grid;grid-template-columns:1fr 1fr 1.3fr;width:100%}
+    .roll-nav .tabs .tab {font-size:.83rem;padding-inline:3px;white-space:normal}
+    .roll-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .roll-filters> :is(label,div),.roll-filters label.roll-query {max-width:none}
+    .roll-filters label.roll-query {grid-column:1/-1}
+    .roll-filters button[type=submit] {grid-column:1/-1}
+    .roll-filters .select {padding-inline-start:8px}
+    .roll-lessons li {grid-template-columns:minmax(0,1fr);gap:6px}
+    .roll-time span:last-child {display:inline;margin-inline-start:10px}
+    .roll-totals {gap:5px 12px}
+    [data-view=list] [data-attendance-pupil] {grid-template-columns:minmax(0,1fr) min(53%,var(--roll-width,8rem));gap:0 4px}
+    [data-view=list] [data-attendance-pupil]>:nth-child(3) {grid-column:2;grid-row:1/3}
+    [data-view=list] .roll-source {grid-column:1/-1}
+    [data-view=list] .roll-number {padding-left:4px}
+}
+@media (width < 23rem) {
+    .roll-filters {grid-template-columns:minmax(0,1fr)}
+    html[lang=en] [data-view=list] [data-attendance-pupil]>:nth-child(3) {grid-column:1/-1;grid-row:auto}
+}

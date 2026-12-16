@@ -42,6 +42,55 @@ class StudentInfoServiceTest {
     private final StudentInfoFilter marks = new StudentInfoFilter(null, "grades", 0, "all", null, "all", 1);
     private final Profile profile = new Profile("1", "", "", null, null, null, "", null, null, null, null, null, null, null, true);
 
+    @Test void reportNoteCountsNormalizedLineBreaksAndRejectsExcessBeforeRead() {
+        LocalDate today = LocalDate.now(clock);
+        String note = "連絡\r\n".repeat(38) + "\r" + "𠮷".repeat(942) + "末";
+        String normalized = StudentInfoService.attendanceNote(note);
+        assertEquals(2000, normalized.length());
+        assertEquals("連絡\n".repeat(38) + "\n" + "𠮷".repeat(942) + "末", normalized);
+        assertEquals("", StudentInfoService.attendanceNote(null));
+        for (String invalid : List.of(note + "字", "\r\n".repeat(40), "\r".repeat(40), "𠮷".repeat(1001))) {
+            assertThrows(IllegalArgumentException.class, () -> service.attendancePdf(staff, 1, today, today, invalid));
+        }
+        verifyNoInteractions(db);
+    }
+
+    @Test void unpublishedRowsKeepTheirStatusWithoutStatisticsInEveryStudentView() throws SQLException {
+        when(db.getConnection()).thenReturn(c);
+        when(info.profile(c, 1, 5)).thenReturn(profile);
+        var hidden = new GradeDto(1, 1, "英語", "REQUIRED", "PRIVATE", BigDecimal.ZERO,
+                null, 2, 10, BigDecimal.TEN, BigDecimal.ONE);
+        var annual = new GradeDto(3, 1, "英語", null, "UNAVAILABLE", null, null, null, 10, null, null);
+        var publicZero = new GradeDto(2, 1, "英語", "REQUIRED", "PUBLIC", BigDecimal.ZERO,
+                null, 1, 1, BigDecimal.ZERO, null);
+        when(grades.grades(c, 1, 2026)).thenReturn(List.of(hidden, annual, publicZero));
+        var record = service.load(student, marks);
+        for (var rows : List.of(record.grades(), record.gradeYears().get(2026), service.dashboard(student).record().grades())) {
+            assertEquals(List.of("PRIVATE", "UNAVAILABLE", "PUBLIC"), rows.stream().map(GradeDto::state).toList());
+            for (var row : rows.subList(0, 2)) {
+                assertNull(row.score());
+                assertNull(row.standing());
+                assertNull(row.band());
+                assertNull(row.mean());
+                assertNull(row.deviation());
+                assertEquals(0, row.population());
+            }
+            assertEquals(publicZero, rows.getLast());
+        }
+        verify(grades, never()).gradesForStaff(any(), anyLong(), anyInt());
+    }
+
+    @Test void datesOutsideTheSchoolYearAreValidationErrorsEvenAtDateLimits() throws SQLException {
+        when(db.getConnection()).thenReturn(c);
+        when(info.profile(c, 1, 5)).thenReturn(profile);
+        for (LocalDate date : List.of(LocalDate.MIN, LocalDate.MAX)) {
+            var filter = new StudentInfoFilter(2026, "attendance", 0, "all", date, "all", 1);
+            assertThrows(IllegalArgumentException.class, () -> service.load(student, filter));
+            assertThrows(IllegalArgumentException.class, () ->
+                    new QualificationEdit(1, 1, 1, null, null, date, "PENDING", false, null, null, null, null));
+        }
+    }
+
     @Test void homeLoadsOwnSubjectForecastsAndPublicGradesWithoutAttendanceHistory() throws SQLException {
         var attendance = mock(StudentAttendanceDao.class);
         var service = new StudentInfoService(db,info,attendance,grades,clock);
@@ -188,11 +237,39 @@ class StudentInfoServiceTest {
         assertNull(pending.acquired());
         var future = new QualificationEdit(1, 1, 2, null, null, date.plusDays(1), "PENDING", false, null, null, null, null);
         assertThrows(IllegalArgumentException.class, () -> service.saveQualification(staff, future));
+        var futureAcquisition = new QualificationEdit(1, 1, 2, null, null, date, "PASSED", true,
+                date.plusDays(1), "UNLIMITED", null, null);
+        assertThrows(IllegalArgumentException.class, () -> service.saveQualification(staff, futureAcquisition));
         assertThrows(IllegalArgumentException.class, () ->
                 new QualificationEdit(1, 1, 1, 1L, 0L, date, "PASSED", true, date, "LIMITED", null, null));
         assertDoesNotThrow(() ->
                 new QualificationEdit(1, 1, 1, 1L, 0L, date, "PASSED", true, date, "UNLIMITED", null, null));
         verifyNoInteractions(db);
+    }
+
+    @Test void qualificationChangesCommitTogetherAndRejectConcurrentUpdates() throws SQLException {
+        when(db.getConnection()).thenReturn(c);
+        var edit = new QualificationEdit(1, 1, 1, 1L, 0L, LocalDate.now(clock),
+                "PENDING", false, null, null, null, null);
+        when(info.saveQualification(c, edit)).thenReturn(1, 0).thenThrow(new SQLException("conflict", "40001", 1213));
+        service.saveQualification(staff, edit);
+        for (int i = 0; i < 2; i++) {
+            assertThrows(ConcurrentModificationException.class, () -> service.saveQualification(staff, edit));
+        }
+        verify(c).commit();
+        verify(c, times(2)).rollback();
+    }
+
+    @Test void forecastWeekEndingOnTheExitDateIsPartial() throws SQLException {
+        var attendance = mock(StudentAttendanceDao.class);
+        var service = new StudentInfoService(db, info, attendance, grades, clock);
+        LocalDate sunday = LocalDate.of(2026, 4, 12);
+        var exiting = new Profile("1", "", "", null, null, null, "", null, null, null, null, null,
+                sunday, "WITHDRAWN", true);
+        when(db.getConnection()).thenReturn(c);
+        when(info.profile(c, 1, 5)).thenReturn(exiting);
+        service.dashboard(student);
+        verify(attendance).plans(c, 1, 2026, LocalDate.of(2026, 4, 6), sunday.minusDays(1));
     }
 
     @Test void aprilFirstInJapanDefaultsToCurrentYearEvenWithAdvanceMembership() throws SQLException {

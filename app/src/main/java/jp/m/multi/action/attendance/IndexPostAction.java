@@ -3,6 +3,7 @@ package jp.m.multi.action.attendance;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.DateTimeException;
+import java.util.ConcurrentModificationException;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -48,6 +49,9 @@ public class IndexPostAction extends Action {
             request.setAttribute("formError", "日付と対象を確認してください。");
         } catch (IllegalArgumentException e) {
             request.setAttribute("formError", e.getMessage());
+        } catch (ConcurrentModificationException e) {
+            Web.error(request, response, 409, e.getMessage());
+            return;
         }
         response.setStatus(400);
         PageView.render(request, response, "出欠管理", "attendance", "attendance/index");

@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import jp.m.multi.util.FailureLog;
 
 public final class WeatherScheduler implements AutoCloseable {
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(
@@ -17,7 +18,8 @@ public final class WeatherScheduler implements AutoCloseable {
             try {
                 service.forecast();
             } catch (SQLException | RuntimeException e) {
-                System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING, "天気キャッシュ更新失敗", e);
+                System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING,
+                        "天気キャッシュ更新失敗 {0}", FailureLog.summary(e));
             }
         };
         LocalDateTime now = LocalDateTime.now(clock);

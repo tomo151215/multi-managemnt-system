@@ -1,17 +1,21 @@
 <%@ page pageEncoding="UTF-8" %>
-<div class="mb-4"><a class="link text-sm underline-offset-4" href="<c:url value='/app/settings/plan'/>">登録した学期・課程・開講科目・時限を訂正</a></div>
-<a href="<c:url value='/app/timetable/weekly' />" class="btn btn-primary mb-5 min-h-11">週時間割と予測用授業週を設定</a>
-<h2 id="settings-heading" class="text-lg font-bold">時限と適用開始日</h2>
-<details class="mt-2">
+<header class="workspace-head">
+    <h2 id="settings-heading">時限と適用開始日</h2>
+    <div class="flex flex-wrap gap-2">
+        <a href="<c:url value='/app/timetable/weekly' />" class="btn btn-primary">週時間割と予測用授業週を設定</a>
+        <a href="${planUrl}#periods" class="btn">適用前の時限を訂正</a>
+    </div>
+</header>
+<details class="mt-2 border-b border-base-300">
     <summary class="cursor-pointer py-3 text-sm font-semibold text-primary">時限を追加・変更</summary>
-    <p class="mb-3 text-sm leading-6">既存の時限番号を指定すると、適用開始日から新しい時刻と名称が使われます。生成済みの授業に影響する変更はできません。</p>
-    <form action="<c:url value='/app/timetable/weekly' />" method="post" class="mb-4 flex flex-wrap items-end gap-3 text-sm">
+    <p class="mb-3 text-sm leading-6">既存の時限番号を指定すると、適用開始日から次の版の前日まで、全コースで新しい時刻と名称が使われます。将来の未確定授業と名簿は作り直します。出欠がある場合や時間が重複する場合は保存できません。</p>
+    <form data-settings-times action="<c:url value='/app/timetable/weekly' />" method="post" class="mb-4 flex flex-wrap items-end gap-3 text-sm">
         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
         <label class="grid gap-2">時限番号<input class="input w-28" type="number" name="number" min="0" max="65535" required></label>
         <label class="grid gap-2">時限名<input class="input w-44" name="name" maxlength="80" required></label>
         <label class="grid gap-2">適用開始日<input class="input w-44" type="date" name="start" required></label>
         <label class="grid gap-2">開始時刻<input class="input w-36" type="time" name="from" step="1" required></label>
-        <label class="grid gap-2">終了時刻<input class="input w-36" type="text" inputmode="numeric" name="until" placeholder="10:30" required></label>
+        <label class="grid gap-2">終了時刻<input class="input w-36" type="text" pattern="${clockFormat}" name="until" placeholder="10:30" required></label>
         <button class="btn min-h-11" name="operation" value="period">時限を登録</button>
     </form>
 </details>

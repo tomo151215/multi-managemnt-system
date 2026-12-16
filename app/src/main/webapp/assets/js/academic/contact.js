@@ -14,25 +14,36 @@ export function composeUrl(addresses, subject, body) {
     return url.href.length <= MAX_URL_LENGTH ? url.href : null;
 }
 
-function recipients() {
-    return Array.from(document.querySelectorAll("[data-contact-recipient]"))
-        .filter(field => field.type === "hidden" || field.checked)
-        .map(field => field.value.trim());
-}
-
-function update(panel) {
-    const list = recipients();
-    const count = panel.querySelector("[data-contact-count]");
-    if (count) count.textContent = list.length + "人選択中";
-    panel.querySelector("[data-contact-label]").textContent = list.length > 1 ? "宛先（BCC）" : "宛先";
-    panel.querySelector("#contact-addresses").value = list.join(", ");
+function clearFeedback(panel) {
     panel.querySelector("[data-contact-status]").textContent = "";
     panel.querySelector("[data-contact-individual]").replaceChildren();
 }
 
+function update(panel) {
+    const fields = [...panel.closest(".student-info-page").querySelectorAll(
+        "[data-contact-recipient]:checked, input[type=hidden][data-contact-recipient]"
+    )];
+    const count = panel.querySelector("[data-contact-count]");
+    if (count) {
+        count.textContent = fields.length;
+        panel.querySelector("[data-contact-names]").replaceChildren(...fields.map(field => {
+            const item = document.createElement("li");
+            item.textContent = field.dataset.recipientName;
+            return item;
+        }));
+        document.querySelector("[data-review-recipients]").hidden = fields.length === 0;
+    }
+    panel.querySelector("[data-contact-bcc]").hidden = fields.length < 2;
+    const list = fields.map(field => field.value.trim());
+    panel.querySelector("#contact-addresses").value = list.join(", ");
+    panel.querySelector("[data-open-gmail]").disabled = !fields.length;
+    panel.querySelector('[data-copy-contact="contact-addresses"]').disabled = !fields.length;
+    clearFeedback(panel);
+    return list;
+}
+
 function compose(panel, status) {
-    update(panel);
-    const list = recipients();
+    const list = update(panel);
     const subject = panel.querySelector("#contact-subject").value;
     const body = panel.querySelector("#contact-body").value;
     const url = composeUrl(list, subject, body);
@@ -48,18 +59,32 @@ function compose(panel, status) {
         link.target = "_blank";
         link.rel = "noopener noreferrer";
         link.href = single || composeUrl([address], "", "");
-        link.textContent = address + (single ? " に個別作成" : " に個別作成（件名・本文はコピーしてください）");
+        const label = document.createElement("span");
+        label.textContent = single ? "個別作成" : "個別作成（件名・本文はコピーしてください）";
+        link.append(address, "　", label);
         panel.querySelector("[data-contact-individual]").append(link);
     }
 }
 
 if (typeof document !== "undefined") {
+    function syncRecipients() {
+        const panel = document.querySelector("[data-contact]");
+        if (panel) update(panel);
+    }
+    window.addEventListener("pageshow", syncRecipients);
+    document.addEventListener("htmx:historyRestore", syncRecipients);
     document.addEventListener("input", event => {
-        if (event.target.matches("[data-contact-recipient], #contact-subject, #contact-body")) {
-            update(document.querySelector("[data-contact]"));
-        }
+        if (event.target.matches("[data-contact-recipient]")) syncRecipients();
+        if (event.target.matches("#contact-subject, #contact-body")) clearFeedback(event.target.closest("[data-contact]"));
     });
     document.addEventListener("click", async event => {
+        if (event.target.matches("[data-review-recipients]")) {
+            const panel = document.querySelector("[data-contact]");
+            panel.open = true;
+            panel.scrollIntoView({block: "start"});
+            panel.querySelector("#contact-subject").focus({preventScroll:true});
+            return;
+        }
         const panel = event.target.closest("[data-contact]");
         if (!panel) return;
         const status = panel.querySelector("[data-contact-status]");
@@ -79,5 +104,6 @@ if (typeof document !== "undefined") {
                 status.textContent = "自動コピーできませんでした。選択された内容を手動でコピーしてください。";
             }
         }
+        window.dashboardI18n?.applyTo(panel);
     });
 }

@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.ConcurrentModificationException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -119,8 +120,9 @@ public final class AttendanceService {
         try (Connection c = source.getConnection()) {
             dao.confirm(c, data, submission.overwrite());
         } catch (SQLException e) {
-            if ("45000".equals(e.getSQLState()) || (e.getSQLState() != null && e.getSQLState().startsWith("23"))) {
-                throw new IllegalArgumentException("授業または出欠が更新されました。対象者・座席表・確定状況を再確認してください。", e);
+            if ("45000".equals(e.getSQLState()) || (e.getSQLState() != null && e.getSQLState().startsWith("23"))
+                    || e.getErrorCode() == 1205 || e.getErrorCode() == 1213) {
+                throw new ConcurrentModificationException("授業または出欠が更新されました。対象者・座席表・確定状況を再確認してください。", e);
             }
             throw e;
         }
@@ -131,8 +133,16 @@ public final class AttendanceService {
             throw new IllegalArgumentException("授業が始まってから出欠を確定してください。");
         }
         if (entries.size() != form.versions().size()
-                || !form.versions().keySet().containsAll(form.marks().keySet())) {
+                || !form.versions().keySet().containsAll(form.marks().keySet())
+                || entries.stream().anyMatch(e -> form.versions().getOrDefault(e.lesson().id(), -1L) < 0)) {
             throw new IllegalArgumentException("対象時限が一致しません。");
+        }
+        // 一括確定でも全時限の版を先に照合し、保存手続き中に生じた競合と同じ409を返す。
+        for (Entry entry : entries) {
+            Lesson lesson = entry.lesson();
+            if (form.versions().get(lesson.id()) != lesson.version()) {
+                throw new ConcurrentModificationException("授業が更新されました。画面を開き直してください。");
+            }
         }
         List<Confirmation> result = new ArrayList<>();
         // 同じ時限の選択授業は全て初回の入力対象。後続だけの参加者には毎回、個別入力を求める。
@@ -141,9 +151,6 @@ public final class AttendanceService {
         for (Entry entry : entries) {
             Lesson lesson = entry.lesson();
             boolean initial = firstStart.equals(lesson.starts());
-            if (form.versions().getOrDefault(lesson.id(), -1L) != lesson.version()) {
-                throw new IllegalArgumentException("授業が更新されました。画面を開き直してください。");
-            }
             if (lesson.isOverwrite() && !form.overwrite()) {
                 throw new IllegalArgumentException("保存済みの出欠を確認し、上書きにチェックしてください。");
             }
@@ -177,8 +184,8 @@ public final class AttendanceService {
         Student target = filter.student() == 0 ? null
                 : students.stream().filter(s -> s.id() == filter.student()).findFirst()
                     .orElseThrow(() -> new IllegalArgumentException("生徒が見つかりません。"));
-        var visible = students.stream().filter(s -> s.number().contains(filter.query())
-                || s.name().replace(" ", "").contains(filter.query().replace(" ", ""))).toList();
+        var visible = students.stream().filter(s -> matchesStudent(s, filter.query())).toList();
+        var matchingNotices = all.stream().filter(n -> matchesStudent(n.student(), filter.query())).toList();
         long version = -1;
         String whole = null;
         Map<Long, String> codes = new HashMap<>();
@@ -189,7 +196,13 @@ public final class AttendanceService {
             else codes.put(n.period(), n.code());
         }
         return new AttendancePage(filter, kind, List.of(), List.of(), List.of(), false,
-                visible, all, target, notices.periods(c, filter.date()), version, whole, codes);
+                visible, matchingNotices, target, notices.periods(c, filter.date()), version, whole, codes);
+    }
+
+    static boolean matchesStudent(Student student, String query) {
+        String compact = query.replace(" ", "").replace("　", "");
+        return student.number().contains(compact)
+                || student.name().replace(" ", "").replace("　", "").contains(compact);
     }
 
     public void replaceNotice(LoginUserDto actor, NoticeChange change) throws SQLException {
@@ -207,6 +220,11 @@ public final class AttendanceService {
                 c.rollback();
                 throw e;
             }
+        } catch (SQLException e) {
+            if (e.getErrorCode() == 1205 || e.getErrorCode() == 1213 || e.getErrorCode() == 1062) {
+                throw new ConcurrentModificationException("保存が競合しました。事前連絡を開き直してください。", e);
+            }
+            throw e;
         }
     }
 

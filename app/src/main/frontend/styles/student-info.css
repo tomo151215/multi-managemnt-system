@@ -1,54 +1,107 @@
-/* 背景と文字色を対で切り替え、各状態は文字でも示す。 */
-.student-info-page {
-    --positive-ink: #14532d; --positive-bg: #dcfce7;
-    --info-ink: #1e40af; --info-bg: #dbeafe;
-    --warning-ink: #78350f; --warning-bg: #fef3c7;
-    --negative-ink: #991b1b; --negative-bg: #fee2e2;
-    --violet-ink: #5b21b6; --violet-bg: #ede9fe;
-    --muted-ink: #334155; --muted-bg: #e2e8f0;
+/* 一覧、出席見込み、本人の個票に同じ用紙と状態色を使う。 */
+.student-info-page :is(label, .collapse, .collapse-content) { min-width: 0 }
+.student-info-page .collapse { overflow-wrap: anywhere }
+.student-info-page .collapse-title { font-size: .93rem }
+.student-info-page .tone-chip.badge {
+    max-width: 100%;
+    height: auto;
+    padding: 4px 9px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font-weight: 650;
 }
-[data-theme="dark"] .student-info-page {
-    --positive-ink: #bbf7d0; --positive-bg: #14532d;
-    --info-ink: #bfdbfe; --info-bg: #1e3a8a;
-    --warning-ink: #fde68a; --warning-bg: #713f12;
-    --negative-ink: #fecaca; --negative-bg: #7f1d1d;
-    --violet-ink: #ddd6fe; --violet-bg: #4c1d95;
-    --muted-ink: #e2e8f0; --muted-bg: #334155;
-}
-.student-info-page [data-tone="positive"] { --ink: var(--positive-ink); --tint: var(--positive-bg); }
-.student-info-page [data-tone="info"] { --ink: var(--info-ink); --tint: var(--info-bg); }
-.student-info-page [data-tone="warning"] { --ink: var(--warning-ink); --tint: var(--warning-bg); }
-.student-info-page [data-tone="negative"] { --ink: var(--negative-ink); --tint: var(--negative-bg); }
-.student-info-page [data-tone="violet"] { --ink: var(--violet-ink); --tint: var(--violet-bg); }
-.student-info-page [data-tone="muted"] { --ink: var(--muted-ink); --tint: var(--muted-bg); }
-.student-info-page .badge[data-tone] {
-    color: var(--ink);
-    background: var(--tint);
-    border-color: color-mix(in srgb, var(--ink) 35%, var(--tint));
-}
-.student-info-page .stat-value[data-tone] { color: var(--ink); }
-.student-info-page .tab[aria-current="page"] {
-    background: var(--info-bg);
-    color: var(--info-ink);
-    box-shadow: inset 0 -3px var(--info-ink);
-}
-#student-tabs, #student-year { overflow-anchor: none; }
-/* 短い一覧へ切り替えても、閲覧中のタブがスクロール領域の末端に押し下げられないようにする。 */
-#student-tabs { min-block-size: calc(100dvh - var(--navbar-height)); }
+.student-info-page :is(.input, .select, .file-input, .textarea) { min-width: 0 }
+.student-info-page :is(.select, .input, .file-input) { min-height: 44px }
+.student-info-page :is(.directory-filters, .workspace-panel) > label { font-weight: 600 }
+.directory-filters :is(.select,.input) { font-weight: 400 }
+.directory-sheet { padding: 0; container-type: inline-size }
+.directory-sheet .table thead { background: var(--wash); color: var(--faint) }
+.directory-sheet .table tr { border-color: var(--seam) }
+.directory-sheet .table :is(th,td) { overflow-wrap: anywhere }
+.directory-sheet .table :is(th,td):not(.p-0) { padding-inline: clamp(6px, 1.3cqi, 16px) }
+.directory-table tr:has([data-contact-recipient]:checked) { background: var(--shell-selected) }
+.directory-table .link, .outlook-table .link { color: var(--shell-ink) }
+.directory-table :is(th,td):last-child { text-align: center }
+.directory-table th[scope=row] { line-height: 1.55 }
+.directory-table th[scope=row] a { max-width: 100% }
+.directory-table input[type=checkbox] { flex: none }
+.student-info-page [data-contact] { scroll-margin-block: 12px }
+.student-info-page [data-contact] :is([data-contact-status],[data-contact-names],[data-contact-individual]):empty { display: none }
+.student-info-page [data-contact-status] { font-weight: 650 }
+.outlook-table td > .quiet { display: none }
+.outlook-table th[scope=row] { width: 16% }
+.outlook-table .link { display: inline-block; font-size: .96rem }
+.outlook-table :is(th,td):nth-child(n+4) { font-variant-numeric: tabular-nums }
+.outlook-table tbody tr:hover { background: var(--wash) }
 
-@media (width < 48rem) {
-    .student-info-page .card-body { padding: 1rem; }
-    .student-info-page .stats {
+/* 狭い幅では生徒名と判定の下に、実績と予測を同じ順で並べる。 */
+@container (width < 56rem) {
+    .outlook-table, .outlook-table tbody { display: block }
+    .outlook-table thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+    .outlook-table tbody tr {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        align-items: center;
+        gap: 10px 14px;
+        padding: 16px;
     }
-    .student-info-page .stat {
-        min-width: 0;
-        padding: 0.75rem 0.5rem;
-        gap: 0.3rem;
-        border-block-end: 0;
-    }
-    .student-info-page .stat-title, .student-info-page .stat-desc { white-space: normal; }
-    .student-info-page .stat-value { font-size: 1.35rem; }
-    .student-info-page .stat-value span { font-size: 0.875rem; }
+    .directory-sheet .outlook-table tbody :is(th,td):not(.p-0) { width: auto; min-width: 0; padding: 0; text-align: left }
+    .outlook-table th[scope=row], .outlook-table td[colspan] { grid-column: span 2 }
+    .outlook-table td:nth-child(3) { justify-self: end }
+    .outlook-table td > .quiet { display: block; font-size: .79rem }
+}
+@container (width < 34rem) {
+    .outlook-table tbody tr { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 12px }
+    .outlook-table th[scope=row] { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline }
+    .outlook-table td:nth-child(2) { font-weight: 650 }
+    .directory-table :is(td,th):last-child { width: 5.6rem }
+    .directory-table .tone-chip.badge { padding-inline: 5px; font-size: .79rem }
+}
+
+.record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--seam);
+}
+.record-actions > details { flex: 1 1 12rem }
+.record-actions > details[open] { flex-basis: 100% }
+.record-actions > details > summary { min-height: 44px; padding: 11px 36px 11px 12px; color: var(--shell-ink) }
+.record-actions > details > summary:is(:hover,:focus-visible) { background: var(--wash) }
+.record-actions > details > summary::after { top: 21px }
+.record-actions > details > .collapse-content { padding-inline: 12px }
+.student-info-page .study-totals { background: var(--paper); grid-auto-flow: row; overflow: visible }
+.study-totals .stat { min-width: 0; padding: 14px 18px }
+.study-totals :is(.stat-title,.stat-desc) { white-space: normal; color: var(--faint) }
+.study-totals .stat-value { font-size: 1.55rem; white-space: normal }
+.student-info-page .tab[aria-current="page"] {
+    color: var(--shell-ink);
+    background: var(--paper);
+    box-shadow: inset 0 -3px var(--shell-ink);
+}
+#student-tabs, #student-year { overflow-anchor: none }
+#student-tabs { min-block-size: calc(100dvh - var(--navbar-height)); align-content: start }
+.enrollment-terms a { grid-template-columns: minmax(7rem,.65fr) auto minmax(0,1.8fr) auto; font-size: .91rem }
+.enrollment-terms [aria-current] { background: var(--wash); font-weight: 650 }
+@media (width < 48rem) {
+    .record-actions > details { flex-basis: 100% }
+    .record-actions > details > .collapse-content { padding-inline: 4px }
+    .study-totals .stat { grid-template-columns: minmax(0,1fr) auto; gap: 0 6px; padding: 10px 14px; border-inline: none }
+    .study-totals .stat + .stat { border-top: 1px solid var(--seam) }
+    .study-totals .stat-value { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 1.26rem }
+    .study-totals .stat-value span { font-size: .9rem }
+    .student-info-page .directory-filters { gap: 10px }
+    .directory-filters .select { padding-inline: 8px 25px }
+    .enrollment-terms a { grid-template-columns: minmax(0, 1fr) auto }
+    .enrollment-terms a > :last-child { grid-area: 1 / 2 }
+    .enrollment-terms a > :is(:nth-child(2), :nth-child(3)) { grid-column: 1 / -1 }
+    .enrollment-terms a > :nth-child(2) { color: var(--faint); font-size: .82rem }
+    .enrollment-terms a > :empty { display: none }
+}
+@media (width < 24rem) {
+    .directory-filters { grid-template-columns: minmax(0,1fr) }
+    .directory-filters > .col-span-2 { grid-column: auto }
 }

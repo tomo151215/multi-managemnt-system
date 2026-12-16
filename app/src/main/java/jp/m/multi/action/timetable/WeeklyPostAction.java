@@ -10,7 +10,6 @@ import jakarta.servlet.http.*;
 import jp.m.multi.action.*;
 import jp.m.multi.config.AppContext;
 import jp.m.multi.dto.timetable.WeeklyPage.Edit;
-import jp.m.multi.dto.timetable.WeeklyPage.Review;
 import jp.m.multi.service.timetable.WeeklyService;
 import jp.m.multi.util.Web;
 import static jp.m.multi.action.timetable.WeeklyGetAction.value;
@@ -41,11 +40,7 @@ public class WeeklyPostAction extends Action {
             var service=AppContext.from(req.getServletContext()).getWeeklyService();
             String operation=Web.singleParameter(req,"operation");
             if ("confirm".equals(operation)) {
-                if (!(req.getSession().getAttribute("weeklyReview") instanceof Review review)
-                        || review.edit().term()!=term || review.edit().template()!=template
-                        || !review.revision().equals(Web.singleParameter(req,"revision")))
-                    throw new IllegalArgumentException("確認した内容が見つかりません。変更内容を再確認してください。");
-                req.getSession().removeAttribute("weeklyReview");
+                var review=WeeklyReviews.lookup(req.getSession(),term,template,Web.singleParameter(req,"revision"),true);
                 template=service.confirm(Web.getLoginUser(req),review);
                 req.getSession().setAttribute("weeklyNotice","週時間割を更新しました。授業 "+review.newLessons()
                         +" 件と名簿の延べ "+review.newPeople()+" 人分を作成しました。");
@@ -60,8 +55,8 @@ public class WeeklyPostAction extends Action {
                     value(req,"remove"),days==null?List.of():Arrays.stream(days).map(LocalDate::parse).toList());
             if(WeeklyService.needsReview(operation)) {
                 var review=service.preview(Web.getLoginUser(req),edit);
-                req.getSession().setAttribute("weeklyReview",review);
-                Web.redirect(req,res,"/app/timetable/weekly?term="+term+"&template="+template+"&review=1");
+                WeeklyReviews.remember(req.getSession(),review);
+                Web.redirect(req,res,"/app/timetable/weekly?term="+term+"&template="+template+"&review="+review.revision());
                 return;
             }
             template=service.save(Web.getLoginUser(req),edit);

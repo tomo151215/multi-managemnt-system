@@ -109,16 +109,8 @@ public class FrontController extends HttpServlet {
 
             // 5. 各機能の処理を実行
             action.execute(request, response);
-        } catch (ServletException e) {
-            throw e;
-        } catch (SQLException e) {
-            Web.databaseError(request, response, e);
-        } catch (ReflectiveOperationException e) {
-            sendInternalError(request, response, e);
-        } catch (RuntimeException e) {
-            sendInternalError(request, response, e);
-        } catch (LinkageError e) {
-            sendInternalError(request, response, e);
+        } catch (SQLException | ServletException | IOException | ReflectiveOperationException | RuntimeException | LinkageError e) {
+            Web.internalError(request, response, e);
         }
     }
 
@@ -159,13 +151,4 @@ public class FrontController extends HttpServlet {
         }
     }
 
-    private void sendInternalError(HttpServletRequest request, HttpServletResponse response,
-            Throwable error) throws ServletException, IOException {
-        // 例外の詳細や資格情報は画面に表示しない
-        getServletContext().log("Request failed: " + error.getClass().getName());
-        if (response.isCommitted()) {
-            throw new ServletException("Response already committed", error);
-        }
-        Web.error(request, response, 500, "処理を完了できませんでした。");
-    }
 }

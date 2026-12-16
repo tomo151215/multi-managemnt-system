@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
-<div id="student-tabs" class="space-y-4" hx-target="#student-tabs">
+<div id="student-tabs" class="learning" hx-target="#student-tabs">
   <input type="hidden" name="tab" form="student-year-form" value="<c:out value='${filters.tab}' />">
 <c:set var="tabs" value="${['attendance','subjects','grades','qualifications']}" />
 <c:set var="tabNames" value="${['出欠履歴','科目別コマ数','履修科目・成績','資格取得一覧']}" />
@@ -19,9 +19,9 @@
 </nav>
 </c:if>
 <c:choose>
-  <c:when test="${filters.tab == 'subjects'}"><%@ include file="attendance-subject.jspf" %></c:when>
+  <c:when test="${filters.tab == 'subjects'}"><%@ include file="subject-progress.jspf" %></c:when>
   <c:when test="${filters.tab == 'grades'}"><%@ include file="grades.jspf" %></c:when>
-  <c:when test="${filters.tab == 'qualifications'}"><%@ include file="qualification.jspf" %></c:when>
+  <c:when test="${filters.tab == 'qualifications'}"><%@ include file="qualification-timeline.jspf" %></c:when>
   <c:otherwise><%@ include file="attendance.jspf" %></c:otherwise>
 </c:choose>
 </div>

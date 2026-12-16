@@ -18,6 +18,7 @@ import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.dto.documents.DocumentPage;
 import jp.m.multi.dto.documents.DocumentPage.*;
+import jp.m.multi.security.SchoolEmail;
 
 public final class DocumentService {
     private final DataSource source;
@@ -31,9 +32,10 @@ public final class DocumentService {
     }
 
     public static long studentId(LoginUserDto actor, Long requested) {
-        if (actor != null && actor.getAccountType() == AccountType.STUDENT) {
+        if (actor == null || actor.getProfileId()<=0) throw new SecurityException();
+        if (actor.getAccountType() == AccountType.STUDENT) {
             if (requested == null || requested == actor.getProfileId()) return actor.getProfileId();
-        } else if (actor != null && actor.getAccountType() == AccountType.STAFF && requested != null && requested > 0) {
+        } else if (actor.getAccountType() == AccountType.STAFF && requested != null && requested > 0) {
             return requested;
         }
         throw new SecurityException("この生徒の文書は操作できません。");
@@ -80,16 +82,17 @@ public final class DocumentService {
     public long save(LoginUserDto actor, Long requested, Resume draft, byte[] image) throws SQLException {
         long student = studentId(actor, requested);
         validate(draft);
-        Photo photo = image == null ? null : ResumePhotos.store(image);
-        try {
-            return Jdbc.transactionResult(source, c -> {
-                profile(c, actor, student);
+        return Jdbc.transactionResult(source, c -> {
+            profile(c, actor, student);
+            Photo photo = image == null ? null : ResumePhotos.store(image);
+            // コミットや接続解放で例外になっても、既に確定した履歴書の写真は消さない。
+            try {
                 return documents.save(c, student, draft, photo);
-            });
-        } catch (SQLException | RuntimeException failure) {
-            if (photo != null) ResumePhotos.discard(photo, failure);
-            throw failure;
-        }
+            } catch (SQLException | RuntimeException failure) {
+                if (photo != null) ResumePhotos.discard(photo, failure);
+                throw failure;
+            }
+        });
     }
 
     static void validate(Resume draft) {
@@ -134,7 +137,7 @@ public final class DocumentService {
         Contact contact = page.contact();
         if (contact == null) return "証明書の担当者が設定されていません。教職員にご相談ください。";
         if (!contact.active()) return "証明書の担当者のアカウントが停止されています。教職員にご相談ください。";
-        if (contact.email() == null || !contact.email().matches("[A-Za-z0-9.!#$%&'*+/=?^_\\x60{|}~-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+")) {
+        if (!SchoolEmail.isValid(contact.email())) {
             return "担当者の学校配布メールアドレスが無効です。教職員にご相談ください。";
         }
         var m = page.affiliation();
@@ -146,14 +149,15 @@ public final class DocumentService {
 
     /** 確認画面専用。宛先・所属・氏名はPOSTの入力を信用せず、学校の登録情報から取得する。 */
     public static Mail confirm(LoginUserDto actor, DocumentPage page, Application form) {
-        if (actor.getAccountType() != AccountType.STUDENT || actor.getProfileId() != page.studentId()) {
+        if (actor==null || actor.getAccountType() != AccountType.STUDENT || actor.getProfileId() != page.studentId()) {
             throw new SecurityException("証明書を申請できるのは本人のみです。");
         }
         String block = blockedReason(page);
         if (block != null) throw new IllegalArgumentException(block);
         if (!("成績証明書".equals(form.kind()) || "卒業見込み証明書".equals(form.kind()))
                 || blank(form.company()) || blank(form.purpose()) || blank(form.neededOn())
-                || blank(form.count()) || !form.count().matches("[0-9]*[1-9][0-9]*")) {
+                || blank(form.count()) || !form.count().matches("[0-9]+")
+                || form.count().chars().allMatch(digit -> digit=='0')) {
             throw new IllegalArgumentException("種類、提出先企業、必要部数（1部以上の整数）、希望日、用途を入力してください。");
         }
         try {
@@ -180,7 +184,10 @@ public final class DocumentService {
                         form.kind(), form.company(), form.count(), form.neededOn(), form.purpose());
         String url = "https://mail.google.com/mail/?view=cm&fs=1&to=" + encode(recipient)
                 + "&su=" + encode(subject) + "&body=" + encode(body);
-        return new Mail(recipient, subject, body, url);
+        // 通常のGmail連絡と同じ上限。長文は確認画面のコピーで全文を渡す。
+        boolean copyRequired=url.length()>4000;
+        if (copyRequired) url="https://mail.google.com/mail/?view=cm&fs=1&to="+encode(recipient);
+        return new Mail(recipient, subject, body, url, copyRequired);
     }
 
     private static String encode(String value) {

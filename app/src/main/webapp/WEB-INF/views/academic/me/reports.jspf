@@ -1,16 +1,21 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:url var="reportUrl" value="/app/academic/report" />
-<details class="collapse collapse-arrow border border-base-300" hx-boost="false">
-  <summary class="collapse-title font-medium">出席・成績PDFを出力</summary>
+<details class="collapse collapse-arrow" hx-boost="false">
+  <summary class="collapse-title font-semibold">出席・成績PDFを出力</summary>
   <div class="collapse-content divide-y divide-base-300 text-sm">
-    <form method="post" action="${reportUrl}" class="grid gap-3 pb-5 sm:grid-cols-2">
-      <h2 class="font-semibold sm:col-span-2">出席記録</h2>
+    <p class="pb-3 font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
+    <form data-attendance-report method="post" action="${reportUrl}" class="grid gap-3 pb-5 sm:grid-cols-2">
+      <h3 class="font-semibold sm:col-span-2">出席記録</h3>
       <input type="hidden" name="kind" value="attendance">
       <input type="hidden" name="student" value="${staffStudentId}">
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
       <label class="grid gap-1">開始日<input class="input w-full" type="date" name="from" value="${record.year}-04-01" required></label>
       <label class="grid gap-1">終了日<input class="input w-full" type="date" name="through" value="${record.year + 1}-03-31" required></label>
-      <label class="grid gap-1 sm:col-span-2">学校連絡事項（任意・今回の出力のみ）<textarea class="textarea w-full" name="note" rows="3"></textarea></label>
+      <div class="grid gap-1 sm:col-span-2">
+        <label for="attendance-note">学校連絡事項（任意・今回の出力のみ）</label>
+        <textarea class="textarea w-full" id="attendance-note" aria-describedby="attendance-note-limit" name="note" rows="3"></textarea>
+        <p id="attendance-note-limit" class="text-sm">学校連絡事項は2,000文字以内、40行以内で入力してください。</p>
+      </div>
       <button type="submit" class="btn w-fit">出席PDFをダウンロード</button>
     </form>
     <form method="post" action="${reportUrl}" class="flex flex-wrap items-end gap-3 pt-5">
@@ -18,13 +23,13 @@
       <input type="hidden" name="student" value="${staffStudentId}">
       <input type="hidden" name="year" value="${record.year}">
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
-      <label class="grid gap-1">${record.year}年度の成績記録
+      <p class="w-full font-semibold ink" data-kind="LATE">生徒へ未公開の点数も含まれます。</p>
+      <label class="grid gap-1"><span><span>${record.year}年度</span> <span>成績記録</span></span>
         <select class="select w-full" name="term">
           <option value="0">年度一覧</option><option value="1">前期一覧</option><option value="2">後期一覧</option>
         </select>
       </label>
       <button type="submit" class="btn">成績PDFをダウンロード</button>
-      <p class="w-full">生徒へ未公開の点数も含まれます。</p>
     </form>
   </div>
 </details>

@@ -4,6 +4,7 @@
     const dialog = form.closest("dialog");
     const status = form.querySelector('[role="status"]');
     const toggles = form.querySelectorAll("[aria-controls]");
+    const translate = label => window.dashboardI18n?.translate(label) ?? label;
     function show(button, visible) {
         const field = document.getElementById(button.getAttribute("aria-controls"));
         field.type = visible ? "text" : "password";
@@ -30,11 +31,13 @@
         if (!newPassword || !confirmation) return;
         newPassword.setCustomValidity(newPassword.validity.patternMismatch ? newPassword.title : "");
         confirmation.setCustomValidity(confirmation.value && newPassword.value !== confirmation.value
-            ? "新しいパスワードと確認用のパスワードが一致しません。" : "");
+            ? translate("新しいパスワードと確認用のパスワードが一致しません。") : "");
         if (target.form === form) status.textContent = "";
     });
     form.addEventListener("htmx:beforeRequest", () => {
-        status.textContent = "変更しています…";
+        status.textContent = translate("変更しています…");
+        form.setAttribute("aria-busy", "true");
+        toggles.forEach(button => show(button, false));
     });
     form.addEventListener("htmx:beforeSwap", event => {
         const { xhr, target } = event.detail;
@@ -47,8 +50,9 @@
         if (!dialog.open) event.detail.shouldSwap = false;
     });
     form.addEventListener("htmx:afterRequest", event => {
+        form.removeAttribute("aria-busy");
         if (event.detail.failed && dialog.open) {
-            status.textContent = "変更結果を確認できません。通信状態とログイン状況を確認してください。";
+            status.textContent = translate("変更結果を確認できません。通信状態とログイン状況を確認してください。");
         }
     });
 })();

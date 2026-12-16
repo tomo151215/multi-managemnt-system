@@ -31,7 +31,8 @@ public class CalendarPostAction extends Action {
         var actor = Web.getLoginUser(request);
         var service = AppContext.from(request.getServletContext()).getTimetableService();
         HttpSession session = request.getSession();
-        String target = "/app/timetable/index?tab=month";
+        String scope = "all".equals(value(request, "scope")) ? "all" : "mine";
+        String target = "/app/timetable/index?tab=month&scope=" + scope;
         try {
             if (request.getParameterMap().values().stream().anyMatch(values -> values.length!=1))
                 throw new IllegalArgumentException("同じ入力項目が重複しています。");
@@ -46,6 +47,7 @@ public class CalendarPostAction extends Action {
                     var review = new Review(UUID.randomUUID(),actor.getAccountId(),plan);
                     session.setAttribute(KEY,review);
                     request.setAttribute("reviewToken", review.token());
+                    request.setAttribute("calendarScope", scope);
                     request.setAttribute("plan",plan);
                     PageView.render(request,response,"学校日程の変更確認","timetable","timetable/review");
                     return;
@@ -78,7 +80,7 @@ public class CalendarPostAction extends Action {
         } catch (IllegalArgumentException e) {
             session.setAttribute("calendarError",e.getMessage());
         } catch (SQLException e) {
-            if (e.getSQLState()==null || !Set.of("45000","23000","40001").contains(e.getSQLState())) throw e;
+            if (e.getErrorCode()!=1205 && (e.getSQLState()==null || !Set.of("45000","23000","40001").contains(e.getSQLState()))) throw e;
             session.setAttribute("calendarError","学校日程を保存できませんでした。授業・出欠・予約の状態を再確認してください。");
         }
         Web.redirect(request,response,target);

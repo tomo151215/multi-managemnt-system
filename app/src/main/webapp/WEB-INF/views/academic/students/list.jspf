@@ -1,7 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
 <div class="space-y-3">
-  <header class="flex flex-wrap items-baseline justify-between gap-2">
-    <h2 class="text-lg font-bold">${directory.year}年度　${search.scope == 'mine' ? '担任クラスの生徒' : '生徒一覧'}</h2>
+  <header class="workspace-head">
+    <div>
+      <h2><span>${directory.year}年度</span> <span>${search.scope == 'mine' ? '担任クラスの生徒' : '生徒一覧'}</span></h2>
+      <p class="quiet"><span>${termLabels[search.term]}</span> ／ <span>基準日</span> <time>${directory.today}</time> ／ <span>このページの人数</span> <b>${directory.students.size()}</b></p>
+    </div>
     <c:if test="${not focusedRecord or param.section=='attendance'}">
     <c:url var="outlookUrl" value="/app/academic/outlook">
       <c:param name="year" value="${directory.year}" /><c:param name="scope" value="${search.scope}" />
@@ -9,7 +12,6 @@
     </c:url>
     <a class="btn btn-sm" href="<c:out value='${outlookUrl}' />">出席の年度末予測</a>
     </c:if>
-    <p class="text-sm text-base-content/80">${termLabels[search.term]} ／ 基準日 <time>${directory.today}</time></p>
   </header>
   <c:choose>
     <c:when test="${empty directory.students}">
@@ -19,11 +21,11 @@
     </c:when>
     <c:otherwise>
       <c:if test="${not focusedRecord}"><%@ include file="../contact.jspf" %></c:if>
-      <div class="overflow-x-auto rounded-box border border-base-300 bg-base-100">
-        <table class="table">
+      <div class="workspace-panel directory-sheet overflow-x-auto">
+        <table class="table directory-table">
           <caption class="sr-only">氏名を選択すると詳細が開きます。</caption>
           <thead><tr>
-            <c:if test="${not focusedRecord}"><th scope="col" class="px-2">宛先</th></c:if>
+            <c:if test="${not focusedRecord}"><th scope="col" class="w-14 px-1 text-center">宛先</th></c:if>
             <th scope="col">学籍番号・氏名</th>
             <th scope="col" class="hidden md:table-cell">学科・コース</th>
             <th scope="col" class="hidden md:table-cell">学期・クラス</th>
@@ -43,13 +45,17 @@
                 <c:url var="detailUrl" value="/app/documents/index"><c:param name="student" value="${row.id}"/></c:url>
               </c:if>
               <tr class="hover:bg-base-200/60">
-                <c:if test="${not focusedRecord}"><td class="px-2">
-                  <input type="checkbox" class="checkbox" data-contact-recipient
-                         aria-label="<c:out value='${row.name}' />を宛先に追加"
-                         value="<c:out value='${row.recipient}' />">
+                <c:if test="${not focusedRecord}"><td class="p-0">
+                  <label class="flex min-h-11 cursor-pointer items-center justify-center">
+                    <input type="checkbox" class="checkbox checkbox-primary" autocomplete="off" data-contact-recipient
+                           data-recipient-name="<c:out value='${row.number}'/>　<c:out value='${row.name}'/>"
+                           aria-labelledby="add-recipient-${row.id} student-${row.id}"
+                           value="<c:out value='${row.recipient}' />">
+                    <span class="sr-only" id="add-recipient-${row.id}">宛先に追加</span>
+                  </label>
                 </td></c:if>
                 <th scope="row" class="font-normal wrap-anywhere">
-                  <a href="<c:out value='${detailUrl}' />" class="inline-grid gap-0.5 py-1">
+                  <a href="<c:out value='${detailUrl}' />" class="inline-grid gap-0.5 py-1" id="student-${row.id}" data-no-translate>
                     <span class="text-xs tabular-nums text-base-content/80"><c:out value="${row.number}" /></span>
                     <span class="link text-base font-semibold underline-offset-4"><c:out value="${row.name}" /></span>
                     <span class="text-xs text-base-content/80"><c:out value="${row.kana}" /></span>
@@ -70,19 +76,22 @@
                   </c:choose>
                 </td>
                 <td class="hidden wrap-anywhere lg:table-cell"><c:out value="${row.teacher}" default="${row.term == 0 ? '—' : '設定未完了'}" /></td>
-                <td><span class="badge whitespace-nowrap" data-tone="${row.status == 'ENROLLED' ? 'positive' : row.status == 'LEAVE' ? 'warning' : 'muted'}">${studentStates[row.status]}</span></td>
+                <td><span class="badge tone-chip" data-kind="${row.status == 'ENROLLED' ? 'PRESENT' : row.status == 'LEAVE' ? 'LATE' : 'UNSET'}">${studentStates[row.status]}</span></td>
               </tr>
             </c:forEach>
           </tbody>
         </table>
       </div>
+      <c:if test="${not focusedRecord}">
+        <button type="button" class="btn" data-review-recipients hidden>選択した生徒へ連絡</button>
+      </c:if>
     </c:otherwise>
   </c:choose>
   <c:if test="${search.page > 1 or directory.more}">
     <nav aria-label="生徒一覧のページ" class="flex items-center justify-end gap-3">
       <c:forEach var="step" items="${[-1,0,1]}">
         <c:choose>
-          <c:when test="${step == 0}"><span class="text-sm">${search.page} ページ</span></c:when>
+          <c:when test="${step == 0}"><span class="text-sm">${search.page} <span>ページ</span></span></c:when>
           <c:when test="${step < 0 and search.page > 1 or step > 0 and directory.more}">
             <c:url var="directoryPage" value="/app/academic/students">
               <c:param name="listPage" value="${search.page + step}" />

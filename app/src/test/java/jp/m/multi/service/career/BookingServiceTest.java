@@ -92,6 +92,20 @@ class BookingServiceTest {
     }
 
     @Test
+    void completedSelectionRetainsItsActualDateAndVenueButItsBookingCanBeCancelled() throws SQLException {
+        when(rows.getBoolean(2)).thenReturn(true);
+        when(rows.next()).thenReturn(true,false,true,false,true,false);
+        for (var actor : java.util.List.of(student,staff)) {
+            assertThrows(IllegalArgumentException.class,
+                    () -> service.replace(actor,1,7,3L,day,start,end,null,null));
+        }
+        verifyNoInteractions(call);
+        service.replace(student,1,7,null,null,null,null,null,null);
+        verify(call).setObject(5,null);
+        verify(call).execute();
+    }
+
+    @Test
     void proxyCanCancelAnExistingReservationWithoutRequiringAFutureDate() throws SQLException {
         service.replace(staff,1,7,null,null,null,null,null,null);
         verify(check).setObject(2,0L);
@@ -111,6 +125,15 @@ class BookingServiceTest {
     void conflictIsReportedWithoutAnIndependentDelete() throws SQLException {
         when(call.execute()).thenThrow(new SQLException("競合","45000"));
         assertThrows(IllegalArgumentException.class, () -> service.replace(student,1,7,3L,day,start,end,null,null));
+        verify(c,never()).prepareStatement(startsWith("DELETE"));
+    }
+
+    @Test
+    void lockTimeoutDoesNotExposeDatabaseDetails() throws SQLException {
+        when(call.execute()).thenThrow(new SQLException("private detail","HY000",1205));
+        var error=assertThrows(IllegalArgumentException.class,
+                () -> service.replace(staff,1,7,3L,day,start,end,null,null));
+        assertFalse(error.getMessage().contains("private detail"));
         verify(c,never()).prepareStatement(startsWith("DELETE"));
     }
 }

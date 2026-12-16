@@ -1,18 +1,19 @@
 .company-options {max-height:15rem;overflow:auto;overscroll-behavior:contain;border-block:1px solid var(--shell-line)}
-.company-options label {display:flex;gap:12px;padding:10px;align-items:center;cursor:pointer}
+.company-options label {display:flex;gap:12px;padding:10px;align-items:center;cursor:pointer;min-height:44px}
 .company-options label:hover,.company-options label:has(:checked) {background:var(--shell-tint)}
 .company-options label[hidden],fieldset[hidden] {display:none}
+.company-options label:focus-within {outline:2px solid var(--tone-class);outline-offset:-2px}
 .stages-scroll {min-width:0;max-width:100%;overflow:auto;padding-bottom:6px;}
+.stages-scroll .steps {overflow:visible}
 .stages-scroll .step {min-width:6.5rem;max-width:10rem;overflow-wrap:anywhere;font-size:.8rem;text-align:center}
 .stages-scroll .step:has(input:checked) {color:var(--shell-ink);font-weight:700}
 .stages-scroll .step label {display:grid;gap:6px;justify-items:center;cursor:pointer;padding:8px;border-radius:8px}
 .stages-scroll label:has(:checked) {background:var(--shell-selected)}
 [data-other-kind][hidden] {display:none}
 [data-availability]:has([data-other-kind][hidden]) label:has([name=kind]) {grid-column:1/-1}
-.career-summary {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:22px;margin-top:1rem}
-.career-app {display:grid;grid-template-columns:minmax(12rem,2fr) minmax(0,3fr) auto;align-items:center;gap:18px;padding:16px 6px;}
+.career-app {display:grid;align-items:center;padding:16px .75rem;border-radius:.75rem;transition:background .2s}
 .career-app:hover {background:var(--shell-tint)}
-.week-slots {max-height:min(58dvh,40rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--shell-line);border-radius:14px}
+.week-slots {max-height:min(58dvh,40rem);overflow:auto;overscroll-behavior:contain;scroll-padding:5rem .5rem .5rem 68px;border:1px solid var(--shell-line);border-radius:14px}
 .week-slots table {width:100%;min-width:730px;table-layout:fixed;background:var(--color-base-100);border-collapse:separate;border-spacing:0}
 .week-slots th,.week-slots td {padding:4px;border-inline-end:1px solid var(--shell-line);border-bottom:1px solid var(--shell-line)}
 .week-slots th {position:sticky;text-align:center;background:var(--color-base-100);padding-block:9px;font-size:.9rem;z-index:1}
@@ -28,16 +29,10 @@
 .week-slots button:disabled {cursor:not-allowed}
 .week-slots small {font-size:.74rem}
 .reservation-choices {max-height:18rem;overflow:auto}
-@media(width < 64rem){
-    .career-summary {grid-template-columns:minmax(0,1fr);gap:0}
-}
 @media(width < 48rem){
-    .career-app {grid-template-columns:1fr auto;gap:8px}
-    .career-app .career-track {grid-row:2;grid-column:1/-1}
     .stages-scroll .step {font-size:.75rem}
-    .career-actions .btn {padding-inline:10px;font-size:.81rem}
-    .career-actions .btn {min-height:44px}
-    .booking-search {display:grid;grid-template-columns:minmax(140px,1.35fr) minmax(0,1fr) auto;gap:5px}
+    .career-actions .btn {padding-inline:10px;font-size:.81rem;min-height:44px}
+    .booking-search {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
     .booking-search :is(label,input,select) {min-width:0;width:100%;font-size:.825rem}
     .booking-search input[type=date] {padding-inline:6px;font-size:.9rem}
     .booking-search .select {padding-inline:6px 19px;background-position:calc(100% - 12px) 50%,calc(100% - 8px) 50%}
@@ -46,20 +41,33 @@
     #career-filter .select {max-width:100%}
 }
 
-.career-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
-.job-overview {display:flex;flex-direction:column;gap:1rem;margin-top:1rem}
-.career-stats:not(.workspace-panel) {padding-top:1.2rem;border-top:1px solid var(--seam)}
-.job-student .career-stats>h2 {display:inline-block;margin:0 1rem .7rem 0}
+.job-overview {margin-top:1rem}
+.job-student .career-stats h2 {display:inline-block;margin:0 1rem .7rem 0}
 .job-student #career-filter {display:inline-flex;align-items:center}
 .job-student #career-filter label {display:flex;align-items:center;flex-wrap:wrap}
-.career-track {display:flex;flex-wrap:wrap;gap:.6rem 1rem;font-size:.82rem;align-items:flex-start;overflow-wrap:anywhere}
-.career-track [data-state] {display:flex;align-items:baseline;gap:.4rem}
-.career-track [data-state]::before {content:"";flex:none;width:.65rem;height:.65rem;border-radius:50%;border:2px solid var(--tone-class);transition:scale .25s}
-.career-track [data-state="DONE"]::before {background:var(--tone-open);border-color:var(--tone-open)}
-.career-track [data-state="FAILED"]::before {background:var(--tone-holiday);border-color:var(--tone-holiday)}
-.career-app:is(:focus-visible,:hover) [data-state]::before,.career-track li:hover::before {scale:1.35}
-.career-app {border-radius:.75rem;transition:background .2s}
-.career-app .badge {white-space:nowrap}
+.staff-career .career-actions .join [aria-current=true] {color:var(--tone-class);background:var(--soft);border-color:var(--tone-class);z-index:1}
+.staff-career .support-overview {display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
+.staff-career #career-filter {display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)) auto}
+.staff-career #career-filter label {min-width:0;font-weight:600}
+.staff-career #career-filter select {width:100%;min-width:0}
+.support-table .badge {font-size:.75rem}
+.staff-career #application-list {scroll-margin-top:var(--report-pad)}
+.staff-career [data-booking-form] {grid-template-columns:minmax(0,1fr)}
+.staff-career [data-booking-form] p:empty {display:none}
+@media (width >= 55rem) {
+    .staff-career .support-overview {grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2rem}
+}
+@media (width >= 74rem) {
+    .staff-career .support-overview #career-filter {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .staff-career .support-overview #career-filter :is(label:first-of-type,button) {grid-column:1/-1}
+}
+@media (width < 74rem) {
+    .staff-career #career-filter {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .staff-career #career-filter :is(label:first-of-type,button) {grid-column:1/-1}
+}
+.career-status {display:inline-flex;align-items:center;justify-content:end;gap:.65rem;white-space:nowrap}
+.career-status [aria-hidden] {font-size:1.4rem;color:var(--faint)}
+.career-status .badge {font-weight:600;font-size:.81rem}
 .room-chooser {min-width:0;padding:1rem;border-radius:1rem;border:1px solid var(--seam);background:var(--wash)}
 .room-chooser legend {font-weight:700}
 .room-chooser [data-refresh-rooms] {float:right;font-size:.8rem;color:var(--tone-class)}
@@ -75,66 +83,61 @@
     .slot-agenda section {display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.3rem;align-items:baseline;padding:.8rem 0;border-top:1px solid var(--seam);font-size:.84rem}
     .slot-agenda h3 {font-weight:650}
     .slot-agenda .btn {width:100%;min-height:44px;margin-bottom:.25rem;padding-inline:.2rem}
-    .career-actions>div:last-child {flex-direction:row-reverse;justify-content:start}
     .job-student #career-filter label {display:grid}
     .career-stats .table :is(th,td) {padding:.55rem .4rem;font-size:.76rem}
     .room-chooser {padding:.75rem}
     .room-chooser [data-refresh-rooms] {float:none}
-    .career-app {grid-template-columns:minmax(0,1fr) auto}
     [data-availability]>label {min-width:0;grid-template-columns:minmax(0,1fr)}
 }
 @media (48rem <= width < 64rem) {
     .room-options {grid-template-columns:repeat(2,minmax(0,1fr))}
-    .career-summary .chart-box {height:15rem}
     .week-slots table {min-width:650px}
 }
 @media (64rem <= width < 90rem) {
     .room-options {grid-template-columns:repeat(2,minmax(0,1fr))}
-    .career-summary {grid-template-columns:minmax(0,1fr) minmax(21rem,1fr)}
     .career-stats .table :is(th,td) {padding-inline:.5rem}
 }
 @media (width >= 90rem) {
     .room-options {grid-template-columns:repeat(3,minmax(0,1fr))}
-    .career-summary {gap:2.5rem}
-    .career-app {padding:1.25rem 1rem}
+    .career-app {padding-block:1.25rem}
 }
 
 /* 応募先と選考。予約・編集は同じ本文とダイアログに集約する。 */
-.student-career .tabs {border-bottom:1px solid var(--seam)}
-.student-career .tabs .tab {
+:is(.student-career,.staff-career) .tabs {border-bottom:1px solid var(--seam)}
+:is(.student-career,.staff-career) .tabs .tab {
     font-weight:700;
     height:auto;
     white-space:normal;
     padding-block:.65rem;
     text-align:center;
 }
-.student-career .tabs .tab-active {color:var(--tone-class)}
-.student-career .btn:not(.btn-circle) {min-height:44px}
-.student-career :is(.input, .select) {min-height:44px;max-width:100%}
-.job-student {gap:var(--block-gap)}
-.job-student .career-list {order:1}
-.job-student .career-stats {order:2}
-.job-student .job-filters {display:grid;grid-template-columns:minmax(8rem,2fr) repeat(3,minmax(7rem,1fr)) auto auto}
+:is(.student-career,.staff-career) .tabs .tab-active {color:var(--tone-class)}
+:is(.student-career,.staff-career) .btn:not(.btn-circle) {min-height:44px}
+:is(.student-career,.staff-career) :is(.input, .select) {min-height:44px;max-width:100%}
+.career-stats {scroll-margin-top:1rem}
+.job-filters {display:grid;grid-template-columns:minmax(8rem,2fr) repeat(3,minmax(7rem,1fr)) auto auto}
 .job-filters label {min-width:0;font-weight:600}
-.job-student .job-filters .select {width:100%}
-.job-student .career-app {gap:1rem;padding-inline:.75rem;grid-template-columns:minmax(10rem,1fr) minmax(0,2fr) auto}
-.job-student .career-app strong {font-size:1.04rem;color:var(--tone-class)}
-.job-student .career-app[data-state$="OFFER"] .badge {background:var(--tone-open); color:var(--paper)}
-.job-student .career-app:is([data-state=REJECTED],[data-state=CANCELLED],[data-state=WITHDRAWN]) .badge {
+.job-filters .select {width:100%}
+.job-overview .career-app {gap:1rem;grid-template-columns:minmax(10rem,1fr) minmax(0,2fr) minmax(6.75rem,auto)}
+html[lang=en] .job-overview .career-app {grid-template-columns:minmax(10rem,1fr) minmax(0,2fr) 8.5rem}
+.job-overview .career-app strong {font-size:1.04rem;color:var(--tone-class)}
+:is(.career-app,.career-status)[data-state$="OFFER"] .badge {background:var(--tone-open);color:var(--paper)}
+:is(.career-app,.career-status):is([data-state=REJECTED],[data-state=CANCELLED],[data-state=WITHDRAWN]) .badge {
     background:var(--seam);
     color:var(--color-base-content);
 }
 .stage-track.steps {
+    container-type:inline-size;
     display:flex;
     flex-wrap:wrap;
     align-items:start;
     gap:.4rem 0;
     min-width:0;
     font-size:.82rem;
-    overflow:clip;
+    overflow:visible;
 }
 .stage-track .step {
-    flex:1 1 5.6rem;
+    flex:0 0 calc(100% / 3);
     min-width:0;
     max-width:9rem;
     grid-template-rows:2.15rem auto;
@@ -150,17 +153,24 @@
     background:var(--paper);
 }
 .stage-track .step::before {height:3px;background:var(--seam);border:0}
-.stage-track .step:first-child::before {background:transparent}
-/* 折り返した行の先頭に、前行からの線を引かない。 */
-@media (width < 26rem) {
-    .stage-track .step {flex:0 0 calc(100% / 3)}
+/* サイドバーの開閉時も行頭の線を消し、最後の行を前の行に揃える。 */
+@container (width < 23rem) {
     .stage-track .step:nth-child(3n + 1)::before {background:transparent}
 }
-@media (26rem <= width < 32rem) {
-    .stage-track .step {flex:0 0 25%}
+@container (23rem <= width < 29rem) {
+    .stage-track .step {flex-basis:25%}
     .stage-track .step:nth-child(4n + 1)::before {background:transparent}
 }
-.stage-track .step a {min-height:44px;display:grid;align-content:start}
+@container (29rem <= width < 36rem) {
+    .stage-track .step {flex-basis:20%}
+    .stage-track .step:nth-child(5n + 1)::before {background:transparent}
+}
+@container (width >= 36rem) {
+    .stage-track .step {flex-basis:calc(100% / 6)}
+    .stage-track .step:nth-child(6n + 1)::before {background:transparent}
+}
+.stage-track .step a {min-height:44px;display:grid;align-content:start;grid-template-columns:minmax(0,1fr);max-width:100%}
+.stage-track .step a:focus-visible {outline-offset:-2px}
 .stage-track .step small {color:var(--tone);font-size:.76rem}
 :is(.stage-track,.selection-records) [data-state=DONE] {--tone:var(--tone-open)}
 :is(.stage-track,.selection-records) [data-state=FAILED] {--tone:var(--tone-holiday)}
@@ -175,10 +185,12 @@
     font-weight:700;
 }
 .selection-records > li {padding:1.2rem 0;margin-top:1rem;border-top:1px solid var(--seam);scroll-margin-top:1rem}
-.selection-records > li:target {border-color:var(--tone);border-top-width:3px}
-.student-career [hidden] {display:none}
+.selection-records > li:target h4 {color:var(--tone)}
+.selection-time {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35rem 1rem;line-height:1.7;overflow-wrap:anywhere}
+.selection-time dt {color:var(--faint)}
+.selection-time time {white-space:nowrap}
+:is(.student-career,.staff-career) [hidden] {display:none}
 .student-career .company-options {max-height:12rem}
-.student-career .company-options label:has(:checked) {box-shadow:inset 4px 0 var(--tone-class)}
 .career-comparison {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;margin-block:1.3rem}
 .career-comparison h3 {font-size:1rem;font-weight:700;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
 .career-comparison dl > div {
@@ -199,35 +211,43 @@
 .career-comparison dl > div:first-child i {color:var(--tone-class)}
 .career-comparison dl > div:last-child i {color:var(--tone-job)}
 .document-desks {display:grid;grid-template-columns:minmax(0,2fr) minmax(16rem,1fr);gap:var(--block-gap);align-items:start}
-.certificate-desk {border-top:4px solid var(--tone-open)}
-.certificate-desk .steps {display:grid;font-size:.9rem;justify-items:start}
-.certificate-desk .step {min-height:3.4rem}
 .resume-editor section h3 {color:var(--tone-class)}
-.resume-editor form section {padding-top:1.5rem}
 .resume-editor fieldset:has([name=remove]:checked) {background:var(--wash)}
+.resume-preview:has(#resume-zoom:checked) #resume-sheet {max-height:65dvh}
+.resume-preview:has(#resume-zoom:checked) img {width:auto;cursor:zoom-out}
 @media (width < 74rem) {
-    .job-student .job-filters {grid-template-columns:repeat(4,minmax(0,1fr))}
-    .job-student .job-filters label:first-child {grid-column:span 2}
+    .job-filters {grid-template-columns:repeat(4,minmax(0,1fr))}
+    .job-filters label:first-child {grid-column:span 2}
     .career-comparison {gap:.95rem}
     .career-comparison dl > div {grid-template-columns:3.6rem minmax(0,1fr)}
 }
 @media (width < 55rem) {
-    .job-student .job-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
-    .job-student .job-filters label:first-child {grid-column:auto}
+    .job-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+    .job-filters label:first-child {grid-column:auto}
     .document-desks,.career-comparison {grid-template-columns:minmax(0,1fr)}
-    .job-student .career-app {grid-template-columns:minmax(0,1fr) auto;gap:.5rem;padding-inline:0}
-    .job-student .stage-track {grid-row:2;grid-column:1/-1}
-    .student-career .tabs .tab {flex:1;min-width:0;padding-inline:.25rem;font-size:.85rem}
-    .student-career .booking-search {grid-template-columns:minmax(0,1fr) auto}
-    .student-career .booking-search label:first-of-type {grid-column:1/-1}
-    .student-career .booking-search .cally-trigger {width:100%}
-    .student-career .booking-search .select {max-width:none}
+    .job-overview .career-app,html[lang=en] .job-overview .career-app {grid-template-columns:minmax(0,1fr) auto;gap:.5rem;padding-inline:0}
+    .job-overview :is(.stage-track,.career-empty-track) {grid-row:2;grid-column:1/-1}
+    :is(.student-career,.staff-career) .tabs .tab {flex:1;min-width:0;padding-inline:.25rem;font-size:.85rem}
+    .booking-search label:first-of-type {grid-column:1/-1}
+    .booking-search .cally-trigger {width:100%}
+    .booking-search .select {max-width:none}
 }
 @media (width < 30rem) {
-    .student-career .career-actions > div {width:100%}
-    .student-career .career-actions .btn {flex:1 1 7rem}
+    .student-career .career-actions {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem}
+    .student-career .career-actions > div:last-child {display:contents}
+    .student-career .career-actions .btn-ghost {grid-area:1 / 2;color:var(--tone-class)}
+    .student-career .career-actions .btn:not(.btn-ghost) {width:100%}
+    :is(.student-career,.staff-career) .join a.btn {min-width:44px}
+    .career-status {gap:.2rem}
+    .career-status .badge {padding-inline:.45rem}
+    .selection-time {column-gap:.65rem}
     .job-student #career-filter,.job-student #career-filter :is(label,select) {display:grid;width:100%}
-    .student-career .btn {font-size:.84rem}
-    .resume-editor .step {min-width:0;white-space:normal;overflow-wrap:anywhere}
-    .student-career .join .btn {padding-inline:.5rem}
+    :is(.student-career,.staff-career) .btn {font-size:.84rem}
+    :is(.student-career,.staff-career) .join .btn {padding-inline:.5rem}
+    .staff-career .career-actions :is(.join,div) {width:100%}
+    .staff-career .career-actions .btn {flex:1;min-width:0;padding-inline:.3rem}
+    .staff-career .support-table {table-layout:fixed}
+    .staff-career .support-table :is(th,td) {overflow-wrap:anywhere;padding-inline:.15rem;white-space:normal}
+    .staff-career .support-table th:first-child {width:33%}
+    .staff-career .support-table .badge {display:flex;margin:.2rem 0 0 auto;max-width:100%;padding:0 .1rem;font-size:.68rem}
 }

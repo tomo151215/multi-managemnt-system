@@ -1,5 +1,5 @@
 <%@ page pageEncoding="UTF-8" %>
-<ui:panel id="booking-dialog" title="選考の会場を予約">
+<ui:panel id="booking-dialog" title="${staffView?'校内会場の代理予約':'選考の会場を予約'}">
   <form method="post" action="${bookingUrl}" class="grid gap-4 text-sm" data-booking-form>
     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
     <input type="hidden" name="operation" value="book">
@@ -17,7 +17,7 @@
       <label class="grid min-w-0 gap-2">予約終了<input type="time" name="end" class="input w-full" required></label>
     </div>
     <c:if test="${staffView or rooms.choices.size()>8}">
-      <label class="grid gap-1">${staffView?'生徒名・学籍番号・企業名で絞り込み':'企業名・選考で絞り込み'}
+      <label class="grid min-w-0 gap-1">${staffView?'生徒名・学籍番号・企業名で絞り込み':'企業名・選考で絞り込み'}
         <input type="search" class="input w-full" data-filter-choices autocomplete="off">
       </label>
     </c:if>
@@ -29,14 +29,15 @@
             <option value="${choice.selection}" data-version="${choice.version}" data-from="${choice.start}" data-until="${choice.end}"
                     data-original="<c:out value='${choice.roomName}'/> ${choice.date} ${choice.bookedStart} ${choice.bookedEnd}"
                     ${choice.selection==bookingSelection?'selected':''}>
-              <c:if test="${staffView}"><c:out value="${choice.student}"/>　</c:if><c:out value="${choice.company}"/>　<c:out value="${choice.kind=='OTHER'?choice.other:kinds[choice.kind]}"/>　${choice.start} ${empty choice.date?'':'予約変更'}
+              <c:if test="${staffView}"><c:out value="${choice.student}"/>　</c:if><c:out value="${choice.company}"/>　<c:out value="${choice.kind=='OTHER'?choice.other:kinds[choice.kind]}"/>　${fn:replace(choice.start,'T',' ')} ${empty choice.date?'':'予約変更'}
             </option>
           </c:if>
         </c:forEach>
       </select>
     </label>
     <p class="quiet" data-no-choices hidden>条件に合う選考がありません。</p>
-    <p class="quiet" data-current-booking aria-live="polite"></p>
+    <c:if test="${staffView}"><p class="font-bold wrap-anywhere" data-booking-student data-no-translate aria-live="polite"></p></c:if>
+    <p class="quiet wrap-anywhere" data-current-booking aria-live="polite"></p>
     <div class="grid gap-2 sm:grid-cols-2">
       <label class="grid min-w-0 gap-2">選考開始<input type="datetime-local" step="any" class="input w-full" name="from"></label>
       <label class="grid min-w-0 gap-2">選考終了<input type="datetime-local" step="any" class="input w-full" name="until"></label>

@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import javax.sql.DataSource;
 import jp.m.multi.dto.weather.WeatherForecast.Day;
+import jp.m.multi.util.FailureLog;
 
 public final class JdbcWeatherCacheDao implements WeatherCacheDao {
     private static final Gson JSON = new GsonBuilder().serializeNulls().create();
@@ -27,10 +28,27 @@ public final class JdbcWeatherCacheDao implements WeatherCacheDao {
              var result = statement.executeQuery()) {
             if (!result.next()) throw new SQLException("Missing Miyazaki weather cache row");
             String data = result.getString("forecasts");
-            List<Day> days = data == null ? List.of() : List.of(JSON.fromJson(data, Day[].class));
+            List<Day> days = readDays(data);
             return new Entry(days, result.getObject("last_attempt_at", LocalDateTime.class),
                     result.getObject("retry_at", LocalDateTime.class),
                     result.getObject("fetched_at", LocalDateTime.class));
+        }
+    }
+
+    // DBのJSON型は配列内の必須値や日付の重複までは検査しない。
+    // 壊れた予報だけを無視し、取得時刻は比較更新と同一枠の再試行制限に使う。
+    static List<Day> readDays(String data) {
+        if (data == null) return List.of();
+        try {
+            List<Day> days = List.of(JSON.fromJson(data, Day[].class));
+            if (days.size() > 3 || days.stream().map(Day::date).distinct().count() != days.size()) {
+                throw new IllegalArgumentException("Invalid forecast days");
+            }
+            return days;
+        } catch (RuntimeException invalid) {
+            System.getLogger(JdbcWeatherCacheDao.class.getName()).log(System.Logger.Level.WARNING,
+                    "天気キャッシュの予報を読み取れません。{0}", FailureLog.summary(invalid));
+            return List.of();
         }
     }
 

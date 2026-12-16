@@ -8,8 +8,13 @@
 <div class="learning" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
   <header class="workspace-head">
     <h1 data-page-heading tabindex="-1"><c:out value="${pageTitle}"/></h1>
-    <form method="get" action="<c:url value='/app/academic/me'/>" hx-get="<c:url value='/app/academic/me'/>" hx-trigger="change, submit">
+    <form method="get" class="${gradesTab?'grade-filters':''}" action="<c:url value='/app/academic/me'/>" hx-get="<c:url value='/app/academic/me'/>" hx-trigger="change, submit">
       <input type="hidden" name="tab" value="${filters.tab}">
+      <c:if test="${gradesTab}">
+        <label for="record-year">表示年度</label>
+        <label for="grade-period">評価期間</label>
+        <label for="grade-publication">公開状況</label>
+      </c:if>
       <select id="record-year" name="year" class="select w-auto" aria-label="表示年度">
         <c:if test="${gradesTab}"><option value="">全年度</option></c:if>
         <c:forEach var="year" items="${record.years}">
@@ -17,15 +22,15 @@
         </c:forEach>
       </select>
       <c:if test="${gradesTab}">
-        <select class="select w-auto" name="term" aria-label="評価期間">
+        <select id="grade-period" class="select w-auto" name="term">
           <c:forEach var="period" items="${['全期間','前期','後期','年間']}" varStatus="i">
             <option value="${i.index}" ${i.index==filters.term?'selected':''}>${period}</option>
           </c:forEach>
         </select>
-        <select class="select w-auto" name="publication" aria-label="公開状況">
+        <select id="grade-publication" class="select w-auto" name="publication">
           <option value="all">すべて</option>
           <option value="public" ${filters.publication=='public'?'selected':''}>公開済み</option>
-          <option value="unpublished" ${filters.publication=='unpublished'?'selected':''}>未確定・非公開</option>
+          <option value="unpublished" ${filters.publication=='unpublished'?'selected':''}>未公開</option>
         </select>
       </c:if>
       <noscript><button class="btn">表示</button></noscript>

@@ -16,6 +16,8 @@
 @import "./dashboard/student-schedule.css";
 @import "./dashboard/learning.css";
 @import "./dashboard/home.css";
+@import "./dashboard/settings.css";
+@import "./dashboard/attendance.css";
 
 /* CSSクラスを調べる対象 */
 @source "../../webapp/WEB-INF/views";
@@ -34,6 +36,37 @@
     }
 }
 
+/* 通知・入力エラーと出欠の状態表示は、淡い背景でも読める色を共用する。 */
+.dashboard-shell, .login-page {
+    --color-success: #03705e;
+    --color-warning: #98470e;
+    --color-error: #b23052;
+    --color-success-content: var(--color-base-100);
+    --color-warning-content: var(--color-base-100);
+    --color-error-content: var(--color-base-100);
+    --control-edge: color-mix(in srgb, var(--color-base-content) 58%, var(--color-base-100));
+}
+
+[data-theme="dark"] :is(.dashboard-shell, .login-page) {
+    --color-success: #61ddc2;
+    --color-warning: #ffb576;
+    --color-error: #ff91a8;
+}
+
+/* ダッシュボードの外にある共通エラー画面にも同じ配色を使う。 */
+[data-theme="dark"] :is(.dashboard-shell, body > main:not(.login-page)) {
+    --color-primary: #acbfff;
+    --color-primary-content: #101d3d;
+}
+
+body > footer {
+    color: color-mix(in srgb, var(--color-base-content) 73%, transparent);
+}
+
+.dashboard-shell :where(.table thead, .table tfoot, .fieldset-label, .badge-soft.badge-neutral) {
+    color: var(--faint);
+}
+
 .dashboard-shell .tab:not(.tab-active) {
     color: color-mix(in srgb, var(--color-base-content) 80%, transparent);
 }
@@ -50,8 +83,20 @@
     min-inline-size: min(100%, 16rem);
 }
 
+/* 検証結果やキーボード操作時の枠色は残し、通常時の境界を補う。 */
+:where(.dashboard-shell, .login-page) :where(.input, .select, .textarea, .file-input):not(
+    :disabled, :focus-within, .validator:user-valid, .validator:user-invalid, [aria-invalid="true"]
+) {
+    --input-color: var(--control-edge);
+}
+
+:where(.dashboard-shell, .login-page) :where(.checkbox, .radio:not(:checked)):not(:disabled) {
+    border-color: var(--input-color, var(--control-edge));
+}
+
 :is(.dashboard-shell, .login-page) :is(input, textarea)::placeholder {
     color: color-mix(in srgb, var(--color-base-content) 68%, transparent);
+    opacity: 1;
 }
 
 @media (width < 48rem) {

@@ -4,20 +4,34 @@
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <c:url var="careerUrl" value="${staffView ? '/app/career/overview' : '/app/career/applications'}" />
 <c:url var="saveUrl" value="/app/career/save" />
+<%-- 詳細と一覧の往復では、検索条件と表示ページを維持する。 --%>
+<c:url var="listUrl" value="${staffView ? '/app/career/overview' : '/app/career/applications'}">
+    <c:param name="tab" value="overview"/>
+    <c:if test="${not empty filters}">
+        <c:if test="${not empty filters.search}"><c:param name="q" value="${filters.search}"/></c:if>
+        <c:if test="${not empty filters.state}"><c:param name="state" value="${filters.state}"/></c:if>
+        <c:if test="${not empty filters.kind}"><c:param name="kind" value="${filters.kind}"/></c:if>
+        <c:if test="${not empty filters.result}"><c:param name="result" value="${filters.result}"/></c:if>
+        <c:if test="${filters.page > 1}"><c:param name="page" value="${filters.page}"/></c:if>
+        <c:param name="cohort" value="${filters.cohort}"/>
+        <c:if test="${staffView}">
+            <c:param name="scope" value="${filters.mine?'mine':'all'}"/>
+            <c:param name="student" value="${filters.student}"/>
+            <c:param name="sort" value="${filters.sort}"/>
+            <c:forEach var="criterion" items="${['maxApplications','maxOffers','attention','support']}">
+                <c:if test="${not empty param[criterion]}"><c:param name="${criterion}" value="${param[criterion]}"/></c:if>
+            </c:forEach>
+        </c:if>
+    </c:if>
+</c:url>
 <c:set var="bookingTab" value="${staffView ? 'teacher-reservation' : 'reservations'}" />
 <c:set var="progress" value="${{'CONSIDERING':'検討中','APPLIED':'応募済み','SELECTING':'選考中','INFORMAL_OFFER':'内々定','OFFER':'内定','REJECTED':'不合格','WITHDRAWN':'辞退','CANCELLED':'中止'}}" />
 <c:set var="kinds" value="${{'CONSIDER':'受験検討','BRIEFING':'会社説明会','DOCUMENT':'書類選考','WEB_TEST':'WEBテスト','WRITTEN':'筆記試験','INTERVIEW_1':'1次面接','INTERVIEW_2':'2次面接','INTERVIEW_3':'3次面接','INTERVIEW_4':'4次面接','FINAL':'最終面接','OTHER':'その他'}}" />
 <c:set var="places" value="${{'TBD':'未定','HOME':'自宅','COMPANY':'企業','SCHOOL':'学校','OTHER':'その他'}}" />
 <c:set var="results" value="${{'UNKNOWN':'未判明','PASSED':'通過','FAILED':'不通過','NA':'選考対象外'}}" />
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
-<div class="${staffView?'':'student-career'}" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
-<nav class="tabs tabs-border mb-6 flex-wrap" aria-label="就職活動メニュー" hx-boost="true"
-     hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
-    <a class="tab min-h-11 ${not staffView or careerTab=='overview'?'tab-active font-bold':''}" aria-current="${not staffView or careerTab=='overview'?'page':'false'}" href="${careerUrl}?tab=overview">${staffView?'進捗・統計':'応募・選考'}</a>
-    <c:if test="${staffView}"><a class="tab min-h-11 ${careerTab==bookingTab?'tab-active font-bold':''}" href="${careerUrl}?tab=${bookingTab}">会場予約</a></c:if>
-    <c:if test="${staffView}"><a class="tab min-h-11" href="<c:url value='/app/academic/students'/>?section=documents">生徒の履歴書</a></c:if>
-    <c:if test="${not staffView}"><a class="tab min-h-11" href="<c:url value='/app/documents/index' />">履歴書・証明書</a></c:if>
-</nav>
+<div class="${staffView?'staff-career':'student-career'}" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+<ui:careerTabs/>
 <c:if test="${not empty careerNotice}"><p role="status" class="alert alert-soft alert-success mb-5"><c:out value="${careerNotice}" /></p></c:if>
 <c:if test="${not empty careerError}"><p role="alert" class="alert alert-soft alert-error mb-5"><c:out value="${careerError}" /></p></c:if>
 <c:choose>

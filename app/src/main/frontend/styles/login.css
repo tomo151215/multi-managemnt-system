@@ -105,7 +105,8 @@
     outline-offset: 3px;
 }
 
-#toggle-password-visibility[aria-pressed="true"] {
+#password[type="text"] + #toggle-password-visibility {
     background: var(--color-base-200);
     color: var(--login-accent);
 }
+#password[type="password"] + button .hide-password { display: none; }

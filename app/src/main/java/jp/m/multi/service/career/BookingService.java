@@ -86,6 +86,8 @@ public final class BookingService {
         try (var c = source.getConnection()) {
             dao.replace(c,owner,actor.getAccountId(),selection,version,room,day,start,end,from,until);
         } catch (SQLException e) {
+            if (e.getErrorCode()==1205 || e.getErrorCode()==1213)
+                throw new IllegalArgumentException("同時に予約の変更がありました。最新の空き状況を確認してください。");
             if ("45000".equals(e.getSQLState()) || "23000".equals(e.getSQLState()) || "40001".equals(e.getSQLState()))
                 throw new IllegalArgumentException("変更できませんでした。選考の更新、開校時間、休学期間と前後5分の空きを確認してください。");
             throw e;

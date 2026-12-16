@@ -12,6 +12,7 @@
   <header class="workspace-head home-title">
     <h1 data-page-heading tabindex="-1">ホーム</h1>
     <time datetime="${today.date}">${today.date} <span>${today.getWeekday()}曜日</span></time>
+    <a class="home-link home-card-link" href="#student-card" hx-boost="false">学生証</a>
   </header>
   <div class="home-digest">
     <%@ include file="agenda.jspf" %>

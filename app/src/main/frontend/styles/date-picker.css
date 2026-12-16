@@ -2,6 +2,9 @@
 .cally-field.cally-datetime { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, .7fr); gap: .5rem; }
 .cally-native {
     position: absolute !important;
+    /* 折り返すフォームの行末に不可視の入力欄がはみ出すのを防ぐ。 */
+    inset-inline-start: 0;
+    min-inline-size: 0 !important;
     inline-size: 1px !important;
     block-size: 1px !important;
     padding: 0 !important;

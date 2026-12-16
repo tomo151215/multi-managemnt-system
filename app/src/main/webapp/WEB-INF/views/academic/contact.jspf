@@ -1,30 +1,32 @@
 <%@ page pageEncoding="UTF-8" %>
-<details class="collapse collapse-arrow border border-base-300" data-contact hx-boost="false">
-  <summary class="collapse-title font-medium">
+<details class="collapse collapse-arrow bg-base-100" data-contact hx-boost="false">
+  <summary class="collapse-title font-semibold">
     ${staffView ? 'この生徒へ連絡' : '選択した生徒へ連絡'}
-    <c:if test="${not staffView}"><span class="ml-2 text-sm" data-contact-count>0人選択中</span></c:if>
+    <c:if test="${not staffView}"><span class="ml-2 text-sm font-normal" role="status"><span>選択中</span> <b data-contact-count data-no-translate>0</b></span></c:if>
   </summary>
   <div class="collapse-content space-y-3 text-sm">
     <c:choose>
       <c:when test="${staffView}">
+        <p class="font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
         <input type="hidden" data-contact-recipient value="<c:out value='${p.getRecipient()}' />">
       </c:when>
       <c:otherwise>
         <p>このページの「宛先」にチェックを入れてください。複数の生徒には同じ本文をBCCで送ります。個人名は入力しないでください。</p>
+        <ul class="flex max-h-36 flex-wrap gap-x-5 gap-y-1 overflow-auto wrap-anywhere font-semibold" data-contact-names data-no-translate></ul>
       </c:otherwise>
     </c:choose>
     <p>連絡用メールアドレスが未登録の場合は、学校配布メールアドレスを使います。</p>
-    <div class="grid grid-cols-[1fr_auto] items-end gap-2">
-      <label class="grid gap-1"><span data-contact-label>宛先</span>
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2">
+      <label class="grid min-w-0 gap-1"><span><span>宛先</span> <b data-contact-bcc hidden>BCC</b></span>
         <input class="input w-full" id="contact-addresses" readonly value="<c:out value='${staffView ? p.getRecipient() : ""}' />">
       </label>
-      <button type="button" class="btn" data-copy-contact="contact-addresses">宛先をコピー</button>
-      <label class="grid gap-1">件名<input type="text" id="contact-subject" class="input w-full"></label>
+      <button type="button" class="btn" data-copy-contact="contact-addresses" ${staffView ? '' : 'disabled'}>宛先をコピー</button>
+      <label class="grid min-w-0 gap-1">件名<input type="text" id="contact-subject" class="input w-full"></label>
       <button type="button" class="btn" data-copy-contact="contact-subject">件名をコピー</button>
-      <label class="grid gap-1">本文<textarea id="contact-body" class="textarea w-full" rows="4"></textarea></label>
+      <label class="grid min-w-0 gap-1">本文<textarea id="contact-body" class="textarea w-full" rows="4"></textarea></label>
       <button type="button" class="btn" data-copy-contact="contact-body">本文をコピー</button>
     </div>
-    <button type="button" class="btn" data-open-gmail>Gmailで作成</button>
+    <button type="button" class="btn btn-primary" data-open-gmail ${staffView ? '' : 'disabled'}>Gmailで作成</button>
     <p>Gmailが開けないときは、宛先・件名・本文をコピーしてメールを作成してください。</p>
     <p role="status" data-contact-status></p>
     <div class="grid gap-2" data-contact-individual></div>

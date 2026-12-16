@@ -7,15 +7,15 @@
 <c:set var="correction" value="${e.isCorrection()}" />
 <c:url var="path" value="/app/academic/enrollment" />
 <c:url var="profile" value="/app/academic/students"><c:param name="student" value="${e.student.id}" /></c:url>
-<div class="space-y-5" hx-boost="false">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h2 class="text-xl font-bold"><span class="mr-2 text-base font-normal tabular-nums"><c:out value="${e.student.number}" /></span><c:out value="${e.student.name}" /></h2>
+<div class="student-info-page workspace-stack" hx-boost="false">
+  <div class="workspace-head">
+    <h2 class="text-xl font-bold wrap-anywhere" data-no-translate><span class="mr-2 text-base font-normal tabular-nums"><c:out value="${e.student.number}" /></span><c:out value="${e.student.name}" /></h2>
     <a href="<c:out value='${profile}' />" class="link underline-offset-4">生徒個票に戻る</a>
   </div>
   <c:if test="${enrollmentSaved}"><p class="alert alert-success" role="status">所属・履修を保存しました。</p></c:if>
   <c:if test="${not empty term}">
-    <section class="space-y-4 border-b border-base-300 pb-6">
-      <h2 class="text-lg font-bold">${term.year}年度 ${term.number == 1 ? '前期' : '後期'} <span class="text-sm font-normal">${term.start} 〜 ${term.end}</span></h2>
+    <section class="workspace-panel space-y-4 wrap-anywhere">
+      <h2 class="text-lg font-bold"><span>${term.year}年度</span> <span>${term.number == 1 ? '前期' : '後期'}</span> <span class="text-sm font-normal">${term.start} 〜 ${term.end}</span></h2>
       <c:if test="${not editable}"><p class="text-sm text-base-content/75"><c:out value="${e.readOnlyReason}" /></p></c:if>
       <c:if test="${editable and term.courseId != 0}">
         <details class="collapse collapse-arrow border border-base-300">
@@ -48,7 +48,7 @@
               設定未完了　${course.homeroomReady ? '' : '担任　'}${course.enrollmentReady ? '' : '履修　'}${course.timetableReady ? '' : '時間割　'}${empty e.subjects ? '開講科目' : ''}
             </p>
           </c:if>
-          <form method="post" action="${path}" class="space-y-4">
+          <form data-check-target method="post" action="${path}" class="space-y-4">
             <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
             <input type="hidden" name="student" value="${e.student.id}">
             <input type="hidden" name="term" value="${term.id}">
@@ -71,9 +71,9 @@
                           <c:choose>
                             <c:when test="${s.id == 0}">開講設定未完了</c:when>
                             <c:when test="${editable and s.requirement == 'ELECTIVE'}">
-                              <label class="inline-flex items-center gap-2 cursor-pointer py-1">
+                              <label class="inline-flex min-h-11 items-center gap-2 cursor-pointer py-1">
                                 <input type="checkbox" class="checkbox checkbox-primary" name="elective" value="${s.id}" ${s.enrolled ? 'checked' : ''}>
-                                <span class="sr-only"><c:out value="${s.name}" />を</span>履修する
+                                <span class="sr-only"><c:out value="${s.name}" />　</span>履修する
                               </label>
                             </c:when>
                             <c:when test="${s.enrolled}">登録済み</c:when>
@@ -90,7 +90,8 @@
             </c:choose>
             <c:if test="${editable and (correction or term.courseId == 0 or e.status == 'ENROLLED')}">
               <p class="text-sm">未確定の授業名簿も履修に合わせて更新します。出欠や成績の実績を取り消す変更はできません。</p>
-              <label class="flex items-center gap-2"><input type="checkbox" class="checkbox" name="confirmed" value="yes" required>学期、所属、履修内容を確認しました</label>
+              <p class="text-sm font-semibold"><span data-no-translate><c:out value="${e.student.number}"/>　<c:out value="${e.student.name}"/></span>　<span>${term.year}年度</span> <span>${term.number == 1 ? '前期' : '後期'}</span><br><c:out value="${course.label}"/>　<span>${e.status == 'LEAVE' ? '休学' : '在籍'}</span></p>
+              <label class="flex min-h-11 items-center gap-2"><input type="checkbox" class="checkbox" name="confirmed" value="yes" required>学期、所属、履修内容を確認しました</label>
               <button class="btn btn-primary">${term.courseId == 0 ? '所属を登録する' : (correction ? '所属と履修を訂正する' : '履修を保存する')}</button>
             </c:if>
           </form>
@@ -104,19 +105,19 @@
       </c:choose>
     </section>
   </c:if>
-  <section class="space-y-2">
+  <section class="workspace-panel space-y-2">
     <h2 class="text-lg font-bold">学期別の所属</h2>
     <p class="text-sm text-base-content/75">学期を選ぶと履修内容を確認できます。所属の追加と履修の変更は学期開始前までです。</p>
     <c:if test="${empty e.terms}"><p>設定未完了です。学期が登録されていません。</p></c:if>
-    <ul class="divide-y divide-base-300">
+    <ul class="enrollment-terms divide-y divide-base-300">
       <c:forEach var="t" items="${e.terms}">
         <li>
-          <a class="flex flex-wrap items-center gap-x-5 gap-y-1 py-3 hover:bg-base-200"
+          <a class="grid items-center gap-x-4 gap-y-1 py-3 hover:bg-base-200"
              href="${path}?student=${e.student.id}&amp;term=${t.id}" ${term.id == t.id ? 'aria-current="page"' : ''}>
-            <span class="link font-semibold underline-offset-4">${t.year}年度 ${t.number == 1 ? '前期' : '後期'}</span>
+            <span class="link font-semibold underline-offset-4"><span>${t.year}年度</span> <span>${t.number == 1 ? '前期' : '後期'}</span></span>
             <span class="text-sm tabular-nums">${t.start} 〜 ${t.end}</span>
-            <span><c:out value="${t.label}" /></span>
-            <span class="ml-auto text-sm">${empty t.status ? '未登録' : (t.status == 'LEAVE' ? '休学' : '在籍')}</span>
+            <span class="wrap-anywhere" data-no-translate><c:out value="${t.label}" /></span>
+            <span class="ml-auto text-sm ${empty t.status?'quiet':'font-semibold'}">${empty t.status ? '未登録' : (t.status == 'LEAVE' ? '休学' : '在籍')}</span>
           </a>
         </li>
       </c:forEach>

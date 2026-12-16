@@ -1,11 +1,18 @@
 package jp.m.multi.service.documents;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import javax.sql.DataSource;
 import jp.m.multi.action.AccessLevel;
 import jp.m.multi.action.documents.CertificatePostAction;
+import jp.m.multi.dao.academic.JdbcStudentInfoDao;
+import jp.m.multi.dao.documents.DocumentDao;
 import jp.m.multi.dto.academic.StudentInfoDto.Membership;
 import jp.m.multi.dto.academic.StudentInfoDto.Profile;
 import jp.m.multi.dto.auth.AccountType;
@@ -34,6 +41,9 @@ class DocumentServiceTest {
         assertEquals(31, DocumentService.studentId(STAFF, 31L));
         assertThrows(SecurityException.class, () -> DocumentService.studentId(OWNER, 32L));
         assertThrows(SecurityException.class, () -> DocumentService.studentId(STAFF, null));
+        assertThrows(SecurityException.class, () -> DocumentService.studentId(null, 31L));
+        var missing=new LoginUserDto(1,0,AccountType.STUDENT,"","",1,"");
+        assertThrows(SecurityException.class, () -> DocumentService.studentId(missing, null));
     }
 
     @Test
@@ -44,8 +54,19 @@ class DocumentServiceTest {
         assertTrue(mail.body().contains("A&B"));
         assertTrue(mail.url().contains("A%26B"));
         assertTrue(mail.url().contains("teacher%40example.ac.jp"));
+        assertFalse(mail.copyRequired());
         assertEquals(AccessLevel.STUDENT_ONLY, new CertificatePostAction().getAccessLevel());
         assertThrows(SecurityException.class, () -> DocumentService.confirm(STAFF, page(CONTACT), FORM));
+    }
+
+    @Test
+    void longCertificateMessageLeavesOnlyRecipientInUrlAndRetainsFullCopyText() {
+        String purpose="提出理由".repeat(200);
+        var form=new Application("成績証明書","申請先","1","2026-12-18",purpose);
+        var mail=DocumentService.confirm(OWNER,page(CONTACT),form);
+        assertTrue(mail.copyRequired());
+        assertTrue(mail.url().endsWith("to=teacher%40example.ac.jp"));
+        assertTrue(mail.body().contains(purpose));
     }
 
     @Test
@@ -54,8 +75,40 @@ class DocumentServiceTest {
                 new Contact("先生", CONTACT.email(), false)}) {
             assertThrows(IllegalArgumentException.class, () -> DocumentService.confirm(OWNER, page(contact), FORM));
         }
-        var invalid = new Application("卒業見込み証明書", "A", "0", "2026-12-17", "応募");
-        assertThrows(IllegalArgumentException.class, () -> DocumentService.confirm(OWNER, page(CONTACT), invalid));
+        for (String count : List.of("0","0000","-1","1.5","1a")) {
+            var invalid = new Application("卒業見込み証明書", "A", count, "2026-12-17", "応募");
+            assertThrows(IllegalArgumentException.class, () -> DocumentService.confirm(OWNER, page(CONTACT), invalid));
+        }
+        for (String address : List.of(".a@example.jp","a..b@example.jp","a@-example.jp","a@example..jp")) {
+            assertNotNull(DocumentService.blockedReason(page(new Contact("担当者",address,true))));
+        }
+    }
+
+    @Test
+    void failedWriteDiscardsPhotoButFailureAfterCommitKeepsIt() throws SQLException {
+        var source=mock(DataSource.class);
+        var c=mock(Connection.class);
+        when(source.getConnection()).thenReturn(c);
+        var draft=draft("応募用",List.of());
+        var image=new byte[40];
+        var photo=new Photo("test.jpg","image/jpeg",image.length);
+        var failed=new SQLException("write");
+        try (var profiles=mockConstruction(JdbcStudentInfoDao.class);
+             var documents=mockConstruction(DocumentDao.class);
+             var storage=mockStatic(ResumePhotos.class)) {
+            var service=new DocumentService(source,Clock.systemUTC());
+            when(profiles.constructed().getFirst().profile(c,31,2)).thenReturn(PROFILE);
+            storage.when(()->ResumePhotos.store(image)).thenReturn(photo);
+            when(documents.constructed().getFirst().save(c,31,draft,photo)).thenThrow(failed).thenReturn(8L);
+            assertSame(failed,assertThrows(SQLException.class,()->service.save(OWNER,null,draft,image)));
+            verify(c).rollback();
+            storage.verify(()->ResumePhotos.discard(photo,failed));
+            storage.clearInvocations();
+            doThrow(new SQLException("close")).when(c).close();
+            assertThrows(SQLException.class,()->service.save(OWNER,null,draft,image));
+            verify(c).commit();
+            storage.verify(()->ResumePhotos.discard(any(),any()),never());
+        }
     }
 
     @Test

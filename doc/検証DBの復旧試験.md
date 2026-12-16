@@ -5,9 +5,13 @@
 ## 現行構成での照合基準
 
 - 52表、2ビュー、3関数、15手続き、54トリガー、外部キー86、CHECK制約93。学校暦と実施済み授業の両ビュー、および年度登録時の全日付生成を確認する。
-- [初期データ](../ddl/README.md)は生徒60人、教職員10人。学校日1,461日、学校独自の予定29件、開校区分の例外144日、授業19,141件、出欠60,373件、校内予約36件、応募案件241件、選考878件、資格受験234件。初期検査は53項目、[受入SQL](../ddl/verify/acceptance.sql) は28項目を確認する。受入テスト完了時には `acceptance_ok` が出力される。
+- [初期データ](../ddl/README.md)は生徒60人、教職員10人。学校日1,461日、学校独自の予定29件、開校区分の例外144日、授業19,141件、出欠60,373件、校内予約36件、応募案件241件、選考878件、資格受験234件。初期検査は53項目、[受入SQL](../ddl/verify/acceptance.sql) は31項目を確認する。受入テスト完了時には `acceptance_ok` が出力される。
 - 初期状態は生徒の写真59枚とプロフィール画像2枚。履歴書写真3件は本人のデモ顔写真と共通で、所有者・保存キー・バイト数も照合する。
 - 再試験の所要時間は対象データと実行環境に依存する。取得したダンプのSHA-256と実測時間を実行ごとに記録し、復元直後の再ダンプと比較する。運用環境の4時間以内の復旧および任意時点までの復旧は別途検証する。
+
+## 2026年12月16日の再検証
+
+MySQL 8.0.44 の隔離環境で空の別スキーマに復元した。mysql クライアントで `--comments` を指定して手続き・トリガーの内部コメントを保持したところ、復元前後の再ダンプの SHA-256 が一致した。復元先作成から再ダンプ照合まで約5.56秒。復元先の受入SQLも30項目が通過した。翌17日までに実施済み選考の再予約を拒否する検査を加え、新規構築と復元先への更新SQL適用の両方で31項目の成功を確認した。この計測は実運用での障害検知・画像領域復元・サービス再開の時間を含まない。
 
 ## 再試験の準備
 
@@ -59,7 +63,7 @@ function Invoke-RestoreCheck([string]$path, [string]$label) {
     $options = @{
         FilePath = "$bin\mysql.exe"
         ArgumentList = @(('"' + $config + '"'), '--default-character-set=utf8mb4',
-                         '--database=qa_restore', '--batch', '--raw')
+                         '--database=qa_restore', '--comments', '--batch', '--raw')
         RedirectStandardInput = $path
         RedirectStandardOutput = "$qa\$label.out"
         RedirectStandardError = "$qa\$label.err"
@@ -84,7 +88,7 @@ $timer.Elapsed
 ## 復元判定と運用時の確認
 
 - **受入SQLより先に再ダンプする。** 受入SQLではテスト用手続きを作成し、一時的に業務データを書き換える。ロールバック後も採番値が進むことがある。エラー、ハッシュ不一致、件数差があれば切替を保留し、元DBを維持する。
-- `restore-acceptance.out` の `passed` が28件あること、完了マーカーがあることを確認する。`restore-read_paths.out` は各 `EXPLAIN` の次の行で `actual time` に続く `rows` と `loops` を照合する。計測時間は実行ごとに変わるため照合しない。出欠・成績・旧予約・応募履歴などの代表値も確認する。
+- `restore-acceptance.out` の `passed` が31件あること、完了マーカーがあることを確認する。`restore-read_paths.out` は各 `EXPLAIN` の次の行で `actual time` に続く `rows` と `loops` を照合する。計測時間は実行ごとに変わるため照合しない。出欠・成績・旧予約・応募履歴などの代表値も確認する。
 - `student.photo_key`、`resume_photo.storage_key`、`profile_image.image_path` から実ファイルを照合する。今回の同梱画像は `app/src/main/webapp/WEB-INF/student-photos/demo` と `app/src/main/webapp/assets/images/profile` にある。保存キーは許可した相対パス内に限定し、重複を除いて別ディレクトリへ退避・復元する。取得時と復元時の `Get-FileHash -Algorithm SHA256`、写真の所有者と `resume_photo.byte_size` を突き合わせる。
 - 運用時はアップロードした学籍写真と履歴書写真も同一時点で退避する。保存場所は `mms.student.photos` と `mms.resume.photos`、未設定なら `app.local.config` と同じディレクトリ配下の `student-photos` と `resume-photos`。利用者権限、関数・手続き・ビューの定義者、接続設定と鍵の保管および復旧は別途管理する。
 - 学校の運用ではバックアップ後の更新を復元できるログや保管方式、保管先の分離、権限制限と復旧訓練を別途確認する。バックアップ頻度は要件で固定されていない。復旧後はログイン、本人以外の情報へのアクセス制御、画面と帳票を確認し、障害中の紙の出席簿を教職員が転記する。既存記録の上書き警告を確認し、転記者本人が原本と照合する。

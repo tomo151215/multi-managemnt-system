@@ -32,6 +32,14 @@ public final class SettingsDao {
         if(update(c,"UPDATE annual_class SET row_version=row_version+1 WHERE class_id=? AND row_version=?",
                 classroom,version)!=1)
             throw new IllegalArgumentException("担任の登録状況が変わりました。交代日を再確認してください。");
+        // クラスをロックした後で次の交代日を求め、担当期間全体を検査する。
+        LocalDate until=query(c,"""
+                SELECT COALESCE(DATE_SUB((SELECT MIN(h.starts_on) FROM homeroom_assignment h
+                    WHERE h.class_id=x.class_id AND h.starts_on>?),INTERVAL 1 DAY),
+                    DATE(CONCAT(x.year_no+1,'-03-31')))
+                FROM annual_class x WHERE x.class_id=?
+                """,r->r.getObject(1,LocalDate.class),start,classroom).getFirst();
+        requireEmployment(c,staff,start,until);
         if(replace) {
             int changed=update(c,"""
                     UPDATE homeroom_assignment h JOIN staff s ON s.staff_id=?
@@ -54,6 +62,14 @@ public final class SettingsDao {
                   AND s.employment_start_date<=? AND (s.employment_end_date IS NULL OR s.employment_end_date>=?)
                 """,start,staff,classroom,start,start,start,start);
         if(inserted!=1) throw new IllegalArgumentException("交代日は今日以降のクラス年度内とし、在籍中の担任を選択してください。");
+    }
+
+    private static void requireEmployment(Connection c,long staff,LocalDate start,LocalDate until) throws SQLException {
+        if (query(c,"""
+                SELECT staff_id FROM staff WHERE staff_id=? AND employment_start_date<=?
+                  AND (employment_end_date IS NULL OR employment_end_date>=?) FOR SHARE
+                """,r->r.getLong(1),staff,start,until).isEmpty())
+            throw new IllegalArgumentException("担当期間（"+start+"〜"+until+"）を通して在籍する担任を選択してください。");
     }
 
     private List<Option> options(Connection c,String sql) throws SQLException {
@@ -85,6 +101,7 @@ public final class SettingsDao {
             case "course" -> update(c,"INSERT INTO course(department_id,course_name) VALUES(?,?)",source,name);
             case "subject" -> update(c,"INSERT INTO subject(subject_name,subject_kind) VALUES(?,?)",name,category);
             case "class" -> {
+                requireEmployment(c,target,LocalDate.of((int)source,4,1),LocalDate.of((int)source+1,3,31));
                 update(c,"INSERT INTO annual_class(year_no,class_name) VALUES(?,?)",source,name);
                 int inserted=update(c,"""
                         INSERT INTO homeroom_assignment(class_id,starts_on,staff_id)

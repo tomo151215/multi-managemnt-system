@@ -42,7 +42,12 @@ public class CsrfTokens {
         if (session == null || supplied == null || supplied.length != 1) {
             return false;
         }
-        Object stored = session.getAttribute(KEY);
+        Object stored;
+        try {
+            stored = session.getAttribute(KEY);
+        } catch (IllegalStateException expired) {
+            return false;
+        }
         if (!(stored instanceof String)) {
             return false;
         }

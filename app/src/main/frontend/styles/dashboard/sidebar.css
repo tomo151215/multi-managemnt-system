@@ -11,6 +11,11 @@
 
 .dashboard-sidebar-top {
     flex: 0 0 var(--navbar-height);
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .875rem;
+    font-weight: 600;
     padding: 10px 6px;
     border-bottom: 1px solid var(--shell-line);
 }
@@ -62,7 +67,15 @@
     transform: scale(1);
 }
 
-.dashboard-menu-trigger:hover .dashboard-menu-icon { transform: scale(1.08); }
+@media (prefers-reduced-motion: no-preference) {
+    .dashboard-menu-trigger:is(:hover, :focus-visible) .dashboard-menu-icon { transform: scale(1.08); }
+    .dashboard-menu details[open] > .dashboard-submenu {
+        animation: submenu-open 160ms cubic-bezier(.2, 0, 0, 1);
+    }
+}
+@keyframes submenu-open {
+    from { transform: translateY(-4px); opacity: .65; }
+}
 
 .dashboard-menu {
     flex: 1;
@@ -93,13 +106,22 @@
     transition: background-color 160ms, color 160ms;
 }
 
-.dashboard-menu summary { display:flex; align-items:center; cursor:pointer; list-style: none; --icon-face: var(--shell-tint); }
+.dashboard-menu > ul > li {position:relative}
+.dashboard-menu summary {
+    position:absolute;
+    inset:0 0 auto auto;
+    display:grid;
+    place-items:center;
+    width:44px;
+    height:44px;
+    cursor:pointer;
+    list-style:none;
+    border-radius:10px;
+}
 .dashboard-menu summary::-webkit-details-marker { display: none; }
 .dashboard-menu :is(a, summary):hover { background: var(--color-base-100); }
 
-.dashboard-menu a[aria-current="page"],
-.is-collapsed .dashboard-menu details:has([aria-current]) > summary,
-.dashboard-menu details:not([open]):has([aria-current]) > summary {
+.dashboard-menu a[aria-current="page"] {
     --icon-face: var(--shell-selected);
     box-shadow: none;
     color: var(--shell-ink);
@@ -111,7 +133,7 @@
     flex: none;
     width: 7px;
     height: 7px;
-    margin: -3px 16px 0 5px;
+    margin-top: -3px;
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     transform: rotate(45deg);
@@ -126,7 +148,6 @@
     flex: none;
     width: 20px;
     height: 20px;
-    transition: transform 160ms;
 }
 
 
@@ -148,9 +169,9 @@
     font-weight: 500;
 }
 
-.is-collapsed .dashboard-submenu,
-.is-collapsed .dashboard-menu-label,
-.is-collapsed .dashboard-menu summary::after { display: none; }
+.is-collapsed .dashboard-menu details { display: none; }
+/* アイコンのみのときも、主リンクの名前は展開時と同じにする。 */
+.is-collapsed .dashboard-menu-label { @apply sr-only; }
 
 .sidebar-logout-form {
     margin: 8px 5px 12px;
@@ -173,20 +194,18 @@
 }
 
 
-.dashboard-menu summary a { min-width: 0; }
-.dashboard-menu summary:has([data-index]:hover) { border-radius: 10px; }
 .dashboard-menu .dock-label { display:none; }
-.dashboard-menu details:has([aria-current]) summary { color:var(--shell-ink); }
-.dashboard-menu summary [data-index] { white-space:normal; }
-.is-collapsed .dashboard-menu summary a { justify-content:center; }
+.dashboard-menu [data-index] {white-space:normal;overflow-wrap:anywhere}
+.is-collapsed .dashboard-menu [data-index] {justify-content:center}
 
 /* 本文の状態色と対応するアクセント。選択中は輪郭と太字も使う。 */
-[data-account="STUDENT"] .dashboard-menu [data-index] { --menu-accent: #95bcff; }
-[data-account="STUDENT"] .dashboard-menu [data-index][data-menu-key="attendance"] { --menu-accent: #58e0be; }
-[data-account="STUDENT"] .dashboard-menu [data-index][data-menu-key="career"] { --menu-accent: #ffbd75; }
-[data-account="STUDENT"] .dashboard-menu [data-index][data-menu-key="qualifications"] { --menu-accent: #e1b1ff; }
+.dashboard-shell .dashboard-menu [data-index] { --menu-accent: #95bcff; }
+.dashboard-shell .dashboard-menu [data-index][data-menu-key="attendance"] { --menu-accent: #58e0be; }
+.dashboard-shell .dashboard-menu [data-index][data-menu-key="career"] { --menu-accent: #ffbd75; }
+.dashboard-shell .dashboard-menu [data-index][data-menu-key="qualifications"] { --menu-accent: #e1b1ff; }
 @media (width >= 64rem) {
-    [data-account="STUDENT"] .dashboard-sidebar {
+    .dashboard-shell:not(.is-collapsed) .dashboard-menu [data-index]:has(+ details) {width:calc(100% - 44px)}
+    .dashboard-shell .dashboard-sidebar {
         --shell-tint: #102346;
         --shell-ink: #fff;
         --shell-line: #ffffff30;
@@ -197,29 +216,28 @@
         color: #ebf1ff;
         border: 0;
     }
-    [data-account="STUDENT"] .dashboard-sidebar-top {padding-inline: 10px}
-    [data-account="STUDENT"] .dashboard-menu {padding: 20px 10px}
-    [data-account="STUDENT"] .dashboard-menu > ul {gap: 8px}
-    [data-account="STUDENT"] .dashboard-menu [data-index] {padding-inline: 11px; font-size: .92rem}
-    [data-account="STUDENT"] .dashboard-menu [data-index] svg {width:22px; height:22px; color:var(--menu-accent)}
-    [data-account="STUDENT"] .dashboard-menu :is(summary,a):is(:hover,:focus-visible) {
+    .dashboard-shell .dashboard-sidebar-top {padding-inline: 10px}
+    .dashboard-shell .dashboard-menu {padding: 20px 10px}
+    .dashboard-shell .dashboard-menu > ul {gap: 8px}
+    .dashboard-shell .dashboard-menu [data-index] {padding-inline: 11px; font-size: .92rem}
+    .dashboard-shell .dashboard-menu [data-index] svg {width:22px; height:22px; color:var(--menu-accent)}
+    .dashboard-shell .dashboard-menu :is(summary,a):is(:hover,:focus-visible) {
         --icon-face: #223e70;
         background:#223e70;
         color:#fff;
     }
-    [data-account="STUDENT"] .dashboard-menu :is(a[aria-current],summary:has([aria-current])) {
+    .dashboard-shell .dashboard-menu a[aria-current] {
         background: var(--shell-selected);
         color:#fff;
         font-weight:700;
         box-shadow: inset 0 0 0 1px #70dfcf;
     }
-    [data-account="STUDENT"] .dashboard-menu summary:has([aria-current]) a {--icon-face:var(--shell-selected)}
-    [data-account="STUDENT"] .dashboard-submenu.menu {color:#d7e4ff}
-    [data-account="STUDENT"] .dashboard-submenu.menu li a {min-height:44px}
-    [data-account="STUDENT"] .sidebar-logout-form {margin-inline:10px}
-    [data-account="STUDENT"] .sidebar-logout-button {color:#ffb8bd; padding-inline:11px}
-    [data-account="STUDENT"] .sidebar-logout-button:is(:hover,:focus-visible) {color:#fff}
-    [data-account="STUDENT"] .dashboard-sidebar :is(button,a,summary):focus-visible {outline-offset:-3px}
+    .dashboard-shell .dashboard-submenu.menu {color:#d7e4ff}
+    .dashboard-shell .dashboard-submenu.menu li a {min-height:44px}
+    .dashboard-shell .sidebar-logout-form {margin-inline:10px}
+    .dashboard-shell .sidebar-logout-button {color:#ffb8bd; padding-inline:11px}
+    .dashboard-shell .sidebar-logout-button:is(:hover,:focus-visible) {color:#fff}
+    .dashboard-shell .dashboard-sidebar :is(button,a,summary):focus-visible {outline-offset:-3px}
 }
 @media (width < 64rem) {
     .dashboard-sidebar {
@@ -230,8 +248,8 @@
         padding-bottom: env(safe-area-inset-bottom);
         z-index: 5;
     }
-    .dashboard-sidebar-top, .sidebar-logout-form, .dashboard-menu .dashboard-submenu,
-    .dashboard-menu .dashboard-menu-label, .dashboard-menu summary::after { display:none; }
+    .dashboard-sidebar-top, .sidebar-logout-form, .dashboard-menu details,
+    .dashboard-menu .dashboard-menu-label { display:none; }
     .dashboard-menu { padding:4px max(3px,env(safe-area-inset-right)); overflow:clip; }
     .dashboard-menu > ul { max-width:48rem; margin:auto; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; }
     .dashboard-menu [data-index] {
@@ -243,14 +261,11 @@
         min-height:54px;
         line-height:1.25;
     }
-    .dashboard-menu summary { pointer-events:none; }
-    .dashboard-menu summary a { pointer-events:auto; }
     .dashboard-menu .dock-label { display:block; }
     .dashboard-menu li:has([aria-current=page]) [data-index], .dashboard-menu [data-index][aria-current=page] {
         background:var(--shell-selected);color:var(--shell-ink);
     }
-    .dashboard-menu li:has([aria-current=page]) summary { background:none!important; }
-    [data-account="STUDENT"] .dashboard-menu li:has([aria-current]) [data-index] {
+    .dashboard-shell .dashboard-menu li:has([aria-current]) [data-index] {
         box-shadow: inset 0 0 0 1.5px var(--color-primary);
         font-weight: 700;
     }

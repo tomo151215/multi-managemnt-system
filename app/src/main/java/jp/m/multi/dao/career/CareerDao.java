@@ -33,16 +33,24 @@ public final class CareerDao {
                 """, CareerDao::map, student, student);
     }
 
-    public List<Application> applications(Connection c, long owner, Filter f) throws SQLException {
+    public List<Application> applications(Connection c, long owner, Filter f, List<Counts> students) throws SQLException {
+        // 担任対象をページ分割前に適用する。氏名や入力値をSQLに連結しない。
+        if (f.mine() && students.isEmpty()) return List.of();
+        var scope = f.mine() ? " AND a.student_id IN (" +
+                String.join(",", java.util.Collections.nCopies(students.size(), "?")) + ")" : "";
+        var args = new java.util.ArrayList<Object>();
+        java.util.Collections.addAll(args,owner,owner,f.search(),f.state(),f.state(),f.kind(),f.result(),
+                f.kind(),f.kind(),f.result(),f.result());
+        if (f.mine()) students.forEach(student -> args.add(student.studentId()));
+        args.add((f.page()-1L)*30);
         return query(c, APPLICATION + """
                 AND LOCATE(?, CONCAT(s.student_number,s.family_name,s.given_name,c.company_name,c.name_kana))>0
                 AND (?='' OR COALESCE(p.progress_code,'CONSIDERING')=?)
                 AND ((?='' AND ?='') OR EXISTS(SELECT 1 FROM selection_step d
                     WHERE d.application_id=a.application_id AND (?='' OR d.selection_kind=?)
                     AND (?='' OR d.result_code=?)))
-                ORDER BY a.opened_on DESC,a.application_id DESC LIMIT 31 OFFSET ?
-                """, CareerDao::map, owner,owner,f.search(),f.state(),f.state(),f.kind(),f.result(),
-                    f.kind(),f.kind(),f.result(),f.result(),(f.page()-1L)*30);
+                """ + scope + " ORDER BY a.opened_on DESC,a.application_id DESC LIMIT 31 OFFSET ?",
+                CareerDao::map, args.toArray());
     }
 
     /** 応募一覧で認可された案件だけを1回で取得する。 */
@@ -73,7 +81,12 @@ public final class CareerDao {
                 FROM selection_qa q JOIN selection_step d USING(selection_id) WHERE d.application_id=?
                 ORDER BY q.selection_id,q.sort_no
                 """, r -> new Question(r.getLong(1),r.getLong(2),r.getInt(3),r.getString(4),r.getString(5),r.getLong(6)),id);
-        return new Detail(app,steps,questions);
+        var history = query(c, """
+                SELECT progress_code,recorded_at,selection_id FROM application_progress
+                WHERE application_id=? ORDER BY sequence_no
+                """, r -> new Progress(r.getString(1),r.getObject(2,java.time.LocalDateTime.class),
+                        r.getObject(3,Long.class)),id);
+        return new Detail(app,steps,questions,history);
     }
 
     public Companies companies(Connection c, long selected, String search) throws SQLException {
@@ -110,7 +123,10 @@ public final class CareerDao {
                 )
                 SELECT s.student_id,CONCAT(s.student_number,' ',s.family_name,' ',s.given_name),
                        ac.course_id,ac.department_id,ac.class_id,ac.grade_level,
-                       COALESCE(n.applications,0),COALESCE(n.current_offers,0),COALESCE(n.offers,0)
+                       COALESCE(n.applications,0),COALESCE(n.current_offers,0),COALESCE(n.offers,0),
+                       (SELECT h.staff_id FROM homeroom_assignment h
+                        WHERE h.class_id=ac.class_id AND h.starts_on<=CURRENT_DATE
+                        ORDER BY h.starts_on DESC LIMIT 1)
                 FROM student_membership m JOIN school_term t USING(term_id)
                 JOIN student s USING(student_id) JOIN term_curriculum tc ON m.term_curriculum_id=tc.term_curriculum_id
                 JOIN annual_curriculum ac ON ac.curriculum_id=tc.curriculum_id
@@ -118,6 +134,6 @@ public final class CareerDao {
                 WHERE CURRENT_DATE BETWEEN t.starts_on AND t.ends_on AND m.status_code='ENROLLED'
                   AND (e.exit_on IS NULL OR e.exit_on>CURRENT_DATE) ORDER BY s.student_number
                 """, r -> new Counts(r.getLong(1),r.getString(2),r.getLong(3),r.getLong(4),r.getLong(5),r.getInt(6),
-                    r.getInt(7),r.getInt(8),r.getInt(9)));
+                    r.getInt(7),r.getInt(8),r.getInt(9),r.getLong(10)));
     }
 }

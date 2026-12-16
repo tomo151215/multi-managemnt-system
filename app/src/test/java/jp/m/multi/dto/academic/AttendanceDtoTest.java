@@ -8,6 +8,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AttendanceDtoTest {
+    @Test void warningsCompareTheUnroundedProjection() {
+        var subject = new AttendanceDto.Subject("実習", 202, 135, 199, 67, true, false, List.of());
+        assertEquals("268.00", subject.getProjectedCredit().toPlainString());
+        assertEquals(268, subject.getRequired());
+        assertTrue(subject.isProjectionBelowTarget()); // 135 × 401 = 54,135 < 268 × 202 = 54,136
+        assertFalse(new AttendanceDto.Subject("実習", 3, 2, 3, 1, true, false, List.of()).isProjectionBelowTarget());
+        assertFalse(new AttendanceDto.Subject("実習", 0, 0, 3, 0, true, false, List.of()).isProjectionBelowTarget());
+    }
+
     @Test void forecastUsesWholePeriodsAndKeepsImpossibleTargetsVisible() {
         var subject = new AttendanceDto.Subject("数学", 60, 36, 40, 12, true, false, List.of());
         assertEquals(100, subject.getEstimatedTotal());

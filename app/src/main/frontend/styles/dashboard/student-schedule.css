@@ -1,5 +1,5 @@
 /* 日付と画面切替は固定の順序で並べ、日・週・日別ダイアログで同じ時間軸を使う。 */
-#student-schedule {
+.schedule-page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
@@ -13,7 +13,7 @@
 }
 .schedule-surface {min-width: 0; box-shadow: 0 0 0 1px var(--seam)}
 .schedule-surface:has(.annual-grid) {padding: var(--report-pad)}
-#student-schedule svg {
+.schedule-page svg {
     width: 1.15rem;
     height: 1.15rem;
     fill: none;
@@ -23,8 +23,9 @@
     stroke-width: 2;
     flex: none;
 }
-#student-schedule .tab {min-height: 44px; padding-inline: clamp(.7rem, 1.6vw, 1.5rem)}
-#student-schedule .tab-active {background: var(--color-primary); color: var(--color-primary-content)}
+.schedule-page .tab {min-height: 44px; padding-inline: clamp(.7rem, 1.6vw, 1.5rem)}
+.schedule-page .tabs-box .tab-active {background: var(--color-primary); color: var(--color-primary-content)}
+.schedule-heading {display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem; overflow-wrap: anywhere}
 .schedule-toolbar {
     display: grid;
     grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
@@ -32,6 +33,7 @@
     gap: .75rem;
 }
 .schedule-period {
+    grid-column: 2;
     display: flex;
     align-items: center;
     border: 1px solid var(--schedule-rule);
@@ -44,7 +46,7 @@
 .schedule-period .join-item {border: 0; box-shadow: none}
 .schedule-period > :is(form, span) {flex: 1; padding-inline: .5rem; min-width: 0}
 .schedule-period .btn {width: 44px; min-height: 44px; padding: 0; flex: none}
-#student-schedule .schedule-date-input {
+.schedule-page .schedule-date-input {
     width: 10rem;
     padding-inline: .6rem;
     border: 0;
@@ -53,7 +55,7 @@
     font-size: 1.12rem;
     font-weight: 700;
 }
-#student-schedule .schedule-date-input.cally-trigger {
+.schedule-page .schedule-date-input.cally-trigger {
     width: 100%;
     min-width: 9.5rem;
     min-height: 44px;
@@ -66,7 +68,7 @@
     border-inline: 1px solid var(--seam);
     border-radius: 0;
 }
-#student-schedule .cally-trigger::after {
+.schedule-page .schedule-date-input.cally-trigger::after {
     content: "";
     width: .45rem;
     height: .45rem;
@@ -74,35 +76,36 @@
     border-width: 0 2px 2px 0;
     transform: translateY(-2px) rotate(45deg);
 }
-#student-schedule .cally-trigger:is(:hover, [aria-expanded=true]) {background: var(--soft)}
+.schedule-page .schedule-date-input.cally-trigger:is(:hover, [aria-expanded=true]) {background: var(--soft)}
 .schedule-date-input::-webkit-calendar-picker-indicator {inset-inline-end: .45rem}
 #schedule-today {justify-self: end; min-height: 44px; color: var(--schedule-ink); border-color: var(--schedule-rule)}
 #schedule-today:hover {background: var(--soft)}
-#student-schedule .schedule-legend {font-weight:600; color:var(--color-base-content)}
-#student-schedule .schedule-legend span::before {width:12px; height:12px}
-#student-schedule[data-tab=year] .schedule-legend [data-kind=SCHOOL]::before {
+.schedule-page .schedule-legend {font-weight:600; color:var(--color-base-content)}
+.schedule-page .schedule-legend span::before {width:12px; height:12px}
+.schedule-page[data-tab=year] .schedule-legend [data-kind=SCHOOL]::before {
     height: 4px;
     width: 14px;
 }
-#student-schedule [data-kind=HR] {--tone:var(--schedule-hr)}
-#student-schedule .schedule-legend [data-kind=UNSET]::before {background: transparent; border: 1px dashed}
+.schedule-page [data-kind=HR] {--tone:var(--schedule-hr)}
+.schedule-page .schedule-legend [data-kind=UNSET]::before {background: transparent; border: 1px dashed}
 
-#student-schedule :is([data-animate=schedule], #schedule-detail) {container: lessons / inline-size}
+.schedule-page :is([data-animate=schedule], #schedule-detail) {container: lessons / inline-size}
 .school-day {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: .5rem .9rem;
     padding: .8rem 1rem;
-    background: var(--schedule-ink);
-    color: var(--paper);
-    border-radius: 10px 10px 0 0;
+    border-bottom: 1px solid var(--seam);
     overflow-wrap: anywhere;
 }
 .school-day time {font-weight: 700; font-size: 1.06rem}
-.school-day .ink {color: inherit}
-.school-day .schedule-badge {background: var(--paper); color: var(--tone)}
-.school-term {margin-inline-start: auto; font-size: .875rem}
+.school-day .tone-chip {font-weight: 650}
+.school-term {display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 .4rem}
+.school-day .school-term {margin-inline-start: auto}
+.week-scroll-hint {display: none}
+.schedule-current {font-weight: 700; color: var(--color-primary); font-size: .8rem}
+.school-day .schedule-current {margin-inline-end: .25rem}
 .schedule-badge {
     height: auto;
     border: none;
@@ -131,7 +134,8 @@
     overflow-wrap: anywhere;
 }
 .class-grid :is(th, td) {padding: 0; vertical-align: middle; text-align: center; border: 0}
-.class-grid .class-axis {width: 8rem}
+.class-scroll {--class-axis: clamp(4.6rem, 11cqi, 8rem); overflow-x: auto; scroll-padding-left: var(--class-axis)}
+.class-grid .class-axis {width: var(--class-axis)}
 .class-grid tbody th {
     padding: .7rem .4rem;
     font-size: 1rem;
@@ -149,7 +153,8 @@
     color: var(--faint);
 }
 .class-hours span {white-space: nowrap}
-.class-grid.day :is(th, td) {border-bottom: 1px solid var(--seam)}
+.class-grid.day tbody tr + tr > *, .class-grid.week tbody tr > * {border-top: 1px solid var(--seam)}
+.class-grid.day thead th {color: var(--faint); background: var(--wash); font-weight: 600; font-size: .8rem}
 .class-slot {
     width: 100%;
     text-align: start;
@@ -161,57 +166,60 @@
     touch-action: manipulation;
 }
 .class-subject {color: var(--tone); font-weight: 700}
-.class-kind {display: inline-block; margin-inline-end: .45rem; font-size: .78rem; text-decoration: underline}
-.class-grid.day .class-slot {
+.class-kind {display: inline-block; margin-inline-end: .45rem; font-size: .78rem}
+.class-grid.day :is(.class-slot, .class-labels) {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 5rem 1.2rem;
-    min-height: 4.7rem;
-    padding: .75rem 1rem;
+    padding-inline: 1rem;
     gap: .75rem;
-    font-size: .94rem;
 }
+.class-labels {display: grid; text-align: start; padding-block: .5rem}
+.class-labels > :nth-child(4) {text-align: center}
+.class-grid.day .class-slot {min-height: 4.7rem; padding-block: .75rem; font-size: .94rem}
 .class-grid.day .class-slot:hover {background: var(--wash)}
 .class-grid.day .class-subject {font-size: 1.08rem}
 .class-grid.day .class-teacher {color: var(--faint)}
 .class-grid.day .schedule-badge {justify-self: center}
 .class-grid.day svg {grid-column: -2; color: var(--schedule-ink)}
-.class-scroll {overflow-x:auto; border-radius: 12px}
-.class-grid.week {border-spacing: 5px; min-width: 42rem}
+.class-grid.week {min-width: 44rem}
+.class-scroll:has(.week) {border-radius: 12px}
+.class-grid.week tr > * + * {border-left: 1px solid var(--seam)}
 .class-grid.week .class-rest {width: 4rem}
-.class-grid.week .class-axis {width: clamp(4rem, 11cqi, 8rem)}
 .class-grid.week tr > th:first-child {
     position: sticky;
     left: 0;
     background: var(--paper);
     z-index: 1;
     color: var(--schedule-ink);
+    box-shadow: 1px 0 var(--seam);
 }
-.class-grid.week thead th {font-size: .9rem; font-weight: 600}
+.class-grid.week thead th {font-size: .9rem; font-weight: 600; white-space: normal; height: 1px}
 .class-grid.week th a {
     container: day-heading / inline-size;
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: .5rem;
-    min-height: 48px;
-    color: var(--paper);
-    border-radius: 8px;
-    background: var(--tone);
+    gap: .2rem;
+    min-height: 60px;
+    height: 100%;
+    padding-block: .45rem;
+    background: color-mix(in srgb, var(--tone) 8%, var(--paper));
+    color: var(--tone);
 }
+.day-kind {display: flex; flex-wrap: wrap; gap: 0 .45rem; justify-content: center; font-size: .76rem; line-height: 1.4}
 .class-grid.week th time {font-size: 1rem; font-weight: 700; line-height: 1.3; white-space: nowrap}
 .class-grid.week th time span {font-size: .82rem; display: inline-block; white-space:nowrap}
 @container day-heading (width < 6.5rem) {
     .class-grid.week th time span {display: block}
 }
-.class-grid.week th[data-kind=UNSET] a {background: var(--wash); color: var(--tone)}
-.class-grid.week th [aria-current=date] {box-shadow: inset 0 0 0 2px var(--paper), 0 0 0 2px var(--color-primary)}
-.class-grid.week th [aria-current=date] time {text-decoration: underline; text-underline-offset: .18em}
+.class-grid.week th [aria-current=date] {box-shadow: inset 0 0 0 2px var(--color-primary)}
 .class-grid.week tbody td {
     height: 1px;
-    background: color-mix(in srgb, var(--tone) 16%, var(--paper));
-    border-radius: 8px;
+    background: color-mix(in srgb, var(--tone) 8%, var(--paper));
 }
-.class-grid.week .class-slot:only-of-type {height: 100%}
-.class-grid.week tbody td[data-kind=OPEN] {background: var(--wash)}
+.class-grid.day td {height: 1px}
+.class-grid .class-slot:only-of-type {height: 100%}
+.class-grid.week tbody td[data-kind=OPEN] {background: var(--paper)}
 .class-grid.week .class-slot {
     grid-template-columns: minmax(0, 1fr);
     min-height: 5.8rem;
@@ -221,32 +229,26 @@
     justify-items: center;
     align-content: center;
     font-size: .8rem;
-    border: 1px solid color-mix(in srgb, var(--tone) 42%, var(--paper));
-    border-block-start: 4px solid var(--tone);
-    background: color-mix(in srgb, var(--tone) 12%, var(--paper));
-    border-radius: inherit;
 }
 .class-grid.week .class-subject {font-size: .94rem}
+.class-grid.week .class-teacher {color: var(--faint)}
+.class-grid.week .class-kind {display: block; margin: 0}
 .class-grid.week .class-slot[data-kind=HR], .class-grid.day .class-slot[data-kind=HR] {
-    min-height: 44px;
+    min-height: 3.4rem;
     padding-block: .35rem;
-    background: var(--schedule-hr);
-    color: var(--paper);
-    border: 0;
+    background: color-mix(in srgb, var(--schedule-hr) 7%, var(--paper));
 }
-.class-grid .class-slot[data-kind=HR] .class-subject {color:inherit;font-size:.87rem}
-.class-grid .class-slot[data-kind=HR] .class-teacher {color:inherit}
-.class-grid.day .class-slot[data-kind=HR] svg {color:inherit}
+.class-grid .class-slot[data-kind=HR] .class-subject {font-size:.87rem}
 .class-grid.week .class-slot[data-kind=HR] :is(.class-teacher,.class-room) {display:none}
 .class-grid tr:has([data-kind=HR]) th {padding-block:.2rem}
 .class-grid.week .class-slot[data-kind=HR] .schedule-badge {font-size:.72rem;padding-block:.05rem}
 .class-grid.week svg {display: none}
-.class-grid.week .class-slot ~ .class-slot {margin-top: .25rem}
+.class-grid.week .class-slot ~ .class-slot {border-top: 1px solid var(--seam)}
 .class-grid.week .class-slot:hover {box-shadow: inset 0 0 0 2px var(--tone)}
 .class-grid.week th a:hover {box-shadow: inset 0 0 0 2px var(--schedule-ink)}
-#student-schedule .class-grid.week th a:focus-visible {outline-color: currentColor; outline-offset: -4px}
-#student-schedule .class-slot:focus-visible {outline-offset: -2px}
-.schedule-empty {padding-block: 2rem; text-align: center; color: var(--faint)}
+.schedule-page .class-grid.week th a:focus-visible {outline-color: currentColor; outline-offset: -4px}
+.schedule-page .class-slot:focus-visible {outline-offset: -2px}
+.schedule-empty {padding: 2rem 1rem; text-align: center; color: var(--faint); text-wrap: balance}
 .schedule-notes {
     display: flex;
     align-items: baseline;
@@ -256,27 +258,25 @@
     font-size: .94rem;
     overflow-wrap: anywhere;
 }
-.schedule-notes > time {font-weight: 700; flex: none; min-width: 6.5rem}
+.schedule-notes > a {display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; min-width: 6.5rem; color: var(--schedule-ink)}
 .schedule-notes > div {flex: 1}
-.school-item, .job-item {display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .9rem; padding: .7rem 1rem; border-radius: 8px; background: color-mix(in srgb, var(--tone) 7%, var(--paper))}
+.school-item, .job-item {display: flex; align-items: baseline; flex-wrap: wrap; gap: .3rem .9rem; padding: .6rem .75rem; border-radius: 8px; background: color-mix(in srgb, var(--tone) 6%, var(--paper))}
+.schedule-notes .job-item {color: var(--color-base-content)}
+.job-item strong {color: var(--tone)}
 
 /* 日付から開いた日別表の上でも授業詳細を独立して読めるようにする。 */
-#student-schedule .dialog-head .btn {width: 44px; height: 44px}
-#student-schedule .modal {transition: none}
-#student-schedule .modal-box {scale: 1; opacity: 1; transition: none}
 #lesson-dialog .modal-box {width: min(100%, 31rem)}
 .lesson-profile {overflow-wrap: anywhere}
 .lesson-profile header {
     display: grid;
     gap: .6rem;
     padding: 1.35rem 1.5rem;
-    background: color-mix(in srgb, var(--tone) 68%, var(--color-base-content));
-    color: var(--paper);
+    background: color-mix(in srgb, var(--tone) 6%, var(--paper));
     font-size: .88rem;
 }
-.lesson-profile h3 {font-weight: 700; font-size: 1.35rem; line-height: 1.4}
+.lesson-profile h3 {font-weight: 700; font-size: 1.35rem; line-height: 1.4; color: var(--tone)}
 .lesson-profile dl {padding: .5rem 1.5rem}
-.lesson-profile dl > div {display: grid; grid-template-columns: minmax(5rem, 25%) 1fr; gap: 1rem; padding-block: .75rem; align-items: baseline}
+.lesson-profile dl > div {display: grid; grid-template-columns: minmax(5rem, 25%) minmax(0,1fr); gap: 1rem; padding-block: .75rem; align-items: baseline}
 .lesson-profile dl > div + div {border-top: 1px solid var(--seam)}
 .lesson-profile dt {font-size: .87rem; color: var(--faint)}
 .lesson-profile dd {font-weight: 600}
@@ -290,13 +290,13 @@
 }
 .lesson-controls .btn {color: var(--schedule-ink); padding: .5rem; min-height: 44px}
 .lesson-controls button:disabled {color: var(--faint)}
-#student-schedule .month-grid > span:nth-child(-n+7) {color: var(--paper); background: var(--schedule-ink); font-weight: 700}
-#student-schedule .month-cell time {color: var(--tone)}
-#student-schedule .month-cell:focus-visible {outline-offset: -4px; outline-style: dashed}
-#student-schedule .month-cell .tone-chip {background: var(--tone); color: var(--paper); font-weight: 600}
-#student-schedule .annual-grid section > a {min-height: 36px}
-#student-schedule .annual-month button {position: relative; min-height: 38px; padding-block-end: 4px}
-#student-schedule .annual-month button i {
+.schedule-page .month-grid > span:nth-child(-n+7) {color: var(--schedule-ink); background: var(--wash); font-weight: 700}
+.schedule-page .month-cell time {color: var(--tone); flex-wrap: wrap; gap: .1rem .4rem; overflow-wrap: anywhere}
+.schedule-page .month-cell:focus-visible {outline-offset: -4px; outline-style: dashed}
+.schedule-page .month-cell .tone-chip {background: var(--tone); color: var(--paper); font-weight: 600; white-space: normal; overflow-wrap: anywhere}
+.schedule-page .annual-grid section > a {min-height: 44px}
+.schedule-page .annual-month button {position: relative; min-height: 38px; padding-block-end: 4px; scroll-margin-block: .5rem}
+.schedule-page .annual-month button i {
     position: absolute;
     inset: auto 0 4px;
     margin-inline:auto;
@@ -306,30 +306,26 @@
     background: var(--tone-school);
     box-shadow: 0 0 0 1px var(--paper);
 }
-#student-schedule .annual-month [aria-current=date] {box-shadow: inset 0 0 0 2px var(--color-primary)}
-#student-schedule .annual-month button:focus-visible {outline-offset: 0}
-#student-schedule :is(.month-cell, .annual-month button)[data-kind=UNSET],
+.schedule-page .annual-month [aria-current=date] {box-shadow: inset 0 0 0 2px var(--color-primary); font-weight: 800; text-decoration: underline}
+.schedule-page .annual-month button:focus-visible {outline-offset: 0; outline-style: dashed}
+.schedule-page :is(.month-cell, .annual-month button)[data-kind=UNSET],
 .class-grid.week th[data-kind=UNSET] a {border: 1px dashed var(--schedule-rule)}
 
-@container lessons (width >= 33rem) {
-    .class-grid.week tr:has(.schedule-badge) .class-slot:not([data-kind=HR]) {align-content: start}
-}
+.class-grid.week tr:has(.schedule-badge) .class-slot:not([data-kind=HR]) {align-content: start}
 @container lessons (width < 60rem) {
-    .class-grid.week .class-teacher {display: none}
-    .class-grid.week .class-slot {min-height: 5.5rem}
-    #student-schedule .month-cell .long {display: none}
-    #student-schedule .month-cell .count {display: block; text-align: center}
-}
-@container lessons (width < 44rem) {
-    .class-grid .class-axis {width: 4.6rem}
     .class-grid .class-hours {flex-direction: column}
     .class-grid .range-mark {display: none}
-    .class-grid.week {border-spacing: 2px}
+    .class-grid.week .class-teacher {display: none}
+    .class-grid.week .class-slot {min-height: 5.5rem}
+    .schedule-page .month-cell .long {display: none}
+    .schedule-page .month-cell .count {display: block; text-align: center}
+}
+@container lessons (width < 44rem) {
     .class-grid.week .class-slot {padding-inline: .14rem}
     .class-grid.week .class-subject {font-size: .81rem; line-height: 1.45}
-    .class-grid.week th a {flex-direction: column; gap: 0; min-height: 52px}
-    .class-grid.week :is(.class-room, .class-kind) {display: none}
-    .class-grid.day .class-slot {grid-template-columns: minmax(0, 1fr) 5rem 1.2rem; gap: .25rem .5rem; padding: .7rem .5rem}
+    .class-grid.week .class-room, .class-labels .class-room {display: none}
+    .class-grid.day :is(.class-slot, .class-labels) {grid-template-columns: minmax(0, 1fr) 5rem 1.2rem; gap: .25rem .5rem; padding-inline: .5rem}
+    .class-grid.day:not(:has(.schedule-badge)) :is(.class-slot, .class-labels) {grid-template-columns: minmax(0, 1fr) 1.2rem}
     .class-grid.day .class-subject {grid-area: 1 / 1; font-size: .96rem}
     .class-grid.day .class-room {grid-area: 2 / 1; font-size: .86rem}
     .class-grid.day .class-teacher {display: none}
@@ -339,34 +335,75 @@
     .school-term {font-size: .8rem}
 }
 @container lessons (width < 33rem) {
-    .class-grid .class-axis {width: 3.6rem}
+    .class-scroll {--class-axis: 3.8rem}
     .class-grid tbody th {padding-inline: .12rem; font-size: .84rem}
     .class-grid .class-hours {font-size: .75rem}
-    .class-grid.week .class-slot {border-radius: 5px; min-height: 4.7rem}
-    .class-grid.week .class-subject {display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; font-size: .76rem}
-    .class-grid.week .schedule-badge {display: none}
-    .class-grid.day .schedule-badge {font-size: .74rem; padding-inline: .3rem; max-width: 4.6rem}
+    .class-grid.week .class-slot {min-height: 4.7rem}
+    .class-grid .schedule-badge {font-size: .75rem; padding-inline: .3rem; max-width: 4.6rem}
     .school-day time {font-size: .94rem}
-    .schedule-notes {flex-direction: column; align-items: stretch; gap: .4rem; font-size: .88rem}
+    .schedule-notes {flex-direction: column; align-items: stretch; gap: 0; font-size: .88rem}
+    .schedule-page .month-cell {padding-inline: 2px}
+    .schedule-page .month-cell time :is(small, .schedule-current) {display: block; width: 100%; text-align: center; font-size: .7rem}
 }
 @media (width < 48rem) {
-    #student-schedule {gap: .8rem}
-    #student-schedule .workspace-head {gap: .45rem}
-    #student-schedule .tab {padding-inline: .54rem; font-size: .84rem}
+    .schedule-page {gap: .8rem}
+    .schedule-page .workspace-head {gap: .45rem}
+    .schedule-heading {flex: 1; flex-direction: column; min-width: 5rem}
+    .schedule-page .tab {padding-inline: .54rem; font-size: .84rem}
     .schedule-toolbar {grid-template-columns: minmax(0,1fr) auto; gap: .5rem}
-    .schedule-toolbar > .quiet {display: none}
-    .schedule-period {font-size: .92rem; line-height: 1.3}
+    .schedule-toolbar > .school-term {grid-column: 1 / -1; grid-row: 2; font-size: .8rem}
+    .schedule-period {grid-column: 1; font-size: .92rem; line-height: 1.3}
     .schedule-period > :is(form, span) {padding-inline: 0}
-    #student-schedule .schedule-date-input.cally-trigger {min-width: 0; padding-inline: .1rem}
-    #student-schedule #schedule-date {min-width: 0; width: 100%; max-width: 10.5rem}
+    .schedule-period > span {text-wrap: balance}
+    .schedule-page .schedule-date-input.cally-trigger {min-width: 0; padding-inline: .1rem}
+    .schedule-page #schedule-date {min-width: 0; width: 100%; max-width: 10.5rem}
     #schedule-today {padding-inline: .7rem}
     #lesson-dialog .modal-box {width: 100%}
     .lesson-profile header {padding: 1rem}
     .lesson-profile dl {padding-inline: 1rem}
     .lesson-controls {gap: .25rem}
     .lesson-controls .btn {font-size: .82rem; gap: .2rem}
+    .schedule-page .annual-month button {min-height: 44px}
+}
+@media (width < 45.5rem) {
+    .week-scroll-hint {display: inline-flex; gap: .25rem; align-items: center; margin-inline-start: auto; font-size: .76rem}
 }
 @media (width < 22rem) {
-    #student-schedule .cally-trigger::after {display:none}
-    #student-schedule .schedule-date-input.cally-trigger {font-size:1rem}
+    .schedule-page .schedule-date-input.cally-trigger::after {display:none}
+    .schedule-page .schedule-date-input.cally-trigger {font-size:1rem}
+    html[lang=en] .schedule-heading {flex-basis: 100%; flex-direction: row}
+    html[lang=en] .schedule-page .tabs-box {display: grid; width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr))}
+}
+
+/* 全コースでは同じ時限の並行授業も課程別にたどれるようにする。 */
+.schedule-scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .25rem 1rem;
+    justify-content: space-between;
+}
+.schedule-scope .tab-active {font-weight: 700; color: var(--schedule-ink)}
+#staff-schedule .day-changes th {font-size: .8rem; line-height: 1.4; padding: .3rem .15rem}
+.day-changes a {display: grid; place-content: center; min-height: 44px; color: var(--schedule-ink); font-weight: 600}
+.day-changes a:focus-visible {outline-offset: -3px}
+#staff-schedule .class-grid.day :is(.class-slot, .class-labels) {
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr) 1.2rem;
+}
+#staff-schedule .class-labels .class-owner {text-align: start}
+#staff-schedule .day .class-slot ~ .class-slot {border-top: 1px solid var(--seam)}
+#staff-schedule .week .class-owner {font-size: .8rem}
+#staff-schedule .schedule-notes {flex-wrap: wrap; gap: .25rem 1rem}
+#staff-schedule .schedule-notes > a {min-width: auto}
+@container lessons (width < 44rem) {
+    #staff-schedule .class-grid.day :is(.class-slot, .class-labels) {grid-template-columns: minmax(0, 1fr) 1.2rem}
+    #staff-schedule .class-labels .class-owner {display: none}
+    #staff-schedule .day .class-owner {grid-area: 3 / 1; font-size: .82rem; color: var(--faint)}
+    #staff-schedule .day svg {grid-row: 1 / 4}
+    #staff-schedule .school-day .school-term {margin-inline-start: 0}
+    #staff-schedule .school-day .btn {margin-inline-start: auto}
+}
+@container lessons (width < 33rem) {
+    #staff-schedule .schedule-notes {flex-direction: row; gap: 0 1rem}
+    #staff-schedule .schedule-notes > div {flex-basis: 100%}
 }

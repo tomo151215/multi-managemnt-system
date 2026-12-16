@@ -4,8 +4,10 @@
 <c:url var="settingsUrl" value="/app/settings/index" />
 <c:set var="currentTab" value="${editor.kind.tab}" />
 <c:set var="key" value="${editor.kind.key}" />
+<div class="settings-page workspace-stack">
 <%@ include file="tabs.jspf" %>
-<a class="link text-sm underline-offset-4" href="${settingsUrl}?tab=${currentTab}">設定・新規登録に戻る</a>
+<div class="workspace-panel">
+<a class="link inline-flex min-h-11 items-center text-sm underline-offset-4" href="${settingsUrl}?tab=${currentTab}">設定・新規登録に戻る</a>
 <c:if test="${not empty masterError}">
     <p class="alert alert-error alert-soft mt-4" role="alert" tabindex="-1" autofocus><c:out value="${masterError}" /></p>
 </c:if>
@@ -13,10 +15,10 @@
     <p class="alert alert-success alert-soft mt-4" role="status"><c:out value="${masterNotice}" /></p>
 </c:if>
 <c:if test="${currentTab == 'curriculum'}">
-    <nav class="mt-5 flex flex-wrap gap-2" aria-label="訂正する項目">
+    <nav class="mt-2 flex flex-wrap gap-2" aria-label="訂正する項目">
         <c:forEach var="item" items="${kinds}">
             <c:if test="${item.tab == currentTab}">
-                <a class="btn min-h-11 ${item.key == key ? 'btn-primary' : ''}" aria-current="${item.key == key ? 'page' : 'false'}"
+                <a class="btn min-h-11 ${item.key == key ? 'btn-active font-bold' : ''}" aria-current="${item.key == key ? 'page' : 'false'}"
                    href="${url}?kind=${item.key}">${item.label}</a>
             </c:if>
         </c:forEach>
@@ -43,7 +45,7 @@
     <button class="btn btn-primary min-h-11">検索</button>
     <a href="${url}?kind=${key}" class="btn btn-ghost min-h-11">解除</a>
 </form>
-<h2 class="mb-3 text-base font-bold">${editor.kind.label}一覧　<span class="font-normal text-sm" role="status">${editor.rows.size()}件</span></h2>
+<h2 class="mb-3 text-base font-bold"><span>${editor.kind.label}</span><span>一覧</span>　<span class="font-normal text-sm" role="status"><span>${editor.rows.size()}</span>件</span></h2>
 <c:if test="${empty editor.rows}"><p>該当する項目がありません。</p></c:if>
 <ul class="divide-y divide-base-300 border-y border-base-300">
     <c:forEach var="row" items="${editor.rows}">
@@ -51,7 +53,7 @@
             <details>
                 <summary class="cursor-pointer py-4 text-sm wrap-anywhere">
                     <span class="float-right pl-2 ${empty row.readOnlyReason ? 'text-primary' : 'text-base-content/80'}">${empty row.readOnlyReason ? '編集' : '参照のみ'}</span>
-                    <strong class="text-base" translate="no"><c:out value="${row.name}" /></strong>
+                    <strong class="text-base" data-no-translate><c:out value="${row.name}" /></strong>
                     <span class="ml-2 text-base-content/80"><c:out value="${row.detail}" /></span>
                 </summary>
                 <c:choose>
@@ -103,3 +105,5 @@
         </li>
     </c:forEach>
 </ul>
+</div>
+</div>

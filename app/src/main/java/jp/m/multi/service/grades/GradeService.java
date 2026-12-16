@@ -55,14 +55,21 @@ public final class GradeService {
 
     public void save(LoginUserDto actor, GradeEdit edit) throws SQLException {
         requireStaff(actor);
-        Jdbc.transaction(db, c -> {
-            if (!grades.lockEnrollment(c, edit)) {
-                throw new IllegalArgumentException("指定の年度・学期に評価対象の履修がありません。");
+        try {
+            Jdbc.transaction(db, c -> {
+                if (!grades.lockEnrollment(c, edit)) {
+                    throw new IllegalArgumentException("指定の年度・学期に評価対象の履修がありません。");
+                }
+                if (!grades.save(c, edit, LocalDateTime.now(clock))) {
+                    throw new ConcurrentModificationException("ほかの操作で成績が更新されました。最新の点数と公開状況を確認してください。");
+                }
+            });
+        } catch (SQLException e) {
+            if (e.getErrorCode() == 1205 || e.getErrorCode() == 1213) {
+                throw new ConcurrentModificationException("成績の保存が競合しました。履修と最新の点数・公開状況を確認してください。", e);
             }
-            if (!grades.save(c, edit, LocalDateTime.now(clock))) {
-                throw new ConcurrentModificationException("ほかの操作で成績が更新されました。最新の点数と公開状況を確認してください。");
-            }
-        });
+            throw e;
+        }
     }
 
     private static void requireStaff(LoginUserDto actor) {

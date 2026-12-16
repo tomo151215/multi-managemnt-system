@@ -2,16 +2,18 @@
 <nav class="home-plots workspace-panel" aria-label="今年度の学習状況">
   <c:forEach var="metric" items="${[['attendance',a.total==0?'UNSET':3*a.credited ge 2*a.total?'PRESENT':'ABSENT','認定出席率',a.getPace(),'%'],['grades','LESSON','公開平均',g.mean,'点']]}">
     <a href="${academicUrl}?tab=${metric[0]}&amp;year=${record.year}" data-kind="${metric[1]}">
-      <svg viewBox="0 0 88 88" aria-hidden="true">
-        <circle cx="44" cy="44" r="38"/>
-        <c:if test="${metric[3]!=null and metric[3] gt 0}">
-          <circle class="plot-arc" cx="44" cy="44" r="38" pathLength="100" stroke-dasharray="${metric[3]} 100"/>
-        </c:if>
-      </svg>
-      <span><span>${metric[2]}</span><strong><c:choose>
-        <c:when test="${metric[3]!=null}"><fmt:formatNumber value="${metric[3]}" minFractionDigits="2" maxFractionDigits="2"/><small>${metric[4]}</small></c:when>
-        <c:otherwise>—</c:otherwise>
-      </c:choose></strong></span>
+      <c:if test="${metric[3]!=null}">
+        <svg viewBox="0 0 88 88" aria-hidden="true">
+          <circle cx="44" cy="44" r="38"/>
+          <c:if test="${metric[3] gt 0}">
+            <circle class="plot-arc" cx="44" cy="44" r="38" pathLength="100" stroke-dasharray="${metric[3]} 100"/>
+          </c:if>
+        </svg>
+      </c:if>
+      <span><span>${metric[2]}</span><c:choose>
+        <c:when test="${metric[3]!=null}"><strong><fmt:formatNumber value="${metric[3]}" minFractionDigits="2" maxFractionDigits="2"/><small>${metric[4]}</small></strong></c:when>
+        <c:otherwise><b class="block">${metric[0]=='attendance'?'実績なし':'公開成績なし'}</b></c:otherwise>
+      </c:choose></span>
     </a>
   </c:forEach>
 </nav>

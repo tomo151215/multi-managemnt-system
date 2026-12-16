@@ -15,6 +15,7 @@ import jp.m.multi.dto.settings.AccountRow;
 import jp.m.multi.dto.settings.StaffProfile;
 import jp.m.multi.security.PasswordHasher;
 import jp.m.multi.security.PasswordPolicy;
+import jp.m.multi.security.SchoolEmail;
 
 public final class AccountAdminService {
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -47,6 +48,9 @@ public final class AccountAdminService {
     /** 初期パスワードは成功時だけ呼び出し元に返す。表示後の消去は呼び出し元が行う。 */
     public char[] issue(LoginUserDto actor, AccountRegistration person) throws SQLException {
         requireStaff(actor);
+        if (!SchoolEmail.isValid(person.email())) {
+            throw new IllegalArgumentException("学校配布メールアドレスを半角で正しく入力してください。");
+        }
         validate(person);
         char[] password = new char[20];
         do {
@@ -68,9 +72,6 @@ public final class AccountAdminService {
     }
 
     private static void validate(AccountRegistration p) {
-        if (p.email() == null || p.email().length() > 254 || !p.email().matches("[!-~&&[^@]]+@[!-~&&[^@]]+")) {
-            throw new IllegalArgumentException("学校配布メールアドレスを半角で正しく入力してください。");
-        }
         for (String text : new String[] {p.familyName(), p.givenName(), p.familyKana(), p.givenKana()}) {
             if (text == null || text.isBlank() || text.codePointCount(0, text.length()) > 100) {
                 throw new IllegalArgumentException("姓・名とそれぞれのふりがなを100文字以内で入力してください。");
@@ -125,6 +126,10 @@ public final class AccountAdminService {
                     && dao.assignedBefore(connection, target.profileId(), p.employmentStart())) {
                 throw new IllegalArgumentException("指定した在籍開始日より前に、担任や授業の担当記録があります。");
             }
+            if (p.employmentEnd() != null && (target.employmentEnd() == null
+                    || p.employmentEnd().isBefore(target.employmentEnd()))) {
+                requireReassignment(connection, target, p.employmentEnd());
+            }
             dao.saveStaff(connection, profile);
         });
     }
@@ -165,18 +170,22 @@ public final class AccountAdminService {
             } else if (!validDate(endDate) || endDate.isBefore(target.employmentStart())) {
                 throw new IllegalArgumentException("在籍開始日以降の在籍終了日を入力してください。");
             } else {
-                String homeroom = dao.homeroomAfter(connection, target.profileId(), endDate);
-                LocalDate lesson = dao.firstLessonAfter(connection, target.profileId(), endDate);
-                if (homeroom != null || lesson != null) {
-                    String work = (homeroom == null ? "" : "担任交代（" + homeroom + "）")
-                            + (homeroom != null && lesson != null ? "と" : "")
-                            + (lesson == null ? "" : "時間割の調整（" + lesson + "の授業以降）");
-                    throw new IllegalArgumentException("在籍終了日（" + endDate + "）より後に担当が残っています。先に"
-                            + work + "を済ませてから退職・契約終了を確定してください。");
-                }
+                requireReassignment(connection, target, endDate);
             }
             dao.stop(connection, target, endDate);
         });
+    }
+
+    private void requireReassignment(Connection connection, AccountRow target, LocalDate endDate) throws SQLException {
+        String homeroom = dao.homeroomAfter(connection, target.profileId(), endDate);
+        LocalDate lesson = dao.firstLessonAfter(connection, target.profileId(), endDate);
+        if (homeroom != null || lesson != null) {
+            String work = (homeroom == null ? "" : "担任交代（" + homeroom + "）")
+                    + (homeroom != null && lesson != null ? "と" : "")
+                    + (lesson == null ? "" : "時間割の調整（" + lesson + "の授業以降）");
+            throw new IllegalArgumentException("在籍終了日（" + endDate + "）より後に担当が残っています。先に"
+                    + work + "を済ませてください。");
+        }
     }
 
     @FunctionalInterface

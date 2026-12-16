@@ -2,22 +2,23 @@
 <c:url var="editorUrl" value="/app/timetable/calendar"/>
 <c:if test="${not empty calendarNotice}"><p class="alert alert-success alert-soft" role="status"><c:out value="${calendarNotice}"/></p></c:if>
 <c:if test="${not empty calendarError}"><p class="alert alert-error alert-soft" role="alert"><c:out value="${calendarError}"/></p></c:if>
-<details class="collapse collapse-arrow border border-base-300" hx-boost="false">
+<details class="collapse collapse-arrow border border-base-300 bg-base-100" hx-boost="false" ${not empty calendarError ? 'open' : ''}>
   <summary class="collapse-title font-semibold">開校状態・カレンダー予定を編集</summary>
   <div class="collapse-content space-y-5">
-    <form method="post" action="${editorUrl}" class="space-y-4">
+    <form method="post" action="${editorUrl}" class="space-y-4" data-date-range data-calendar-edit>
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
       <input type="hidden" name="operation" value="review">
-      <p class="text-sm leading-6">土日・祝日は自動で休日になります。通常と異なる開校日や学校独自の休暇を指定してください。1日だけ変更するときは、終了日を空欄にしてください。期間を指定すると、期間内のすべての日に反映します。</p>
-      <div class="flex flex-wrap items-end gap-3 text-sm font-medium">
-        <label>開始日
-          <input class="input mt-1 block w-auto" name="first" type="date" min="1000-04-01" max="9999-03-31" value="${schedule.date}" required>
+      <input type="hidden" name="scope" value="${schedule.scope}">
+      <p class="quiet">1日だけ変更する場合は終了日を空欄にします。期間を指定すると、土日・祝日を含むすべての日に反映します。</p>
+      <div class="grid gap-3 text-sm font-medium sm:grid-cols-3">
+        <label class="grid min-w-0 gap-1">開始日
+          <input class="input h-11 w-full" name="first" type="date" min="1000-04-01" max="9999-03-31" value="${schedule.date}" required>
         </label>
-        <label>終了日（任意）
-          <input class="input mt-1 block w-auto" name="last" type="date" min="1000-04-01" max="9999-03-31">
+        <label class="grid min-w-0 gap-1">終了日（任意）
+          <input class="input h-11 w-full" name="last" type="date" min="1000-04-01" max="9999-03-31">
         </label>
-        <label>開校状態
-          <select class="select mt-1 block w-auto" name="kind">
+        <label class="grid min-w-0 gap-1">開校状態
+          <select class="select h-11 w-full" name="kind">
             <option value="">変更しない</option>
             <option value="OPEN">開校</option>
             <option value="HOLIDAY">休日</option>
@@ -38,7 +39,7 @@
           </label>
         </div>
       </fieldset>
-      <button class="btn" type="submit">変更内容を確認</button>
+      <button class="btn btn-primary" type="submit">変更内容を確認</button>
     </form>
     <c:set var="hasItems" value="${false}"/>
     <c:forEach var="day" items="${schedule.days}">
@@ -48,6 +49,7 @@
         <form method="post" action="${editorUrl}" class="grid items-end gap-3 text-sm sm:grid-cols-[auto_10rem_1fr_auto]">
           <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
           <input type="hidden" name="operation" value="edit">
+          <input type="hidden" name="scope" value="${schedule.scope}">
           <input type="hidden" name="first" value="${day.date}">
           <input type="hidden" name="item" value="${item.id}">
           <input type="hidden" name="version" value="${item.version}">
@@ -58,7 +60,7 @@
           <label class="min-w-0">予定名
             <input name="name" class="input mt-1 block w-full" maxlength="180" required value="<c:out value='${item.name}'/>">
           </label>
-          <button class="btn" type="submit">更新</button>
+          <button class="btn" type="submit">更新<span class="sr-only">${day.date} <c:out value="${item.name}"/></span></button>
         </form>
       </c:forEach>
     </c:forEach>

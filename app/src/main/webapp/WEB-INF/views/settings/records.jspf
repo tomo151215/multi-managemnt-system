@@ -1,0 +1,50 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:choose>
+    <c:when test="${empty settings.table.rows}">
+        <p class="mt-4 text-sm">設定未完了です。登録されている項目はありません。</p>
+    </c:when>
+    <c:otherwise>
+        <div class="mt-4" data-settings-records>
+            <div class="mb-3 flex flex-wrap items-center gap-3 text-sm" data-settings-filter hidden>
+                <label class="flex min-w-0 flex-wrap items-center gap-2 font-semibold">
+                    一覧内を検索
+                    <input type="search" class="input w-full font-normal sm:w-56" aria-controls="settings-records">
+                </label>
+                <c:if test="${currentTab == 'curriculum'}">
+                    <label class="flex min-h-11 items-center gap-2">
+                        <input type="checkbox" class="checkbox checkbox-sm" aria-controls="settings-records">設定未完了のみ
+                    </label>
+                </c:if>
+                <span role="status" class="quiet"><span data-count>${settings.table.rows.size()}</span> / ${settings.table.rows.size()}</span>
+            </div>
+            <table class="table settings-records" role="table" id="settings-records" aria-labelledby="settings-heading">
+                <thead role="rowgroup"><tr role="row">
+                    <c:forEach var="label" items="${settings.table.headers}">
+                        <th scope="col" role="columnheader"><c:out value="${label}" /></th>
+                    </c:forEach>
+                </tr></thead>
+                <tbody role="rowgroup">
+                    <c:forEach var="row" items="${settings.table.rows}">
+                        <tr role="row" data-incomplete="${currentTab == 'curriculum' and (row[5] == '設定未完了' or row[6] == '設定未完了')}">
+                            <c:forEach var="cell" items="${row}" varStatus="col">
+                                <c:set var="column" value="${settings.table.headers[col.index]}" />
+                                <td role="cell" class="${column == '学科・コース' or column == '資格名' or column == '適用開始日' ? 'settings-wide' : ''}">
+                                    <span class="settings-key" aria-hidden="true"><c:out value="${column}" /></span>
+                                    <c:choose>
+                                        <c:when test="${empty cell}"><span class="quiet">未設定</span></c:when>
+                                        <c:when test="${column == '履修' or column == '時間割'}">
+                                            <span class="${cell == '設定未完了' ? 'settings-warning font-semibold' : ''}"><c:out value="${cell}" /></span>
+                                        </c:when>
+                                        <c:when test="${column == '学期' or column == '用途'}"><span><c:out value="${cell}" /></span></c:when>
+                                        <c:otherwise><span data-no-translate><c:out value="${cell}" /></span></c:otherwise>
+                                    </c:choose>
+                                </td>
+                            </c:forEach>
+                        </tr>
+                    </c:forEach>
+                </tbody>
+            </table>
+            <p data-settings-empty class="mt-4 text-sm" hidden>該当する項目がありません。検索条件を変更してください。</p>
+        </div>
+    </c:otherwise>
+</c:choose>

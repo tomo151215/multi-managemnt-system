@@ -54,5 +54,8 @@ SOURCE schema/tables/create_resume_photo_table.sql
 SOURCE schema/tables/create_resume_table.sql
 SOURCE schema/tables/create_resume_entry_table.sql
 SOURCE schema/tables/create_miyazaki_weather_cache_table.sql
+SOURCE schema/lesson_rules.sql
 SOURCE schema/business_rules.sql
 SOURCE schema/calendar_rules.sql
+SOURCE schema/lesson_insert.sql
+SOURCE schema/booking_rules.sql

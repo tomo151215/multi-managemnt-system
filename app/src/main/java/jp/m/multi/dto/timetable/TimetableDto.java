@@ -2,8 +2,11 @@ package jp.m.multi.dto.timetable;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 public record TimetableDto(String tab, String scope, boolean staff, String viewer, LocalDate today,
         LocalDate date, LocalDate previous, LocalDate next, List<Day> days) {
@@ -70,6 +73,12 @@ public record TimetableDto(String tab, String scope, boolean staff, String viewe
 
     public record Period(String name, String start, String end) { }
     public record Row(Period axis, List<List<Lesson>> cells) { }
+
+    /** 同じ設定不足が複数日続く週も、該当日をまとめて日付順に示す。 */
+    public Map<String, List<Day>> getDaysByNotice() {
+        return days.stream().filter(day -> day.notice() != null && !day.notice().isBlank())
+                .collect(Collectors.groupingBy(Day::notice, LinkedHashMap::new, Collectors.toList()));
+    }
 
     /** 時限改定をまたぐ週は時間帯を分ける。同時限に複数の授業があっても捨てない。 */
     public List<Row> getRows() {

@@ -1,27 +1,42 @@
 <%@ page pageEncoding="UTF-8" %>
-<div data-attendance-pupil class="space-y-1 break-all">
-  <p class="text-xs text-base-content/75"><c:out value="${pupil.student.number}"/></p>
+<c:set var="inherited" value="${not initial and not empty initialPeople[pupil.student.id]}"/>
+<c:set var="selectedCode" value="${inherited ? initialPeople[pupil.student.id].getCode() : pupil.getCode()}"/>
+<c:set var="pupilKey" value="${lesson.id}_${pupil.student.id}"/>
+<div data-attendance-pupil>
+  <span class="roll-number" id="number-${pupilKey}"><c:out value="${pupil.student.number}"/></span>
   <c:choose>
-    <c:when test="${not initial and not empty initialPeople[pupil.student.id]}">
-      <p class="font-bold"><c:out value="${pupil.student.name}"/></p>
-      <p>初回から　<span data-inherits="${pupil.student.id}"><c:out value="${labels[initialPeople[pupil.student.id].getCode()]}" default="未登録"/></span></p>
-      <c:if test="${not empty pupil.saved}"><p class="text-xs">保存済み　${labels[pupil.saved]}</p></c:if>
-      <c:if test="${not empty pupil.notice}"><p class="text-xs">事前連絡　${labels[pupil.notice]}</p></c:if>
+    <c:when test="${inherited}">
+      <strong><c:out value="${pupil.student.name}"/></strong>
+      <p><span>初回から</span>
+        <strong class="ink" data-inherits="${pupil.student.id}" data-kind="${empty selectedCode ? 'UNCONFIRMED' : selectedCode}"><c:out value="${labels[selectedCode]}" default="未登録"/></strong>
+      </p>
+      <div class="roll-source">
+        <c:if test="${not empty pupil.saved}"><p><span>保存済み</span> <span>${labels[pupil.saved]}</span></p></c:if>
+        <c:if test="${not empty pupil.notice}"><p><span>事前連絡</span> <span>${labels[pupil.notice]}</span></p></c:if>
+      </div>
     </c:when>
     <c:otherwise>
-      <c:if test="${not initial}"><p class="text-xs font-semibold">追加入力</p></c:if>
-      <button type="button" class="btn btn-ghost h-auto min-h-10 w-full px-1" data-cycle-attendance>
-        <c:out value="${pupil.student.name}"/><span class="sr-only">の出欠を切り替える</span>
+      <button type="button" class="btn btn-ghost" data-cycle-attendance ${started ? '' : 'disabled'}
+              aria-describedby="number-${pupilKey} source-${pupilKey}">
+        <span id="name-${pupilKey}"><c:out value="${pupil.student.name}"/></span><span class="sr-only">の出欠を切り替える</span>
       </button>
-      <select name="m_${lesson.id}_${pupil.student.id}" class="select select-sm h-10 w-full" required
+      <select name="m_${pupilKey}" class="select ink w-full" required ${started ? '' : 'disabled'}
+              data-kind="${empty selectedCode ? 'UNCONFIRMED' : selectedCode}" data-original="${selectedCode}"
               data-origin="${f.batch and initial ? pupil.student.id : ''}"
-              aria-label="<c:out value='${pupil.student.name}'/>の出欠">
+              aria-labelledby="number-${pupilKey} name-${pupilKey} status-${pupilKey}" aria-describedby="source-${pupilKey}">
         <option value="">未登録</option>
         <c:forEach var="code" items="${['PRESENT','ABSENT','LATE','EARLY','EXCUSED']}">
-          <option value="${code}" ${pupil.getCode() == code ? 'selected' : ''}>${labels[code]}</option>
+          <option value="${code}" ${selectedCode == code ? 'selected' : ''}>${labels[code]}</option>
         </c:forEach>
       </select>
-      <p class="text-xs text-base-content/80" data-attendance-source aria-live="polite">${pupil.getSource()}</p>
+      <div class="roll-source" id="source-${pupilKey}">
+        <span class="sr-only" id="status-${pupilKey}">出欠区分</span>
+        <c:if test="${not initial}"><span>追加入力</span></c:if>
+        <span data-attendance-source>${pupil.getSource()}</span>
+        <span data-before hidden>${labels[selectedCode]}</span>
+        <strong data-changed hidden>未保存</strong>
+        <span class="sr-only" data-spoken aria-live="polite" data-no-translate></span>
+      </div>
     </c:otherwise>
   </c:choose>
 </div>

@@ -119,27 +119,24 @@
 }
 
 .temperature { justify-self: start; }
-.temperature-high { color: #be3446; }
-.temperature-low { color: #2461b8; }
-[data-theme="dark"] .temperature-high { color: #ff98a6; }
-[data-theme="dark"] .temperature-low { color: #91caff; }
+.temperature-high { color: var(--tone-holiday); }
+.temperature-low { color: var(--tone-vacation); }
 
 .forecast-icon {
     align-self: end;
     width: 26px;
     height: 26px;
     fill: none;
-    color: #8493a9;
+    color: var(--tone-muted);
     stroke: currentColor;
     stroke-width: 2.4;
     stroke-linecap: round;
 }
 
-g.weather-sun { color:#f09817; transform-origin:center; }
-.weather-partlyCloudy { color: #9bafc7; }
-.weather-rain, .weather-sunRain { color: #3681dd; }
-.weather-storm { color: #8065ca; }
-.weather-snow, .weather-fog { color: #15a8b8; }
+g.weather-sun { color: var(--tone-job); transform-origin:center; }
+.weather-rain, .weather-sunRain { color: var(--tone-vacation); }
+.weather-storm { color: var(--tone-school); }
+.weather-snow, .weather-fog { color: var(--tone-open); }
 @media (prefers-reduced-motion:no-preference) {
     #dashboard-status:is(:hover,:focus-visible) {
         & .status-icon {transform:scale(1.08)}

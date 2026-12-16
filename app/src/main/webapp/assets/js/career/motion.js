@@ -1,4 +1,21 @@
-window.dashboardMotion?.(".student-career", root => {
+window.dashboardMotion?.("[data-booking-form]", form => {
+    const dialog = form.closest("dialog");
+    const fields = [form.elements.from, form.elements.until];
+    const highlight = gsap.from(fields, {
+        y:3, opacity:.72, duration:.18, ease:"power2.out", clearProps:"transform,opacity",
+        immediateRender:false, paused:true
+    });
+    const play = () => highlight.restart();
+    const stop = () => { if (!dialog.open) highlight.progress(1).pause(); };
+    form.addEventListener("booking:fit", play);
+    dialog.addEventListener("close", stop);
+    return () => {
+        form.removeEventListener("booking:fit", play);
+        dialog.removeEventListener("close", stop);
+    };
+});
+
+window.dashboardMotion?.(".student-career, .staff-career", root => {
     // 長い一覧では先頭だけに視線を誘導し、後続の行はすぐ読めるようにする。
     function reveal(selector, delay = 0) {
         const items = [...root.querySelectorAll(selector)].slice(0, 6);
@@ -42,6 +59,7 @@ window.dashboardMotion?.(".student-career", root => {
     return () => {
         changes.disconnect();
         visible.disconnect();
+        visible.takeRecords();
         graph?.revert();
         for (const tween of fields.values()) tween.revert();
     };

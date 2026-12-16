@@ -24,15 +24,6 @@
         });
         wordmark.addEventListener("pointerenter", () => scan.restart(), options);
 
-        for (const button of document.querySelectorAll(".navbar-icon-button,.account-menu-trigger,.dashboard-menu [data-index]")) {
-            const icon = button.matches("[data-index]") ? button.querySelector("svg") : button;
-            const lift = gsap.to(icon, {scale:1.08, transformOrigin:"50% 50%", duration:.15, ease:"power2.out", paused:true});
-            const update = () => {
-                if (button.matches(":focus-visible") || (matchMedia("(hover:hover)").matches && button.matches(":hover"))) lift.play();
-                else lift.reverse();
-            };
-            for (const event of ["pointerenter","pointerleave","focus","blur"]) button.addEventListener(event, update, options);
-        }
         return () => {
             listeners.abort();
             wordmark.textContent = name;

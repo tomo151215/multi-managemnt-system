@@ -7,23 +7,22 @@
     <c:param name="tab" value="documents" />
 </c:url>
 <c:url var="certificatePost" value="/app/documents/certificate" />
-<div class="${isOwner?'student-career':''}">
-<nav class="tabs tabs-border mb-6 flex-wrap" aria-label="就職活動メニュー" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
-    <c:url var="jobsUrl" value="${isOwner?'/app/career/applications':'/app/career/overview'}"/>
-    <a class="tab min-h-11" href="${jobsUrl}">${isOwner?'応募・選考':'進捗・統計'}</a>
-    <c:if test="${not isOwner}"><a class="tab min-h-11" href="${jobsUrl}?tab=teacher-reservation">会場予約</a></c:if>
-    <c:choose><c:when test="${isOwner}"><span class="tab tab-active min-h-11 font-bold" aria-current="page">履歴書・証明書</span></c:when>
-      <c:otherwise><a href="<c:url value='/app/academic/students'/>?section=documents" class="tab tab-active min-h-11 font-bold">生徒の履歴書</a></c:otherwise>
-    </c:choose>
-</nav>
-<p class="mb-6 wrap-anywhere text-sm text-base-content/80" data-no-translate>
-    <c:out value="${documents.profile.number}" />　<c:out value="${documents.profile.name}" />
+<div class="${isOwner?'student-career':'staff-career'} workspace-stack">
+<ui:careerTabs/>
+<div class="workspace-head text-sm">
+  <p class="flex flex-wrap gap-x-5 gap-y-1 wrap-anywhere text-base-content/80" data-no-translate>
+    <span><c:out value="${documents.profile.number}" />　<c:out value="${documents.profile.name}" /></span>
     <c:if test="${not empty documents.affiliation}">
-        <span class="mt-1 block">
+        <span>
             <c:out value="${documents.affiliation.department}" />　<c:out value="${documents.affiliation.course}" />　${documents.affiliation.grade}年
         </span>
     </c:if>
-</p>
+  </p>
+  <c:if test="${not isOwner}">
+    <a class="link inline-flex min-h-11 items-center" href="<c:url value='/app/academic/students'/>?section=documents"
+       hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">生徒一覧に戻る</a>
+  </c:if>
+</div>
 <div hx-boost="true" hx-target="#dashboard-page" hx-push-url="true" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
 <c:if test="${not empty certificateMail}">
     <ui:panel id="confirm-application" title="申請内容の確認" show="${true}">
@@ -44,7 +43,7 @@
   </c:when>
   <c:otherwise>
 <c:if test="${not isOwner and not empty documents.resume}">
-    <ui:panel id="edit-resume" title="履歴書" show="${true}">
+    <ui:panel id="edit-resume" title="${documents.resume.id == 0 ? '履歴書を新しく作成' : '履歴書を編集'}" show="${true}">
         <div hx-boost="false">
         <c:set var="draft" value="${empty submittedResume ? documents.resume : submittedResume}" />
         <%@ include file="resume.jspf" %>
@@ -52,46 +51,51 @@
     </ui:panel>
 </c:if>
         <div class="${isOwner ? 'document-desks' : 'max-w-2xl'}">
-            <section class="workspace-panel" aria-labelledby="resume-list-title">
-                <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-                    <h2 id="resume-list-title" class="text-xl font-bold">履歴書</h2>
+            <section class="workspace-panel @container" aria-labelledby="resume-list-title">
+                <div class="workspace-head mb-4">
+                    <h2 id="resume-list-title">履歴書</h2>
                     <a href="<c:out value='${documentList}' />&amp;resume=new" class="btn btn-primary">新しく作成</a>
                 </div>
                 <c:if test="${resumeSaved}">
                     <p class="alert alert-soft alert-success mb-4" role="status">履歴書を保存しました。</p>
                 </c:if>
-                <form action="<c:url value='/app/documents/index' />" class="mb-4 flex flex-wrap items-end gap-2" method="get">
+                <form action="<c:url value='/app/documents/index' />" method="get"
+                      class="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 @md:grid-cols-[minmax(0,1fr)_12rem_auto]">
                     <input type="hidden" name="student" value="${documents.studentId}">
                     <input type="hidden" name="tab" value="documents">
-                    <label class="min-w-36 flex-1 text-sm font-semibold">タイトル
-                        <input class="input mt-2 w-full text-base font-normal" type="search" name="q" value="<c:out value='${param.q}' />">
+                    <label class="col-span-full min-w-0 text-sm font-semibold @md:col-span-1">タイトル
+                        <input class="input mt-1 w-full text-base font-normal" type="search" name="q" value="<c:out value='${param.q}' />">
                     </label>
-                    <label class="text-sm font-semibold">並べ替え
-                        <select name="sort" class="select mt-2 block w-auto text-base font-normal">
+                    <label class="min-w-0 text-sm font-semibold">並べ替え
+                        <select name="sort" class="select mt-1 w-full text-base font-normal">
                             <option value="date">記載日の新しい順</option>
                             <option value="title" ${param.sort == 'title' ? 'selected' : ''}>タイトル順</option>
                         </select>
                     </label>
                     <button class="btn">検索</button>
                 </form>
+                <c:if test="${not empty param.q}">
+                    <a class="link mb-3 inline-flex min-h-11 items-center text-sm" href="<c:out value='${documentList}' />">すべての履歴書を表示</a>
+                </c:if>
                 <c:choose>
                     <c:when test="${empty documents.resumes}">
-                        <p class="border-t border-base-300 py-5 text-sm leading-6">
-                            ${empty param.q ? '保存した履歴書はありません。タイトルだけでも保存できます。' : '該当する履歴書がありません。タイトルを変更してください。'}
+                        <p class="border-t border-base-300 pt-4 text-sm leading-6" role="status">
+                            ${empty param.q ? '保存した履歴書はありません。タイトルだけでも保存できます。' : '該当する履歴書がありません。別のタイトルで検索してください。'}
                         </p>
                     </c:when>
                     <c:otherwise>
-                        <ul class="divide-y divide-base-300 border-y border-base-300">
+                        <ul class="divide-y divide-base-300 border-t border-base-300">
                             <c:forEach var="item" items="${documents.resumes}">
-                                <li class="flex flex-wrap items-center justify-between gap-3 py-4">
+                                <li class="grid items-center gap-3 py-4 last:pb-0 @sm:grid-cols-[minmax(0,1fr)_auto]">
                                     <div class="min-w-0 wrap-anywhere">
-                                        <p class="font-semibold" data-no-translate><c:out value="${item.title}" /></p>
-                                        <p class="mt-1 text-sm text-base-content/80">記載日　<c:out value="${item.writtenOn}" default="未入力" /></p>
+                                        <p id="resume-title-${item.id}" class="font-semibold" data-no-translate><c:out value="${item.title}" /></p>
+                                        <p class="mt-1 text-sm text-base-content/80">記載日　<span class="tabular-nums"><c:out value="${item.writtenOn}" default="未入力" /></span></p>
                                     </div>
-                                    <div class="flex flex-wrap items-center gap-2">
-                                    <a href="<c:out value='${documentList}' />&amp;resume=${item.id}&amp;preview=1" class="btn">プレビュー</a>
-                                    <a href="<c:out value='${documentList}' />&amp;resume=${item.id}" class="btn shrink-0"
-                                       aria-label="<c:out value='${item.title}' />を編集する">編集</a>
+                                    <div class="grid grid-cols-2 gap-2 @sm:flex">
+                                        <a href="<c:out value='${documentList}' />&amp;resume=${item.id}" class="btn"
+                                           aria-describedby="resume-title-${item.id}">編集</a>
+                                        <a href="<c:out value='${documentList}' />&amp;resume=${item.id}&amp;preview=1" class="btn"
+                                           aria-describedby="resume-title-${item.id}">プレビュー</a>
                                     </div>
                                 </li>
                             </c:forEach>
@@ -100,19 +104,21 @@
                 </c:choose>
             </section>
             <c:if test="${isOwner}">
-                <div class="workspace-panel certificate-desk space-y-4">
-                    <h2 class="text-xl font-bold">証明書</h2>
-                    <p class="quiet">成績証明書・卒業見込み証明書の申請文面を作成します。</p>
-                    <ol class="steps steps-vertical">
-                        <li class="step step-primary">申請内容を入力</li>
-                        <li class="step">宛先と文面を確認</li>
-                        <li class="step">Gmailで送信</li>
-                    </ol>
-                    <button class="btn w-full" type="button" data-dialog="apply-certificate">証明書を申請</button>
-                    <ui:panel id="apply-certificate" title="証明書申請" show="${not empty certificateError or param.mode=='edit'}">
+                <section class="workspace-panel space-y-3" aria-labelledby="certificate-title">
+                    <div class="workspace-head"><h2 id="certificate-title">証明書</h2></div>
+                    <p class="text-sm leading-6">成績証明書・卒業見込み証明書を申請できます。文面を確認し、Gmailで担当者に送信してください。</p>
+                    <c:choose>
+                        <c:when test="${empty certificateBlock}">
+                            <button class="btn w-full" type="button" data-dialog="apply-certificate" aria-haspopup="dialog">証明書を申請</button>
+                        </c:when>
+                        <c:otherwise>
+                            <p class="alert alert-soft alert-warning" role="status"><c:out value="${certificateBlock}" /></p>
+                        </c:otherwise>
+                    </c:choose>
+                    <ui:panel id="apply-certificate" title="証明書申請" show="${certificateBlocked or not empty certificateError or param.mode=='edit'}">
                         <div hx-push-url="false"><%@ include file="certificate.jspf" %></div>
                     </ui:panel>
-                </div>
+                </section>
             </c:if>
         </div>
   </c:otherwise>

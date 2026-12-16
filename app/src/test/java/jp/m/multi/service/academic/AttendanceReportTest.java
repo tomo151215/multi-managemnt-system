@@ -53,6 +53,24 @@ class AttendanceReportTest {
         assertEquals(2, s.total());
     }
 
+    @Test void templatesStartingOnOrAfterExitCannotCloseTheYear() {
+        var plans = List.of(version(NEXT_MONDAY, END, 1, 0, 0));
+        Subject missing = AttendanceReport.subjects(plans, List.of(), NEXT_MONDAY, NEXT_MONDAY.minusDays(1)).getFirst();
+        assertFalse(missing.ready());
+        assertFalse(missing.yearClosed());
+        assertEquals("設定未完了", missing.getOutlook());
+    }
+
+    @Test void confirmedEventIsCountedButTheYearDoesNotCloseWhileTheLastPeriodIsInProgress() {
+        var plans = List.of(version(START, END, 1, 0, 0));
+        var ongoing = new Count(1, 1, "PRESENT", true, 3, true);
+        var report = AttendanceReport.subjects(plans, List.of(ongoing), END.plusDays(1), END).getFirst();
+        assertEquals(3, report.total());
+        assertEquals(3, report.credited());
+        assertFalse(report.yearClosed());
+        assertEquals("見込み必要数達成", report.getOutlook());
+    }
+
     @Test void zeroForecastInLastWeekBecomesFinalOnlyAfterEveryCountableLessonIsConfirmed() {
         var plans = List.of(version(START, END, 1, 0, 0));
         var done = new Count(1, 1, "PRESENT", true, 2);

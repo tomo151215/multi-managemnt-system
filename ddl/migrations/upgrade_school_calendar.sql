@@ -38,3 +38,5 @@ WHERE s.venue_code='SCHOOL' AND s.state_code='PLANNED' AND s.starts_at IS NOT NU
 COMMIT;
 DROP PROCEDURE migrate_school_dates;
 SOURCE schema/calendar_rules.sql
+SOURCE schema/lesson_insert.sql
+SOURCE schema/booking_rules.sql

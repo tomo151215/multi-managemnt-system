@@ -11,7 +11,7 @@
     <button type="button" data-kind="${day.kind}" class="tone-chip" aria-current="${day.date == schedule.today ? 'date' : 'false'}"
             aria-label="${day.getDateLabel()} ${day.getKindLabel()} <c:out value='${day.holiday}'/> 学校予定${day.items.size()}件"
             title="${day.getKindLabel()} <c:out value='${day.holiday}'/>" aria-haspopup="dialog"
-            hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}">${day.date.dayOfMonth}<c:if test="${not schedule.staff and not empty day.items}"><i aria-hidden="true"></i></c:if></button>
+            hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}">${day.date.dayOfMonth}<c:if test="${not empty day.items}"><i aria-hidden="true"></i></c:if></button>
     <c:if test="${day.date.dayOfMonth == day.date.lengthOfMonth()}"></div></section></c:if>
   </c:forEach>
 </div>

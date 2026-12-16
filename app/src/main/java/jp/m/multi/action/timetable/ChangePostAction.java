@@ -27,12 +27,7 @@ public class ChangePostAction extends Action {
             LocalDate date=LocalDate.parse(value(request,"date"));
             long curriculum=Long.parseLong(value(request,"curriculum"));
             target+="?date="+date+"&curriculum="+curriculum;
-            String action=value(request,"action");
-            String display=switch(action) {
-                case "SAVE" -> value(request,"display");
-                case "CANCEL","RESTORE" -> action;
-                default -> throw new IllegalArgumentException("変更操作を選択してください。");
-            };
+            String display=display(value(request,"action"),value(request,"display"));
             var edit=new Edit(date,curriculum,value(request,"revision"),Integer.parseInt(value(request,"slot")),
                     display,Long.parseLong(value(request,"content")),Long.parseLong(value(request,"event")),
                     value(request,"eventName").strip());
@@ -44,6 +39,12 @@ public class ChangePostAction extends Action {
             request.getSession().setAttribute("changeError",e.getMessage());
         }
         Web.redirect(request,response,target);
+    }
+
+    static String display(String action,String kind) {
+        if ("CANCEL".equals(action) || "RESTORE".equals(action)) return action;
+        if ("SAVE".equals(action) && Set.of("NORMAL","EXAM","EVENT").contains(kind)) return kind;
+        throw new IllegalArgumentException("変更操作と授業区分を選択してください。");
     }
 
     private static String value(HttpServletRequest request,String key) {

@@ -1,24 +1,29 @@
 <%@ page pageEncoding="UTF-8" %>
-<article class="card border border-base-300 bg-base-100">
-  <div class="card-body">
-    <div class="workspace-head"><h2>${record.year}年度の履修科目</h2>
-      <p class="text-sm">履修 <strong>${record.gradeSummary.subjects}</strong> 科目　学期評価 ${record.gradeSummary.publishedMarks} 件
-        <c:if test="${record.gradeSummary.mean!=null}">　公開平均 <strong class="ink"><fmt:formatNumber value="${record.gradeSummary.mean}" maxFractionDigits="2"/> 点</strong></c:if>
+<section class="workspace-stack">
+  <div class="workspace-panel space-y-2">
+    <div class="workspace-head"><h2><span>${record.year}年度</span> <span>履修科目</span></h2>
+      <p class="text-sm">履修 <strong>${record.gradeSummary.subjects}</strong> 科目　<span>公開済みの学期評価</span> ${record.gradeSummary.publishedMarks} <span>件</span>
+        <c:if test="${record.gradeSummary.mean!=null}">　<span>公開平均</span> <strong class="ink"><fmt:formatNumber value="${record.gradeSummary.mean}" minFractionDigits="2" maxFractionDigits="2"/> <span>点</span></strong></c:if>
       </p>
     </div>
     <form method="get" action="${meUrl}" hx-get="${meUrl}" hx-target="#student-results" hx-trigger="change, submit" class="my-2 flex flex-wrap items-end gap-3">
       <input type="hidden" name="year" value="${record.year}"><input type="hidden" name="tab" value="grades">
       <%@ include file="record-context.jspf" %>
-      <label class="fieldset"><span class="fieldset-label">評価期間</span><select class="select select-sm w-auto" name="term">
+      <label class="grid gap-1 text-sm"><span>評価期間</span><select class="select w-auto" name="term">
         <c:forEach var="i" begin="0" end="3"><option value="${i}" ${filters.term == i ? 'selected' : ''}>${periods[i]}</option></c:forEach>
       </select></label>
-      <label class="fieldset"><span class="fieldset-label">公開状況</span><select class="select select-sm w-auto" name="publication">
+      <label class="grid gap-1 text-sm"><span>公開状況</span><select class="select w-auto" name="publication">
         <option value="all">すべて</option><option value="public" ${filters.publication == 'public' ? 'selected' : ''}>公開済み</option>
         <option value="unpublished" ${filters.publication == 'unpublished' ? 'selected' : ''}>未公開・算出前</option>
       </select></label>
-      <button class="btn btn-sm btn-primary">絞り込む</button>
+      <button class="btn btn-primary">絞り込む</button>
+        <c:url var="gradeReset" value="${recordPath}">
+          <c:forEach var="entry" items="${recordContext}"><c:param name="${entry.key}" value="${entry.value}"/></c:forEach>
+          <c:param name="year" value="${record.year}"/><c:param name="tab" value="grades"/>
+        </c:url>
+        <a class="btn btn-ghost" hx-target="#student-tabs" href="<c:out value='${gradeReset}'/>">絞り込みを解除</a>
     </form>
     <c:if test="${staffView}"><p class="text-sm text-base-content/80">順位・科目平均・偏差値には、非公開の保存済み成績も含まれます。</p></c:if>
-    <jsp:include page="results.jsp" />
   </div>
-</article>
+  <jsp:include page="results.jsp" />
+</section>

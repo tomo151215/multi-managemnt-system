@@ -64,6 +64,23 @@ CALL mms_design_expect_error('6.3 他人の履修で出欠対象を作成',1452,
     'INSERT INTO lesson_student(lesson_id,student_id,offering_id) VALUES(@pending,20000001,@pending_offering)');
 CALL mms_design_expect_error('6.3 対象者が欠けた確定',1644,
     'UPDATE lesson SET confirmed_at=TIMESTAMP(day_date,ends_at) WHERE lesson_id=@pending');
+-- 卒業日以降の名簿は除外。卒業日前の履修は残したまま他の生徒の出欠を確定できる。
+SAVEPOINT before_exit_boundary;
+SELECT l.lesson_id,MIN(r.student_id) INTO @boundary_lesson,@exit_student
+FROM lesson l JOIN lesson_student r USING(lesson_id)
+WHERE l.day_date='2026-12-15' AND l.lesson_kind='NORMAL' AND l.confirmed_at IS NULL
+  AND l.layout_id IS NOT NULL AND l.ends_at<='18:00'
+GROUP BY l.lesson_id HAVING COUNT(*)>1 ORDER BY l.lesson_id LIMIT 1;
+INSERT INTO attendance(lesson_id,student_id,attendance_code)
+SELECT lesson_id,student_id,'PRESENT' FROM lesson_student WHERE lesson_id=@boundary_lesson;
+INSERT INTO student_exit(student_id,exit_on,exit_kind) VALUES(@exit_student,'2026-12-15','GRADUATED');
+CALL mms_design_expect_error('3.1 卒業当日の生徒を含む名簿での確定',1644,
+    'UPDATE lesson SET confirmed_at=TIMESTAMP(day_date,ends_at) WHERE lesson_id=@boundary_lesson');
+DELETE FROM attendance WHERE lesson_id=@boundary_lesson AND student_id=@exit_student;
+DELETE FROM lesson_student WHERE lesson_id=@boundary_lesson AND student_id=@exit_student;
+UPDATE lesson SET confirmed_at=TIMESTAMP(day_date,ends_at) WHERE lesson_id=@boundary_lesson;
+SELECT '3.1 卒業当日の対象者を除いて確定' AS passed;
+ROLLBACK TO SAVEPOINT before_exit_boundary;
 CALL mms_design_expect_error('8.1 朝HRへの点数',1452,
     'INSERT INTO term_grade(offering_id,student_id,score) VALUES(@hr,@hr_student,80)');
 CALL mms_design_expect_error('8.1 100点超',3819,
@@ -143,6 +160,16 @@ INSERT INTO mms_design_assertion VALUES (EXISTS(
     WHERE b.selection_id=@old_id AND b.starts_at=@old_start AND b.ends_at=@old_end AND s.row_version=@version
     AND s.starts_at=@old_selection_start));
 SELECT '10.4 旧予約・選考日時・版番号の保持' AS passed;
+-- 既存の予約間の空き時間でも、実施済みの選考記録を未来の予約に差し替えない。
+SELECT s.selection_id,s.row_version INTO @done_id,@done_version
+FROM selection_step s JOIN job_application a USING(application_id)
+WHERE s.state_code='DONE' AND a.student_id=20000001 ORDER BY s.selection_id LIMIT 1;
+INSERT INTO mms_design_assertion VALUES (@done_id IS NOT NULL);
+SET @gap_start=ADDTIME(@old_end,'00:05:00'),@gap_end=ADDTIME(@old_end,'00:15:00');
+CALL mms_design_expect_error('10.4 実施済みの選考の再予約を拒否',1644,
+    'CALL replace_school_booking(@done_id,@done_version,20001001,@room,@booking_day,@gap_start,@gap_end,TIMESTAMP(@booking_day,@gap_start),TIMESTAMP(@booking_day,@gap_end))');
+INSERT INTO mms_design_assertion VALUES (EXISTS(
+    SELECT 1 FROM selection_step WHERE selection_id=@done_id AND state_code='DONE' AND row_version=@done_version));
 INSERT INTO mms_design_assertion VALUES
   (CEIL(2*(60+5*8)/3)-36=31 AND 100*(CEIL(2*(60+5*8)/3)-36)/(5*8)=77.5),
   ((80+79)/2=79.5 AND (80+79)/2<80);

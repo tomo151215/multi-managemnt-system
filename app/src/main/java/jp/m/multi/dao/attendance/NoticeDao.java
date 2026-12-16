@@ -5,7 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.ConcurrentModificationException;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import jp.m.multi.dto.attendance.AttendancePage.*;
 
 public final class NoticeDao {
@@ -61,10 +63,17 @@ public final class NoticeDao {
 
     // 連絡がまだない場合も、親となる生徒行で初回作成を直列化する。
     public void replace(Connection c, NoticeChange change) throws SQLException {
-        try (var st = c.prepareStatement("SELECT student_id FROM student WHERE student_id=? FOR UPDATE")) {
+        try (var st = c.prepareStatement("""
+                SELECT x.exit_on FROM student s LEFT JOIN student_exit x USING(student_id)
+                WHERE s.student_id=? FOR UPDATE
+                """)) {
             st.setLong(1, change.student());
             try (var r = st.executeQuery()) {
                 if (!r.next()) throw new IllegalArgumentException("対象の生徒が見つかりません。");
+                LocalDate exit = r.getObject(1, LocalDate.class);
+                if (!change.delete() && exit != null && !change.date().isBefore(exit)) {
+                    throw new IllegalArgumentException("卒業・退学日以降の事前連絡は登録できません。");
+                }
             }
         }
         long current = -1;
@@ -76,7 +85,7 @@ public final class NoticeDao {
             }
         }
         if (current != change.version() || (current < 0 && change.delete())) {
-            throw new IllegalArgumentException("事前連絡が変更されました。現在の内容を確認してください。");
+            throw new ConcurrentModificationException("事前連絡が変更されました。現在の内容を確認してください。");
         }
         if (current >= 0) {
             // fk_notice_period_1 は NO ACTION。終日へ変更する場合も子行を先に除く。
@@ -101,7 +110,8 @@ public final class NoticeDao {
             st.setObject(2, change.date());
             st.setString(3, change.whole().isEmpty() ? "PERIOD" : "ALL");
             st.setString(4, change.whole().isEmpty() ? null : change.whole());
-            st.setLong(5, current + 1);
+            // 削除後に同じ生徒・日付で再作成されても、旧画面の版番号で上書きさせない。
+            st.setLong(5, current < 0 ? ThreadLocalRandom.current().nextLong(1, Long.MAX_VALUE / 2) : current + 1);
             st.executeUpdate();
         }
         try (var st = c.prepareStatement(

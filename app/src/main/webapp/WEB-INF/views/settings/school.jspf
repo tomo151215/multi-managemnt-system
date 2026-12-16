@@ -1,20 +1,22 @@
 <%@ page pageEncoding="UTF-8" %>
-<div class="mb-4"><a class="link text-sm underline-offset-4" href="<c:url value='/app/settings/plan'/>">登録した学期・課程・開講科目・時限を訂正</a></div>
-<h2 class="text-lg font-bold">学校情報</h2>
-<p class="mt-2 text-sm leading-6 text-base-content/80">選考会場を予約できる時間は、平日の開校日で共通です。時間を短縮する場合は、先に時間外の予約を変更してください。</p>
-<form class="mt-4 flex flex-wrap items-end gap-4" action="${schoolUrl}" method="post">
+<header class="workspace-head"><h2>学校情報</h2></header>
+<p class="quiet mt-2">選考会場を予約できる時間は、平日の開校日で共通です。時間を短縮する場合は、先に時間外の予約を変更してください。</p>
+<form class="mt-4 grid grid-cols-2 items-end gap-3 text-sm font-semibold md:grid-cols-[minmax(0,1fr)_9rem_9rem_auto]" action="${schoolUrl}" method="post" data-settings-times>
     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
     <input type="hidden" name="version" value="${empty school ? -1 : school.version}">
     <input type="hidden" name="tab" value="index">
-    <label class="grid w-full gap-2 text-sm md:w-80">学校名
+    <label class="col-span-2 grid gap-2 md:col-auto">学校名
         <input class="input w-full" name="name" maxlength="150" required value="<c:out value='${school.name}' />">
     </label>
-    <label class="grid gap-2 text-sm">開校時刻
-        <input class="input w-32" name="opens" placeholder="08:00" required value="<c:out value='${school.opens}' />">
+    <label class="grid gap-2">開校時刻
+        <input class="input w-full" name="opens" placeholder="08:00" pattern="${clockFormat}" required value="<c:out value='${school.opens}' />">
     </label>
-    <label class="grid gap-2 text-sm">閉校時刻
-        <input class="input w-32" name="closes" placeholder="18:00" required value="<c:out value='${school.closes}' />">
+    <label class="grid gap-2">閉校時刻
+        <input class="input w-full" name="closes" placeholder="18:00" pattern="${clockFormat}" required value="<c:out value='${school.closes}' />">
     </label>
-    <button class="btn btn-primary">学校情報を保存</button>
+    <button class="btn btn-primary col-span-2 md:col-auto">学校情報を保存</button>
 </form>
-<h2 class="mt-9 text-lg font-bold" id="settings-heading">年度と学期</h2>
+<header class="workspace-head mt-6 border-t border-base-300 pt-5">
+    <h2 id="settings-heading">年度と学期</h2>
+    <a class="btn" href="${planUrl}#terms">学期を訂正</a>
+</header>

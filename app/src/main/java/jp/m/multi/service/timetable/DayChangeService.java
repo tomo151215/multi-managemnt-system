@@ -60,7 +60,7 @@ public final class DayChangeService {
         } catch (SQLException e) {
             if ("45000".equals(e.getSQLState()))
                 throw new IllegalArgumentException("授業を変更できません。確定出欠、座席表の適用期間、教員・教室・生徒・座席の重複を確認してください。",e);
-            if ("23000".equals(e.getSQLState()) || "40001".equals(e.getSQLState()))
+            if (e.getErrorCode()==1205 || "23000".equals(e.getSQLState()) || "40001".equals(e.getSQLState()))
                 throw new IllegalArgumentException("配置の重複または同時更新を検出しました。時間割を確認してください。",e);
             throw e;
         }

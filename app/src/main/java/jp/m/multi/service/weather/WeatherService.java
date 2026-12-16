@@ -14,6 +14,7 @@ import jp.m.multi.dao.weather.WeatherCacheDao;
 import jp.m.multi.dao.weather.WeatherCacheDao.Entry;
 import jp.m.multi.dto.weather.WeatherForecast;
 import jp.m.multi.dto.weather.WeatherForecast.Day;
+import jp.m.multi.util.FailureLog;
 
 public final class WeatherService {
     private static final System.Logger LOG = System.getLogger(WeatherService.class.getName());
@@ -57,8 +58,8 @@ public final class WeatherService {
         return true;
     }
 
-    // 起動時・定時・画面要求で共通の処理。複数サーバー間はDBの比較更新で排他する。
-    public synchronized WeatherForecast forecast() throws SQLException {
+    // DBの比較更新で排他し、別の要求が通信中でも前回の予報と再読込時刻を返す。
+    public WeatherForecast forecast() throws SQLException {
         LocalDateTime start = now();
         LocalDate today = start.toLocalDate();
         Entry entry = cache.read();
@@ -97,7 +98,7 @@ public final class WeatherService {
             var merged = days.stream().map(day -> day.fillMissingFrom(byDate.get(day.date()))).toList();
             if (slot(now()).equals(slot(attempt))) cache.save(merged, attempt);
         } catch (IOException e) {
-            LOG.log(System.Logger.Level.WARNING, "宮崎市の前回予報を使用します。{0}", e.getMessage());
+            LOG.log(System.Logger.Level.WARNING, "宮崎市の前回予報を使用します。{0}", FailureLog.summary(e));
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

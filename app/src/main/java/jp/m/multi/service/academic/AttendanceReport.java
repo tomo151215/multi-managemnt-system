@@ -46,8 +46,8 @@ final class AttendanceReport {
             for (Plan row : rows) {
                 if (row.term() != term || !row.enrolled()) continue;
                 name = row.name();
+                if (row.start().isAfter(until)) continue;
                 termEnd = row.end().isBefore(until) ? row.end() : until;
-                if (row.start().isAfter(termEnd)) continue;
                 if (!row.timetableReady() || row.validFrom() == null) {
                     ready = false;
                     continue;
@@ -66,7 +66,8 @@ final class AttendanceReport {
                 segments.add(segment);
                 remaining += segment.getRemaining();
             }
-            if (coveredUntil != null && coveredUntil.isBefore(termEnd)) ready = false;
+            // 異動日以降の版しかない場合も、在籍期間の予測は未設定。
+            if (termEnd != null && (coveredUntil == null || coveredUntil.isBefore(termEnd))) ready = false;
         }
         int total = 0;
         int recognized = 0;
@@ -74,6 +75,8 @@ final class AttendanceReport {
         // 残り予測0でも、今週の予定授業や授業全体が未確定の実績があれば年度確定にしない。
         boolean complete = ready && remaining == 0;
         for (Count count : counts) {
+            // 行事の一括確定では後続時限にも保存済み出欠がある。終了するまでは年度末判定を保留する。
+            if (count.unfinished()) complete = false;
             if (count.status() == null) {
                 complete = false;
             } else {

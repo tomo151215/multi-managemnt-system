@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.sql.SQLException;
 import java.util.NoSuchElementException;
 import jp.m.multi.action.Action;
+import jp.m.multi.action.CreateToken;
 import jp.m.multi.config.AppContext;
 import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.dto.documents.DocumentPage;
@@ -47,6 +48,7 @@ abstract class DocumentAction extends Action {
     static void render(HttpServletRequest request, HttpServletResponse response, DocumentPage page)
             throws ServletException, IOException {
         request.setAttribute("documents", page);
+        if (page.resume()!=null && page.resume().id()==0) CreateToken.issue(request,"resume",page.studentId());
         request.setAttribute("certificateBlock", DocumentService.blockedReason(page));
         boolean student = Web.getLoginUser(request).getAccountType() == jp.m.multi.dto.auth.AccountType.STUDENT;
         request.setAttribute("activeTab", "documents");

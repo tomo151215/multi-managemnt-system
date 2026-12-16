@@ -60,7 +60,7 @@ class AcademicPdfTest {
     }
 
     @Test void includesFullNoteEvenWhenItNeedsAnotherPage() throws IOException {
-        try (var doc = Loader.loadPDF(AcademicPdf.attendance(attendance("学校連絡\n".repeat(75) + "連絡終了")))) {
+        try (var doc = Loader.loadPDF(AcademicPdf.attendance(attendance("学校連絡\n".repeat(39) + "連絡終了")))) {
             assertTrue(doc.getNumberOfPages() > 1);
             String text = Normalizer.normalize(new PDFTextStripper().getText(doc), Normalizer.Form.NFKC);
             for (String label : List.of("T001", "出席実績", "80.00%", "77.50%", "連絡終了")) {

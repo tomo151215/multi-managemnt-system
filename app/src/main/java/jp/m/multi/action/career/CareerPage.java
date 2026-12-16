@@ -9,6 +9,7 @@ import java.util.UUID;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jp.m.multi.action.CreateToken;
 import jp.m.multi.config.AppContext;
 import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.career.Career.Filter;
@@ -45,21 +46,32 @@ final class CareerPage {
                 req.setAttribute("requestToken",UUID.randomUUID().toString());
                 var filters = new Filter(search, f.value("state",""),f.value("kind",""),f.value("result",""),
                         f.value("cohort","course"),f.value("sort","number"),Long.parseLong(f.value("student","0")),
-                        Long.parseLong(f.value("application","0")),Integer.parseInt(f.value("page","1")));
+                        Long.parseLong(f.value("application","0")),Integer.parseInt(f.value("page","1")),
+                        "mine".equals(f.value("scope","all")));
                 req.setAttribute("filters",filters);
                 var overview=service.load(actor,filters);
                 req.setAttribute("overview",overview);
                 if (overview.detail()==null) {
-                    req.setAttribute("master",service.companies(actor,Long.parseLong(f.value("company","0")),
-                            master ? f.value("companySearch","") : ""));
+                    var companies=service.companies(actor,Long.parseLong(f.value("company","0")),
+                            master ? f.value("companySearch","") : "");
+                    req.setAttribute("master",companies);
+                    if (staff) {
+                        if (companies.selected()==null) CreateToken.issue(req,"company",0);
+                        else CreateToken.issue(req,"office",companies.selected().id());
+                    }
                 }
                 if(staff && overview.detail()==null) {
                     String applications=f.value("maxApplications","");
                     String offers=f.value("maxOffers","");
-                    req.setAttribute("support",service.support(overview.students(),filters.cohort(),
+                    var candidates=overview.students().stream()
+                            .filter(s -> filters.includes(s,actor.getProfileId())).toList();
+                    req.setAttribute("candidates",candidates);
+                    var support=service.support(overview.students(),filters.cohort(),
                             applications.isEmpty()?Integer.MAX_VALUE:Integer.parseInt(applications),
                             offers.isEmpty()?Integer.MAX_VALUE:Integer.parseInt(offers),
-                            "1".equals(f.value("attention",""))));
+                            "1".equals(f.value("attention","")));
+                    req.setAttribute("support",support.stream()
+                            .filter(s -> filters.includes(s.counts(),actor.getProfileId())).toList());
                 }
             } else if (tab.equals(staff ? "teacher-reservation" : "reservations")) {
                 String date=f.value("date","");

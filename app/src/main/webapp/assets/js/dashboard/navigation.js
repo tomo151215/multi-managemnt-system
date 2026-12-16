@@ -51,18 +51,28 @@
         const error = document.getElementById("navigation-error");
         if (error) error.remove();
     }
-    function error(message) {
+    function error(message, source) {
         clearError();
         const main = document.getElementById("main-content");
         if (!main) return;
         const box = document.createElement("div");
         box.id = "navigation-error";
-        box.className = "alert alert-error mb-4";
+        box.className = "alert alert-error alert-soft mb-4";
         box.setAttribute("role", "alert");
         box.textContent = window.dashboardI18n
             ? window.dashboardI18n.translate(message)
             : message;
-        main.prepend(box);
+        // モーダル表示中は背後の本文を操作・読み上げできない。入力を残したままその場で知らせる。
+        const dialog = source?.closest("dialog[open]");
+        const body = dialog?.querySelector(".dialog-body");
+        if (body) {
+            body.prepend(box);
+            dialog.querySelector(".modal-box").scrollTop = 0;
+            dialog.addEventListener("close", () => box.remove(), { once: true });
+        } else {
+            main.prepend(box);
+            main.scrollTop = 0;
+        }
     }
     function sync(focus) {
         const page = document.getElementById("dashboard-page");
@@ -74,11 +84,12 @@
             page.dataset.activeMenu === "academic" ? "students" : page.dataset.activeTab;
         const group = links.filter(link => link.dataset.menuKey === key);
         const selected = group.find(link => link.dataset.tab === tab) ?? group[0];
-        links.forEach(link => link.removeAttribute("aria-current"));
+        links.forEach(link => link.removeAttribute("data-selected-page"));
         if (selected) {
-            selected.setAttribute("aria-current", "page");
+            selected.setAttribute("data-selected-page", "");
             const details = selected.closest("details");
             if (details && matchMedia("(width >= 64rem)").matches) details.open = true;
+            document.getElementById("dashboard-menu").dispatchEvent(new Event("campus:pagechange"));
         }
         if (focus) {
             document.getElementById("main-content").scrollTop = 0;
@@ -87,7 +98,7 @@
         }
     }
     document.body.addEventListener("htmx:beforeSwap", function (event) {
-        if (!isMenu(event)) return;
+        if (event.detail.target?.id !== "dashboard-page") return;
         const xhr = event.detail.xhr;
         if (xhr !== currentRequest) {
             event.detail.shouldSwap = false;
@@ -95,7 +106,9 @@
         }
         if (xhr.status >= 400) {
             event.detail.shouldSwap = false;
-            error("画面を読み込めませんでした（HTTP " + xhr.status + "）。再度お試しください。");
+            const reason = new DOMParser().parseFromString(xhr.responseText, "text/html")
+                .querySelector("main [role=alert]")?.textContent?.trim();
+            error(reason || "画面を読み込めませんでした（HTTP " + xhr.status + "）。再度お試しください。", event.detail.elt);
             return;
         }
         const parsed = new DOMParser().parseFromString(xhr.responseText, "text/html");
@@ -105,7 +118,7 @@
             if (destination.origin === location.origin && destination.pathname.endsWith("/app/auth/login")) {
                 location.assign(destination.href);
             } else {
-                error("本文が見つかりません。ページを再読み込みしてください。");
+                error("本文が見つかりません。ページを再読み込みしてください。", event.detail.elt);
             }
         }
     });
@@ -124,9 +137,9 @@
     });
     ["htmx:sendError", "htmx:timeout"].forEach(function (name) {
         document.body.addEventListener(name, function (event) {
-            if (isMenu(event) && event.detail.xhr === currentRequest) {
+            if (event.detail.xhr === currentRequest) {
                 busy(false);
-                error("通信できませんでした。接続を確認して再度お試しください。");
+                error("通信できませんでした。接続を確認して再度お試しください。", event.detail.elt);
             }
         });
     });

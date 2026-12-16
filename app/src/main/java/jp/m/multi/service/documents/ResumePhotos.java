@@ -4,6 +4,7 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -21,12 +22,17 @@ public final class ResumePhotos {
 
     public static Path directory() {
         String override = System.getProperty("mms.resume.photos", "").strip();
-        if (!override.isEmpty()) return Path.of(override).toAbsolutePath().normalize();
-        String config = System.getProperty("app.local.config", "");
-        if (config.isBlank()) {
-            throw new IllegalArgumentException("履歴書写真の保存先が未設定です。教職員にご相談ください。");
+        try {
+            if (!override.isEmpty()) return Path.of(override).toAbsolutePath().normalize();
+            String config = System.getProperty("app.local.config", "");
+            if (!config.isBlank()) {
+                var parent=Path.of(config).toAbsolutePath().normalize().getParent();
+                if (parent!=null) return parent.resolve("resume-photos");
+            }
+        } catch (InvalidPathException ignored) {
+            // 設定値を含む例外文を画面に返さない。
         }
-        return Path.of(config).toAbsolutePath().getParent().resolve("resume-photos");
+        throw new IllegalArgumentException("履歴書写真の保存先を確認できません。教職員にご相談ください。");
     }
 
     static Photo store(byte[] data) {
@@ -35,7 +41,14 @@ public final class ResumePhotos {
         String key = UUID.randomUUID() + ("image/jpeg".equals(type) ? ".jpg" : ".png");
         try {
             Path target = Files.createDirectories(directory()).resolve(key);
-            Files.write(target, data, StandardOpenOption.CREATE_NEW);
+            var output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW);
+            try (output) {
+                output.write(data);
+            } catch (IOException failure) {
+                // CREATE_NEW 成功後だけ、書きかけの個人写真を取り除く。
+                try { Files.deleteIfExists(target); } catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+                throw failure;
+            }
             return new Photo(key, type, data.length);
         } catch (IOException e) {
             throw new IllegalArgumentException("写真を保存できません。保存先の設定をご確認ください。");
@@ -45,14 +58,15 @@ public final class ResumePhotos {
     static void discard(Photo photo, Throwable failure) {
         try {
             Files.deleteIfExists(directory().resolve(photo.key()));
-        } catch (IOException cleanup) {
+        } catch (IOException | IllegalArgumentException cleanup) {
             failure.addSuppressed(cleanup);
         }
     }
 
     /** 所有者を含むDBの複合キーで取得済みの写真だけを受け付ける。 */
     public static byte[] read(Photo photo, Function<String, InputStream> resource) {
-        if (photo == null || photo.bytes() < 1 || photo.bytes() > MAX_BYTES) throw new IllegalArgumentException(UNAVAILABLE);
+        if (photo == null || photo.key()==null || photo.bytes() < 1 || photo.bytes() > MAX_BYTES)
+            throw new IllegalArgumentException(UNAVAILABLE);
         String key = photo.key();
         try {
             InputStream file;

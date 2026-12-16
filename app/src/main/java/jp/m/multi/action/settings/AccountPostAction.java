@@ -35,6 +35,9 @@ public class AccountPostAction extends Action {
         String operation = field(request, "operation");
         long id = 0;
         try {
+            if (request.getParameterMap().values().stream().anyMatch(values -> values.length != 1)) {
+                throw new IllegalArgumentException("入力項目が重複しています。画面を開き直してください。");
+            }
             if ("issue".equals(operation)) {
                 issue(request, response, service, actor);
                 return;
@@ -91,9 +94,8 @@ public class AccountPostAction extends Action {
     private static void saveStaff(HttpServletRequest request, HttpServletResponse response,
             AccountAdminService service, LoginUserDto actor, long id, String revision)
             throws SQLException, IOException, ServletException {
-        if (!"account".equals(field(request, "tab"))
-                || request.getParameterMap().values().stream().anyMatch(values -> values.length != 1)) {
-            throw new IllegalArgumentException("入力項目が重複しています。一覧から教職員を選択してください。");
+        if (!"account".equals(field(request, "tab"))) {
+            throw new IllegalArgumentException("一覧から教職員を選択してください。");
         }
         var current = service.staffProfile(actor, id);
         if (!current.revision().equals(revision)) {

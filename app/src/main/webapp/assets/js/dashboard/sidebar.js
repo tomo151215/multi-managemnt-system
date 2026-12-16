@@ -6,23 +6,6 @@
     const mobile = matchMedia("(width < 64rem)");
     const storageKey = "campus-sidebar-collapsed";
 
-    // 開閉とフォーカスはネイティブの details に任せ、展開時だけ選択肢の位置を示す。
-    window.gsap?.matchMedia().add("(prefers-reduced-motion: no-preference)", context => {
-        context.add("reveal", list => {
-            window.gsap.fromTo(list, { y: -4, opacity: 0.65 }, {
-                y: 0, opacity: 1, duration: 0.16, ease: "power2.out",
-                overwrite: true, clearProps: "transform,opacity"
-            });
-        });
-        const open = event => {
-            const group = event.target.closest("details");
-            if (mobile.matches || !group?.open || shell.classList.contains("is-collapsed")) return;
-            context.reveal(group.querySelector(".dashboard-submenu"));
-        };
-        menu.addEventListener("toggle", open, true);
-        return () => menu.removeEventListener("toggle", open, true);
-    });
-
     function updateToggleLabel() {
         const collapsed = shell.classList.contains("is-collapsed");
         const label = collapsed ? "メニューを展開する" : "メニューを折りたたむ";
@@ -33,6 +16,7 @@
         shell.classList.toggle("is-collapsed", collapsed);
         button.setAttribute("aria-expanded", String(!collapsed));
         updateToggleLabel();
+        markVisiblePage();
         if (remember && !mobile.matches) {
             try {
                 localStorage.setItem(storageKey, String(collapsed));
@@ -40,6 +24,17 @@
                 // 開閉操作は保存できなくても有効。
             }
         }
+    }
+
+    // 非表示の子リンクだけに現在地を付けると、下部ナビや折りたたみ時に読み上げられない。
+    function markVisiblePage() {
+        const selected = menu.querySelector("[data-selected-page]");
+        if (!selected) return;
+        const group = selected.closest("details");
+        const hidden = group && (!group.open || mobile.matches || shell.classList.contains("is-collapsed"));
+        const visible = hidden ? group.previousElementSibling : selected;
+        menu.querySelectorAll("[aria-current]").forEach(link => link.removeAttribute("aria-current"));
+        visible.setAttribute("aria-current", "page");
     }
 
     function restore() {
@@ -50,25 +45,23 @@
             // 保存領域が使えないときは画面幅に従う。
         }
         setCollapsed(!mobile.matches && collapsed);
-        menu.querySelectorAll("summary").forEach(summary => {
-            summary.tabIndex = mobile.matches ? -1 : 0;
-            summary.parentElement.open = !mobile.matches && !!summary.parentElement.querySelector("[aria-current]");
+        menu.querySelectorAll("details").forEach(group => {
+            group.open = !mobile.matches && !!group.querySelector("[data-selected-page], [aria-current]");
         });
+        markVisiblePage();
     }
 
     button.addEventListener("click", () => {
         setCollapsed(!shell.classList.contains("is-collapsed"), true);
     });
 
-    menu.addEventListener("click", event => {
-        const summary = event.target.closest("summary");
-        if (!summary) return;
-        if (mobile.matches) {
-            if (!event.target.closest("a")) event.preventDefault();
-            return;
-        }
-        if (shell.classList.contains("is-collapsed")) setCollapsed(false, true);
-        if (event.target.closest("a")) summary.parentElement.open = true;
+    menu.addEventListener("toggle", markVisiblePage, true);
+    menu.addEventListener("campus:pagechange", markVisiblePage);
+    menu.addEventListener("keydown", event => {
+        const group = event.target.closest("details");
+        if (event.key !== "Escape" || !group?.open) return;
+        group.open = false;
+        group.querySelector("summary").focus();
     });
     window.addEventListener("campus:languagechange", updateToggleLabel);
     mobile.addEventListener("change", restore);

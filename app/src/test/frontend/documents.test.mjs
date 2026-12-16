@@ -1,5 +1,40 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import vm from "node:vm";
+import { readFileSync } from "node:fs";
+
+test("履歴書の写真は5MiBまで保存でき、超過時も選択を解除して下書きを続けられる", () => {
+    const handlers = {};
+    const clear = {};
+    const error = { textContent: "容量超過" };
+    const photo = {
+        id: "resume-photo", files: [{ size: 5 * 1024 * 1024 }],
+        form: { querySelector: () => clear },
+        setCustomValidity(message) { this.message = message; },
+        setAttribute(key, value) { this[key] = value; },
+        set value(value) { assert.equal(value, ""); this.files = []; },
+        dispatchEvent(event) { handlers[event.type]({ target: this }); },
+        focus() { this.focused = true; }
+    };
+    const document = {
+        addEventListener(type, handler) { handlers[type] = handler; },
+        getElementById(id) { return id === photo.id ? photo : error; }
+    };
+    const script = new URL("../../main/webapp/assets/js/documents/forms.js", import.meta.url);
+    vm.runInNewContext(readFileSync(script, "utf8"), { document, Event });
+    handlers.change({ target: photo });
+    assert.equal(photo.message, "");
+    photo.files[0].size++;
+    handlers.change({ target: photo });
+    assert.equal(photo.message, error.textContent);
+    assert.equal(photo["aria-invalid"], "true");
+    assert.equal(clear.hidden, false);
+    handlers.click({ target: { closest: selector => selector === "[data-clear-photo]" } });
+    assert.equal(photo.message, "");
+    assert.equal(photo["aria-invalid"], "false");
+    assert.equal(clear.hidden, true);
+    assert.equal(photo.focused, true);
+});
 
 test("履歴書の経歴を1パートにまとめ、写真、CSRF、表示順、削除指定を維持する", async () => {
     const handlers = new Map();

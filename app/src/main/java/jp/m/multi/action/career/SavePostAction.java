@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jp.m.multi.action.Action;
+import jp.m.multi.action.CreateToken;
 import jp.m.multi.config.AppContext;
 import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.career.CareerForm;
@@ -22,7 +23,10 @@ public final class SavePostAction extends Action {
         try {
             var operation=form.value("operation","");
             if (operation.equals("company") || operation.equals("office")) {
-                base+="?tab=overview&master=1&company="+form.number("company");
+                if (actor.getAccountType()!=AccountType.STAFF) throw new SecurityException();
+                long company=form.number("company");
+                base+="?tab=overview&master=1&company="+company;
+                if (form.number(operation)==0) CreateToken.consume(req,operation,company);
             } else if (!operation.equals("create")) {
                 base+="?tab=overview&application="+form.number("application");
             }

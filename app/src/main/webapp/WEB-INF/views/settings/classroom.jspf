@@ -1,4 +1,9 @@
 <%@ page pageEncoding="UTF-8" %>
-<h2 id="settings-heading" class="text-lg font-bold">教室と座席表の履歴</h2>
-<a href="<c:url value='/app/settings/seating' />?tab=classroom" class="btn btn-primary mt-3">座席表の作成・席替え</a>
-<p class="mt-2 text-sm text-base-content/80">使用可能席は、座席表で使用不可とした位置を除いた席数です。選考用の部屋には授業の座席表はありません。</p>
+<header class="workspace-head">
+    <h2 id="settings-heading">教室と座席表の履歴</h2>
+    <div class="flex flex-wrap gap-2">
+        <a href="<c:url value='/app/settings/seating' />?tab=classroom" class="btn btn-primary">座席表の作成・席替え</a>
+        <a class="btn" href="${editMasterUrl}?kind=room">教室名・用途の確認・訂正</a>
+    </div>
+</header>
+<p class="quiet mt-2">使用可能席は、座席表で使用不可とした位置を除いた席数です。選考用の部屋には授業の座席表はありません。</p>

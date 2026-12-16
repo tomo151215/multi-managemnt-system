@@ -4,21 +4,32 @@
 <c:set var="editable" value="${not staffView and app.state != 'REJECTED' and app.state != 'WITHDRAWN' and app.state != 'CANCELLED'}" />
 <div class="workspace-stack">
 <section class="workspace-panel career-detail">
-<a class="link link-hover mb-4 inline-block text-sm font-bold" href="${careerUrl}">応募一覧に戻る</a>
+<a class="link link-hover mb-2 inline-flex min-h-11 items-center gap-2 text-sm font-bold" href="<c:out value='${listUrl}'/>"><span aria-hidden="true">‹</span>応募一覧に戻る</a>
 <header class="flex flex-wrap items-start justify-between gap-3">
-    <div class="min-w-0 wrap-anywhere" data-no-translate>
-        <h2 class="text-xl font-bold"><c:out value="${app.company}" /></h2>
+    <div class="min-w-0 wrap-anywhere">
+        <h2 class="text-xl font-bold" data-no-translate><c:out value="${app.company}" /></h2>
         <c:if test="${not empty app.officeName}">
-            <p class="mt-1 font-semibold"><c:out value="${app.officeName}"/></p>
-            <p class="quiet"><c:out value="${app.officeAddress}"/></p>
+            <p class="mt-1 font-semibold" data-no-translate><c:out value="${app.officeName}"/></p>
+            <p class="quiet" data-no-translate><c:out value="${app.officeAddress}"/></p>
         </c:if>
-        <p class="mt-2 text-sm"><c:out value="${app.student}" />　作成日 ${app.opened}</p>
+        <p class="quiet mt-1"><c:if test="${staffView}"><span data-no-translate><c:out value="${app.student}" /></span>　</c:if><span>作成日</span> <time>${app.opened}</time></p>
     </div>
-    <span class="badge badge-primary badge-lg">${progress[app.state]}</span>
+    <span class="career-status" data-state="${app.state}"><span class="badge badge-soft badge-primary">${progress[app.state]}</span></span>
 </header>
+<details class="mt-2 text-sm">
+    <summary class="cursor-pointer py-3 font-semibold">応募の進捗履歴</summary>
+    <ol class="space-y-2">
+        <li><time>${app.opened}</time>　<span>検討開始</span></li>
+        <c:forEach var="record" items="${detail.history}">
+            <li><time datetime="${record.recordedAt}">${fn:replace(fn:substring(record.recordedAt,0,16),'T',' ')}</time>　<span>${progress[record.state]}</span>
+                <c:if test="${not empty record.selection}"><a class="link" href="#selection-${record.selection}" hx-boost="false">該当の選考</a></c:if>
+            </li>
+        </c:forEach>
+    </ol>
+</details>
 <c:choose>
     <c:when test="${editable}">
-        <div class="mt-4 flex flex-wrap items-center gap-2">
+        <div class="mt-1 flex flex-wrap items-center gap-2">
         <button type="button" data-dialog="progress-update" class="btn ${app.state=='CONSIDERING'?'btn-primary':''}">${app.state=='CONSIDERING'?'実際の応募を登録':'内定・辞退・中止を記録'}</button>
         <button type="button" data-dialog="memo-edit" class="btn">応募メモ${empty app.memo?'を追加':'を確認・編集'}</button>
         <a class="btn btn-ghost" href="${careerUrl}?tab=${bookingTab}">校内会場予約</a>
@@ -32,6 +43,8 @@
         </form>
         </ui:panel>
         <ui:panel id="progress-update" title="進捗を記録">
+        <p class="wrap-anywhere font-semibold" data-no-translate><c:out value="${app.company}"/></p>
+        <c:if test="${app.state=='CONSIDERING'}"><p class="quiet mt-2">この企業への応募を1件として集計します。</p></c:if>
         <form method="post" action="${saveUrl}" class="my-5 flex flex-wrap items-center gap-3">
             <%@ include file="identity.jspf" %>
             <c:choose>
@@ -50,7 +63,11 @@
         </form>
         </ui:panel>
     </c:when>
-    <c:otherwise><p class="my-5 whitespace-pre-wrap wrap-anywhere" data-no-translate><c:out value="${app.memo}" default="メモはありません。" /></p></c:otherwise>
+    <c:otherwise>
+        <c:if test="${not staffView}"><p class="quiet mt-1">この応募は終了しています。再応募する場合は、応募一覧から同じ企業を新たに登録してください。</p></c:if>
+        <p class="mt-4 text-sm font-semibold">応募メモ</p>
+        <p class="mt-1 whitespace-pre-wrap wrap-anywhere" ${empty app.memo?'':'data-no-translate'}><c:out value="${app.memo}" default="メモはありません。" /></p>
+    </c:otherwise>
 </c:choose>
 </section>
 <section class="workspace-panel">
@@ -58,31 +75,62 @@
     <c:if test="${editable}"><%@ include file="step.jspf" %></c:if>
 </div>
 <c:if test="${empty detail.steps}"><p class="mt-3 text-sm">登録された選考はありません。</p></c:if>
-<c:if test="${editable}"><p class="quiet">校内選考は日時と会場「学校」を指定すると、その場で教室を予約できます。</p></c:if>
+<c:if test="${editable}"><p class="quiet mt-2">校内選考は日時と会場「学校」を指定すると、その場で教室を予約できます。</p></c:if>
+<c:if test="${not empty detail.steps}">
 <div class="mt-4"><ol class="stage-track steps">
-    <c:forEach var="stage" items="${detail.steps}">
-        <li class="step" data-state="${stage.result=='FAILED'?'FAILED':stage.status}">
-            <a href="#selection-${stage.id}" hx-boost="false" class="link-hover"><c:out value="${stage.kind=='OTHER'?stage.other:kinds[stage.kind]}"/>
-            <small class="block">${stage.status=='DONE'?results[stage.result]:'予定'}</small></a>
+    <c:forEach var="stage" items="${detail.steps}" varStatus="stageNumber">
+        <li class="step" data-content="${stageNumber.count}" data-state="${stage.result=='FAILED'?'FAILED':stage.status}">
+            <a href="#selection-${stage.id}" hx-boost="false" class="link link-hover"><span ${stage.kind=='OTHER'?'data-no-translate':''}><c:out value="${stage.kind=='OTHER'?stage.other:kinds[stage.kind]}"/></span>
+            <small class="block">${stage.status=='DONE'?(stage.result=='UNKNOWN'?'結果待ち':results[stage.result]):'予定'}</small></a>
         </li>
     </c:forEach>
 </ol></div>
 <ol class="selection-records">
     <c:forEach var="step" items="${detail.steps}" varStatus="stageIndex">
-        <li id="selection-${step.id}" class="space-y-3" data-state="${step.result=='FAILED'?'FAILED':step.status}">
-            <div class="flex flex-wrap items-baseline gap-3">
+        <li id="selection-${step.id}" tabindex="-1" class="space-y-3" data-state="${step.result=='FAILED'?'FAILED':step.status}">
+            <div class="flex flex-wrap items-center gap-2">
                 <span class="selection-index">${stageIndex.count}</span>
-                <h4 class="font-bold wrap-anywhere"><c:out value="${step.kind=='OTHER'?step.other:kinds[step.kind]}" /></h4>
+                <h4 class="font-bold wrap-anywhere" ${step.kind=='OTHER'?'data-no-translate':''}><c:out value="${step.kind=='OTHER'?step.other:kinds[step.kind]}" /></h4>
                 <span class="badge tone-chip">${step.status=='DONE'?'実施済み':'予定'}</span>
-                <c:if test="${step.status=='DONE'}"><strong class="ink text-sm">${results[step.result]}</strong></c:if>
+                <c:if test="${step.status=='DONE'}"><strong class="ink text-sm">${step.result=='UNKNOWN'?'結果待ち':results[step.result]}</strong></c:if>
             </div>
-            <p class="text-sm wrap-anywhere" data-no-translate>
-                <c:out value="${step.start}" default="日程未定" /><c:if test="${not empty step.end}"> ～ <c:out value="${step.end}" /></c:if>
-                <c:out value="${step.note}" />　${places[step.venue]} <c:out value="${step.location}" />
-            </p>
-            <c:if test="${not empty step.room}">
-                <a class="link text-sm" href="${careerUrl}?tab=${bookingTab}&amp;selection=${step.id}">予約済み　<c:out value="${step.roomName}"/> ・ 予約を確認</a>
-            </c:if>
+            <dl class="selection-time text-sm">
+                <dt>日時</dt>
+                <dd>
+                    <c:choose>
+                        <c:when test="${empty step.start and empty step.end}">日程未定</c:when>
+                        <c:otherwise>
+                            <c:choose>
+                                <c:when test="${empty step.start}"><span>開始未定</span></c:when>
+                                <c:otherwise><time datetime="${fn:replace(step.start,' ','T')}">${fn:substring(step.start,0,16)}</time></c:otherwise>
+                            </c:choose>
+                            〜
+                            <c:choose>
+                                <c:when test="${empty step.end}"><span>終了未定</span></c:when>
+                                <c:otherwise><time datetime="${fn:replace(step.end,' ','T')}">${fn:substring(step.end,fn:substring(step.start,0,10)==fn:substring(step.end,0,10)?11:0,16)}</time></c:otherwise>
+                            </c:choose>
+                        </c:otherwise>
+                    </c:choose>
+                </dd>
+                <c:if test="${not empty step.note}"><dt>日時の補足</dt><dd data-no-translate><c:out value="${step.note}" /></dd></c:if>
+                <dt>会場</dt><dd><span>${places[step.venue]}</span> <span data-no-translate><c:out value="${step.location}" /></span>
+                    <c:if test="${not empty step.room}">
+                        <a class="link inline-flex flex-wrap items-center gap-1 font-semibold" href="${careerUrl}?tab=${bookingTab}&amp;selection=${step.id}&amp;date=${fn:substring(step.start,0,10)}&amp;room=${step.room}">
+                            <span data-no-translate><c:out value="${step.roomName}"/></span><span>予約を確認</span>
+                        </a>
+                    </c:if>
+                    <c:if test="${staffView and empty step.room and step.status=='PLANNED' and app.state!='REJECTED' and app.state!='WITHDRAWN' and app.state!='CANCELLED'}">
+                        <c:url var="proxyUrl" value="/app/career/overview">
+                            <c:param name="tab" value="${bookingTab}"/>
+                            <c:param name="selection" value="${step.id}"/>
+                            <c:if test="${not empty step.start or not empty step.end}">
+                                <c:param name="date" value="${fn:substring(empty step.start ? step.end : step.start,0,10)}"/>
+                            </c:if>
+                        </c:url>
+                        <a class="btn ml-1" href="<c:out value='${proxyUrl}'/>">校内会場を代理予約</a>
+                    </c:if>
+                </dd>
+            </dl>
             <c:if test="${editable}">
                 <c:if test="${step.status=='PLANNED'}">
                     <%@ include file="step.jspf" %>
@@ -100,6 +148,7 @@
                 <c:if test="${not step.upcomingBooking}">
                 <button type="button" data-dialog="result-${step.id}" class="btn">選考結果を登録</button>
                 <ui:panel id="result-${step.id}" title="選考結果を登録">
+                <p class="mb-3 wrap-anywhere font-semibold"><span data-no-translate><c:out value="${app.company}"/></span>　<span><c:out value="${step.kind=='OTHER'?step.other:kinds[step.kind]}"/></span></p>
                 <form method="post" action="${saveUrl}" class="flex flex-wrap items-end gap-3 text-sm">
                     <%@ include file="identity.jspf" %>
                     <label class="grid gap-2">実施後の結果
@@ -120,9 +169,9 @@
             </c:if>
             <c:forEach var="qa" items="${detail.questions}">
                 <c:if test="${qa.step==step.id}">
-                    <div class="space-y-2 rounded-field bg-base-200 p-4 text-sm wrap-anywhere" data-no-translate>
-                        <p class="font-semibold whitespace-pre-wrap"><c:out value="${qa.question}" /></p>
-                        <p class="whitespace-pre-wrap"><c:out value="${qa.answer}" default="回答未入力" /></p>
+                    <div class="space-y-2 rounded-field bg-base-200 p-4 text-sm wrap-anywhere">
+                        <p class="font-semibold whitespace-pre-wrap" data-no-translate><c:out value="${qa.question}" /></p>
+                        <p class="whitespace-pre-wrap" ${empty qa.answer?'':'data-no-translate'}><c:out value="${qa.answer}" default="回答未入力" /></p>
                         <c:if test="${editable}"><%@ include file="question.jspf" %></c:if>
                     </div>
                 </c:if>
@@ -131,6 +180,7 @@
         </li>
     </c:forEach>
 </ol>
+</c:if>
 </section>
 </div>
-<a class="btn btn-ghost mt-6" href="${careerUrl}">応募一覧に戻る</a>
+<a class="btn btn-ghost mt-6" href="<c:out value='${listUrl}'/>">応募一覧に戻る</a>

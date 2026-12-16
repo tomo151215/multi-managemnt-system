@@ -5,7 +5,6 @@ import static jp.m.multi.dao.Jdbc.update;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Set;
-import java.util.UUID;
 import jp.m.multi.dto.career.CareerForm;
 
 public final class CareerEditDao {
@@ -18,7 +17,7 @@ public final class CareerEditDao {
         String name = form.text("name",180,true);
         if (action.equals("company")) {
             String kana = form.text("kana",180,true);
-            String site = form.text("website",500,false);
+            String site = form.website();
             if (id==0) {
                 update(c,"INSERT INTO company(company_name,name_kana,website) VALUES (?,?,?)",name,kana,site);
             } else {
@@ -65,7 +64,7 @@ public final class CareerEditDao {
             update(c,"""
                     INSERT INTO job_application(student_id,company_id,office_id,request_token,opened_on,memo)
                     VALUES (?,?,?,UUID_TO_BIN(?),CURRENT_DATE,?)
-                    """,owner,company,office==0 ? null : office,UUID.fromString(f.value("token","")).toString(),
+                    """,owner,company,office==0 ? null : office,f.requestToken(),
                     f.text("memo",65535,false));
             return query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1)).getFirst();
         }
@@ -92,7 +91,7 @@ public final class CareerEditDao {
                 progress(c,app,history.size()+1,state,null);
             }
             case "step" -> {
-                step(c,app,actor,f);
+                step(c,app,owner,actor,f);
                 if (current.equals("APPLIED")) progress(c,app,history.size()+1,"SELECTING",null);
             }
             case "remove" -> changed(update(c,"""
@@ -178,7 +177,7 @@ public final class CareerEditDao {
                 """,id,seq,code,step);
     }
 
-    private void step(Connection c,long app,long actor,CareerForm f) throws SQLException {
+    private void step(Connection c,long app,long owner,long actor,CareerForm f) throws SQLException {
         long step = f.number("step");
         String kind=f.value("kind","");
         String venue=f.value("venue","");
@@ -186,6 +185,17 @@ public final class CareerEditDao {
         var end=f.date("ends");
         if (start!=null && end!=null && !start.isBefore(end))
             throw new IllegalArgumentException("選考終了は開始より後にしてください。");
+        // 登録日の在籍だけでなく、予定の差し替えと終了のみ判明している場合も検査する。
+        if (start!=null || end!=null) {
+            var first=(start==null ? end : start).toLocalDate();
+            var last=(end==null ? start : start==null ? end : end.minusNanos(1)).toLocalDate();
+            if (!query(c,"""
+                    SELECT 1 FROM student_membership m JOIN school_term t USING(term_id)
+                    WHERE m.student_id=? AND m.status_code='LEAVE'
+                      AND t.starts_on<=? AND t.ends_on>=? FOR SHARE
+                    """,r->true,owner,last,first).isEmpty())
+                throw new IllegalArgumentException("休学期間に重なる選考予定は登録できません。");
+        }
         String other=kind.equals("OTHER") ? f.text("other",150,true) : null;
         String note=f.text("note",255,false);
         String place=f.text("location",255,false);

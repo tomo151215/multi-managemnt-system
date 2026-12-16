@@ -1,16 +1,16 @@
 <%@ page pageEncoding="UTF-8" %>
-<details class="my-4">
+<details class="mt-2 border-b border-base-300" ${empty settings.table.rows ? 'open' : ''}>
     <summary class="cursor-pointer py-3 font-semibold text-primary">${currentTab=='classroom'?'教室を登録':currentTab=='certificate'?'資格名を登録':'年度と前後期を登録'}</summary>
-    <form method="post" action="<c:url value='/app/settings/master' />" class="flex flex-wrap items-end gap-4 rounded-field bg-base-200 p-4 text-sm">
+    <form method="post" ${currentTab == 'index' ? 'data-school-year' : ''} action="<c:url value='/app/settings/master' />" class="mb-4 flex flex-wrap items-end gap-4 text-sm">
         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
         <input type="hidden" name="tab" value="${currentTab}">
         <input type="hidden" name="token" value="${addToken}">
         <c:choose>
             <c:when test="${currentTab=='index'}">
                 <p class="w-full leading-6">年度と前後期を登録すると、4月1日から翌年3月31日までのカレンダーを作成します。土日・祝日・振替休日・国民の休日は自動で休日になります。学校独自の開校日や休暇は、登録後に月別時間割で指定できます。</p>
-                <label class="grid gap-2">学校年度（西暦）<input class="input w-36" name="year" type="number" min="1000" max="9998" required></label>
+                <label class="grid gap-2">学校年度（西暦）<input class="input w-full" name="year" type="number" min="1000" max="9998" required></label>
                 <c:forEach var="dateField" items="${[['first','前期開始日'],['mid','前期終了日'],['next','後期開始日'],['last','後期終了日']]}">
-                    <label class="grid gap-2">${dateField[1]}<input type="date" class="input w-auto" name="${dateField[0]}" required></label>
+                    <label class="grid min-w-0 grow basis-40 gap-2">${dateField[1]}<input type="date" class="input w-full" name="${dateField[0]}" required></label>
                 </c:forEach>
             </c:when>
             <c:otherwise>
@@ -28,6 +28,6 @@
                 </c:if>
             </c:otherwise>
         </c:choose>
-        <button class="btn btn-primary">登録する</button>
+        <button class="btn">${currentTab=='classroom'?'教室を登録する':currentTab=='certificate'?'資格名を登録する':'年度を登録してカレンダーを作成'}</button>
     </form>
 </details>

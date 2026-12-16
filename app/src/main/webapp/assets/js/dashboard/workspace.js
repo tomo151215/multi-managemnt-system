@@ -1,14 +1,7 @@
 (() => {
     "use strict";
-    const motion = matchMedia("(prefers-reduced-motion: no-preference)");
     const normalize = value => value.normalize("NFKC").toLowerCase().replace(/\s/g, "")
         .replace(/[ァ-ヶ]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 96));
-
-    function enter(element, from) {
-        if (element && window.gsap && motion.matches) {
-            gsap.from(element, { ...from, duration: .24, ease: "power2.out", clearProps: "transform,opacity" });
-        }
-    }
 
     function openPanel(dialog) {
         if (!dialog || dialog.open) return;
@@ -21,27 +14,47 @@
             const strip = position.closest(".stages-scroll");
             strip.scrollLeft += position.getBoundingClientRect().left - strip.getBoundingClientRect().left - strip.clientWidth / 2;
         }
-        enter(box, { y: 12, opacity: .75 });
     }
 
     function describePosition(input) {
         const picker = input.closest("[data-order-picker]");
         const options = [...picker.querySelectorAll("input")];
         const index = options.indexOf(input);
-        picker.querySelector("output").textContent = "選択した位置　" + (index+1) + " / " + options.length
+        picker.querySelector("output").textContent = window.dashboardI18n.translate("選択した位置") + "　" + (index+1) + " / " + options.length
             + "　" + input.closest("label").textContent.trim();
+    }
+
+    // 選考の切替時、送信する日時とカレンダーの表示を同時に更新する。
+    function setSelectionDates(form, start, end) {
+        for (const [input, value] of [[form.elements.from, start], [form.elements.until, end]]) {
+            input.value = value || "";
+            input.setCustomValidity("");
+            input.dispatchEvent(new Event("change"));
+        }
+        form.elements.confirm.checked = false;
     }
 
     function selectStep(form) {
         const option = form.elements.selection.selectedOptions[0];
         const item = option?.dataset ?? {};
         form.elements.version.value = item.version || "";
-        form.elements.from.value = item.from || "";
-        form.elements.until.value = item.until || "";
+        setSelectionDates(form, item.from, item.until);
         form.querySelector("[data-current-booking]").textContent = item.original?.trim()
-            ? "変更前の予約　" + item.original : "";
-        form.elements.confirm.checked = false;
+            ? window.dashboardI18n.translate("変更前の予約") + "　" + item.original : "";
         form.querySelector("[data-fit-selection]").hidden = !(item.from || item.until);
+        const student = form.querySelector("[data-booking-student]");
+        if (student) student.textContent = option?.value ? option.textContent.trim() : "";
+    }
+
+    function findReservations(input) {
+        const list = input.closest("details");
+        const query = normalize(input.value);
+        let found = false;
+        for (const row of list.querySelectorAll("[data-reservation]")) {
+            row.hidden = !normalize(row.firstElementChild.textContent).includes(query);
+            if (!row.hidden) found = true;
+        }
+        list.querySelector("[data-no-reservations]").hidden = found;
     }
 
     function filterChoices(form) {
@@ -69,9 +82,15 @@
         filterChoices(form);
         form.querySelector("[data-rebook-fields]").hidden = !rebook;
         form.querySelector("[data-slot-summary]").textContent = rebook
-            ? "利用日・教室・時間を変更" : [day, room, "空き " + min + " 〜 " + max].join("　");
+            ? window.dashboardI18n.translate("利用日・教室・時間を変更")
+            : [day, room, window.dashboardI18n.translate("空き") + " " + min + " 〜 " + max].join("　");
         const fields = form.elements;
         fields.day.value = day;
+        // 代理変更中に別の生徒の予約へ切り替わるのを防ぐ。送信する選考IDは維持する。
+        if (form.querySelector("[data-booking-student]")) {
+            fields.selection.closest("label").hidden = Boolean(rebook);
+            form.querySelector("[data-filter-choices]").closest("label").hidden = Boolean(rebook);
+        }
         if (rebook) {
             fields.selection.value = rebook;
             fields.room.value = Array.from(fields.room.options).find(o => o.textContent === room)?.value || "";
@@ -123,21 +142,27 @@
     }
 
     function filterExams(group) {
-        const search = normalize(group.querySelector("[data-exam-name]").value);
-        const result = group.querySelector("select[data-exam-result], [data-exam-result]:checked")?.value || "";
-        let count = 0;
+        const name = group.querySelector("[data-exam-name]").value;
+        const search = normalize(name);
+        const result = group.querySelector("[data-exam-result]:checked")?.value || "";
+        // 結果を切り替えた場合の候補数を、現在の資格名に一致する履歴から数える。
+        const matches = { "": 0, PASSED: 0, PENDING: 0, FAILED: 0 };
         group.querySelectorAll("[data-exam]").forEach(item => {
-            item.hidden = Boolean(result && result !== item.dataset.exam) || !normalize(item.dataset.name).includes(search);
-            if (!item.hidden) count++;
+            const found = normalize(item.dataset.name).includes(search);
+            if (found) {
+                matches[""]++;
+                matches[item.dataset.exam]++;
+            }
+            item.hidden = !found || Boolean(result && result !== item.dataset.exam);
         });
-        const total = group.querySelector("[data-exam-count]");
-        if (total) {
-            total.textContent = count;
-            group.querySelector("[data-exam-empty]").hidden = count !== 0;
-            group.dispatchEvent(new CustomEvent("qualifications:filter"));
-        } else {
-            group.querySelector("[data-exam-total]").textContent = count + " 件・新しい順";
-        }
+        const count = matches[result];
+        group.querySelectorAll("[data-exam-matches]").forEach(label => {
+            label.textContent = matches[label.dataset.examMatches];
+        });
+        group.querySelector("[data-exam-count]").textContent = count;
+        group.querySelector("[data-exam-reset]").hidden = !name && !result;
+        group.querySelector("[data-exam-empty]").hidden = count !== 0;
+        group.dispatchEvent(new CustomEvent("qualifications:filter"));
     }
 
     document.addEventListener("click", ({target}) => {
@@ -154,6 +179,7 @@
     document.addEventListener("input", ({ target }) => {
         if (target.matches("[data-filter-companies]")) filterCompanies(target);
         if (target.matches("[data-filter-choices]")) filterChoices(target.form);
+        if (target.matches("[data-find-reservation]")) findReservations(target);
         if (target.matches("[data-booking-form] input:not([name=confirm]), [data-booking-form] select")) {
             target.form.elements.confirm.checked = false;
         }
@@ -178,22 +204,15 @@
         if (fit) {
             const fields = fit.form.elements;
             if (fields.day.value && fields.start.value && fields.end.value) {
-                fields.from.value = fields.day.value + "T" + fields.start.value;
-                fields.until.value = fields.day.value + "T" + fields.end.value;
-                fields.confirm.checked = false;
-                enter(fields.from.parentElement.parentElement, { opacity: .6 });
+                setSelectionDates(fit.form, fields.day.value + "T" + fields.start.value,
+                    fields.day.value + "T" + fields.end.value);
+                fit.form.dispatchEvent(new Event("booking:fit"));
             } else fit.form.reportValidity();
             return;
         }
-        const button = e.target.closest("[data-dialog],[data-rebook],[data-student-card]");
+        const button = e.target.closest("[data-dialog],[data-rebook]");
         if (!button) return;
-        if (button.matches("[data-student-card]")) {
-            const reverse = button.getAttribute("aria-pressed") !== "true";
-            button.setAttribute("aria-pressed", String(reverse));
-            button.setAttribute("aria-describedby", reverse ? "id-back" : "id-front");
-            button.querySelector("#id-front").setAttribute("aria-hidden", String(reverse));
-            button.querySelector("#id-back").setAttribute("aria-hidden", String(!reverse));
-        } else if (button.dataset.dialog === "booking-dialog" || button.dataset.rebook) {
+        if (button.dataset.dialog === "booking-dialog" || button.dataset.rebook) {
             book(button);
         } else openPanel(document.getElementById(button.dataset.dialog));
     });
@@ -258,7 +277,11 @@
         ready.add(page);
         const exams = page.querySelector(".cert-browser[data-exams]");
         if (exams) filterExams(exams);
-        enter(page.querySelector("[data-schedule-view]"), { opacity: .54 });
+        const reservation = page.querySelector("[data-reservation][aria-current=true]");
+        if (reservation) {
+            const list = reservation.parentElement;
+            list.scrollTop += reservation.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        }
         openPanel(page.querySelector("dialog[data-open-on-load]"));
     }
     document.addEventListener("htmx:afterSettle", init);

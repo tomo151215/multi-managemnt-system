@@ -2,7 +2,7 @@
 <c:url var="studentUpdateUrl" value="/app/academic/student" />
 <c:set var="editor" value="${record.editor}" />
 <details class="collapse collapse-arrow border border-base-300" hx-boost="false">
-  <summary class="collapse-title font-semibold">学籍写真を${empty p.photoKey ? '登録' : '差し替え'}</summary>
+  <summary class="collapse-title font-semibold">${empty p.photoKey ? '学籍写真を登録' : '学籍写真を差し替え'}</summary>
   <form method="post" action="${studentUpdateUrl}" enctype="multipart/form-data" class="collapse-content space-y-3 text-sm">
     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
     <input type="hidden" name="operation" value="photo">
@@ -12,7 +12,7 @@
       <input class="file-input min-h-11 w-full" type="file" name="photo" accept="image/jpeg,image/png" required aria-describedby="student-photo-hint">
     </label>
     <p id="student-photo-hint" class="leading-6">JPEG・PNG、5MBまで。履歴書の写真とログイン用の画像は変わりません。</p>
-    <button class="btn min-h-11">学籍写真を保存する</button>
+    <button class="btn btn-primary min-h-11">学籍写真を保存する</button>
   </form>
 </details>
 <details class="collapse collapse-arrow border border-base-300" hx-boost="false">
@@ -35,7 +35,10 @@
     <label class="grid gap-1">郵便番号<input name="postalCode" maxlength="12" class="input w-full" value="<c:out value='${p.postalCode}' />"></label>
     <label class="grid gap-1 sm:col-span-2">住所<textarea name="address" maxlength="500" rows="2" class="textarea w-full"><c:out value="${p.address}" /></textarea></label>
     <label class="grid gap-1 sm:col-span-2">住所ふりがな<textarea name="addressKana" maxlength="500" rows="2" class="textarea w-full"><c:out value="${p.addressKana}" /></textarea></label>
-    <button type="submit" class="btn w-fit">基本情報を保存する</button>
+    <div class="workspace-head sm:col-span-2">
+      <strong data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></strong>
+      <button type="submit" class="btn btn-primary">基本情報を保存する</button>
+    </div>
   </form>
 </details>
 <c:set var="correctExit" value="${not empty p.exitOn}" />
@@ -55,14 +58,15 @@
 </c:if>
 <c:if test="${editor.active}">
     <details class="collapse collapse-arrow border border-base-300" hx-boost="false">
-      <summary class="collapse-title font-semibold">卒業・退学を${correctExit ? '訂正' : '登録'}</summary>
-      <form method="post" action="${studentUpdateUrl}" class="collapse-content grid gap-3 text-sm sm:grid-cols-2">
+      <summary class="collapse-title font-semibold">${correctExit ? '卒業・退学を訂正' : '卒業・退学を登録'}</summary>
+      <form data-check-target method="post" action="${studentUpdateUrl}" class="collapse-content grid gap-3 text-sm sm:grid-cols-2">
         <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
         <input type="hidden" name="operation" value="${correctExit ? 'correctExit' : 'exit'}">
         <c:if test="${correctExit}"><input type="hidden" name="exitVersion" value="${editor.exitVersion}"></c:if>
         <input type="hidden" name="student" value="${staffStudentId}">
         <input type="hidden" name="version" value="${editor.version}">
         <p class="sm:col-span-2">過去の日付も指定できます。卒業・退学の当日以降に関連する記録がある場合は登録できません。日付を確認し、先に関連する予定を整理してください。</p>
+        <p class="sm:col-span-2">卒業・退学日以降の未入力の授業では、本人だけを名簿から外します。日付を延期すると在籍期間に戻る授業の名簿に復帰します。出欠を入力済みの授業の名簿は変更できません。</p>
         <p class="sm:col-span-2">アカウントは卒業・退学日以降に別途手動で停止してください。停止するまでは区分と日付を訂正できます。</p>
         <label class="grid gap-1">区分
           <select name="kind" class="select w-full" required>
@@ -72,10 +76,11 @@
           </select>
         </label>
         <label class="grid gap-1">卒業・退学日<input name="date" type="date" class="input w-full" required min="1000-01-01" max="9999-12-31" value="${p.exitOn}"></label>
-        <label class="flex items-center gap-2 sm:col-span-2">
+        <p class="sm:col-span-2 font-semibold" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
+        <label class="flex min-h-11 items-center gap-2 sm:col-span-2">
           <input type="checkbox" name="confirmed" class="checkbox" required value="yes">対象者・区分・日付を確認しました
         </label>
-        <button class="btn w-fit" type="submit">卒業・退学を${correctExit ? '訂正' : '登録'}する</button>
+        <button class="btn w-fit" type="submit">${correctExit ? '卒業・退学を訂正する' : '卒業・退学を登録する'}</button>
       </form>
     </details>
 </c:if>

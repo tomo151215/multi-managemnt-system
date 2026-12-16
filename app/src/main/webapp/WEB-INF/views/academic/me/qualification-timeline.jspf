@@ -1,9 +1,21 @@
 <%@ page pageEncoding="UTF-8" %>
 <section class="cert-history" aria-labelledby="qualification-history">
+  <c:if test="${staffView and not empty staffStudentId}">
+    <c:if test="${qualificationSaved}"><p role="status" class="alert alert-success mb-3">受験記録を保存しました。</p></c:if>
+    <c:choose>
+      <c:when test="${empty record.qualificationNames}">
+        <p class="mb-3">資格名称が登録されていません。 <a class="link" hx-target="#dashboard-page" href="<c:url value='/app/settings/index'/>?tab=certificate">資格マスター</a></p>
+      </c:when>
+      <c:otherwise>
+        <c:set var="creating" value="${true}" />
+        <%@ include file="qualification-form.jspf" %>
+      </c:otherwise>
+    </c:choose>
+  </c:if>
   <c:choose>
     <c:when test="${empty record.qualifications}">
       <div class="workspace-panel cert-empty">
-        <h2 id="qualification-history">受験履歴</h2>
+        <h2 id="qualification-history"><span>${record.year}年度</span> <span>受験履歴</span></h2>
         <p>この年度の受験履歴はありません。</p>
       </div>
     </c:when>
@@ -19,79 +31,79 @@
         <div class="cert-controls workspace-panel">
           <div class="workspace-head">
             <h2 id="qualification-history"><span>${record.year}年度</span> <span>受験履歴</span></h2>
-            <label class="input cert-search">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
-              </svg>
-              <input type="search" placeholder="資格名で検索" aria-label="資格名で検索" data-exam-name autocomplete="off">
-            </label>
+            <span class="quiet">受験日の新しい順</span>
           </div>
+          <label class="input cert-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>
+            </svg>
+            <input type="search" placeholder="資格名で検索" aria-label="資格名で検索" data-exam-name autocomplete="off" aria-controls="exam-history">
+          </label>
           <fieldset class="cert-filters">
             <legend class="sr-only">受験結果で絞り込み</legend>
             <c:forEach var="filter" items="${[['','すべて',attempts,'LESSON'],['PASSED','合格',record.passes,'PRESENT'],['PENDING','結果待ち',pending,'LATE'],['FAILED','不合格',attempts-record.passes-pending,'ABSENT']]}">
               <label class="btn btn-ghost" data-kind="${filter[3]}">
-                <input class="sr-only" type="radio" name="exam-result" value="${filter[0]}" data-exam-result ${empty filter[0]?'checked':''} autocomplete="off">
-                <span>${filter[1]}</span><b>${filter[2]}</b>
+                <input class="sr-only" type="radio" name="exam-result" value="${filter[0]}" data-exam-result ${empty filter[0]?'checked':''} autocomplete="off" aria-controls="exam-history">
+                <span>${filter[1]}</span><b data-exam-matches="${filter[0]}" data-no-translate>${filter[2]}</b>
               </label>
             </c:forEach>
           </fieldset>
         </div>
         <div class="cert-count">
-          <p role="status" aria-live="polite" data-exam-total><span>表示件数</span> <b data-exam-count data-no-translate>${attempts}</b> / ${attempts}</p>
-          <span>受験日の新しい順</span>
+          <p role="status" aria-atomic="true" data-exam-total><span>表示件数</span> <b data-exam-count data-no-translate>${attempts}</b> / ${attempts}</p>
+          <button type="button" class="btn btn-ghost" data-exam-reset hidden>絞り込みを解除</button>
         </div>
         <div class="workspace-panel cert-empty" data-exam-empty hidden>
           <p>条件に合う受験履歴はありません。</p>
-          <button type="button" class="btn btn-outline" data-exam-reset>絞り込みを解除</button>
         </div>
-        <ol class="timeline timeline-vertical cert-timeline">
+        <ol class="timeline timeline-vertical cert-timeline" id="exam-history">
           <c:forEach var="q" items="${record.qualifications}">
             <li data-exam="${q.result}" data-name="<c:out value='${q.name}'/>" data-kind="${resultTones[q.result]}">
               <hr aria-hidden="true">
               <div class="timeline-start cert-exam-date">
                 <span>受験日</span>
                 <time datetime="${q.examDate}">${q.examDate}</time>
+                <span class="cert-attempt"><span>受験回</span> <b>${q.attempt}</b></span>
               </div>
               <span class="timeline-middle cert-pin" aria-hidden="true"></span>
               <article class="timeline-end workspace-panel cert-record" data-animate="qualification">
-                <%@ include file="qualification-seal.jspf" %>
                 <header>
-                  <div class="cert-result">
-                    <span class="tone-chip">${resultLabels[q.result]}</span>
-                    <span><span>受験回</span> <b>${q.attempt}</b></span>
-                  </div>
                   <h3 data-no-translate><c:out value="${q.name}"/></h3>
+                  <span class="badge tone-chip cert-result">
+                    <%@ include file="qualification-seal.jspf" %>
+                    <span>${resultLabels[q.result]}</span>
+                  </span>
                 </header>
                 <dl>
                   <div>
                     <dt>現物確認</dt>
-                    <dd>${q.checked?'確認済み':'未確認'}</dd>
+                    <dd class="${q.result=='PENDING' and not q.checked?'ink':''}">${q.checked?'確認済み':'未確認'}</dd>
                   </div>
                   <c:if test="${q.result=='PASSED'}">
                     <div><dt>取得日</dt><dd><time datetime="${q.acquired}">${q.acquired}</time></dd></div>
-                    <div>
-                      <dt>有効期限</dt>
+                  </c:if>
+                  <c:if test="${q.result!='FAILED' or not empty q.expiry}">
+                    <div class="cert-expiry">
+                      <dt>${q.result=='PASSED'?'有効期限':'期限区分'}</dt>
                       <dd>
                         <c:choose>
-                          <c:when test="${q.expiry=='UNLIMITED'}">無期限（有効）</c:when>
-                          <c:when test="${q.expiry=='LIMITED' and q.expires!=null}">
-                            <time datetime="${q.expires}">${q.expires}</time>
+                          <c:when test="${q.expiry=='UNLIMITED'}">${q.result=='PASSED'?'無期限（有効）':'無期限'}</c:when>
+                          <c:when test="${q.expiry=='LIMITED'}">
+                            <span>有期限</span>
                             <c:choose>
-                              <c:when test="${q.isExpiredOn(record.today)}"><strong class="ink" data-kind="ABSENT">失効</strong></c:when>
-                              <c:when test="${q.expires==record.today}"><strong class="ink" data-kind="LATE">本日まで有効</strong></c:when>
-                              <c:otherwise><strong class="ink" data-kind="PRESENT">有効</strong></c:otherwise>
+                              <c:when test="${q.expires!=null}"><time datetime="${q.expires}">${q.expires}</time></c:when>
+                              <c:otherwise><span>期限日未入力</span></c:otherwise>
                             </c:choose>
+                            <c:if test="${q.result=='PASSED' and q.expires!=null}">
+                              <c:choose>
+                                <c:when test="${q.isExpiredOn(record.today)}"><strong class="ink" data-kind="ABSENT">失効</strong></c:when>
+                                <c:when test="${q.expires==record.today}"><strong class="ink" data-kind="LATE">本日まで有効</strong></c:when>
+                                <c:otherwise><strong class="ink" data-kind="PRESENT">有効</strong></c:otherwise>
+                              </c:choose>
+                            </c:if>
                           </c:when>
                           <c:otherwise>未入力</c:otherwise>
                         </c:choose>
-                      </dd>
-                    </div>
-                  </c:if>
-                  <c:if test="${q.result=='PENDING' or (q.result=='FAILED' and not empty q.expiry)}">
-                    <div class="cert-expiry-type"><dt>期限区分</dt>
-                      <dd>
-                        <span>${empty q.expiry?'未入力':q.expiry=='LIMITED'?'有期限':'無期限'}</span>
-                        <c:if test="${q.expires!=null}"><time datetime="${q.expires}">${q.expires}</time></c:if>
                       </dd>
                     </div>
                   </c:if>
@@ -99,6 +111,13 @@
                     <div class="cert-note"><dt>備考</dt><dd data-no-translate><c:out value="${q.remarks}"/></dd></div>
                   </c:if>
                 </dl>
+                <c:if test="${q.result=='PENDING' and not q.checked}">
+                  <p class="quiet">合格の確定には、教職員による合格証などの現物確認が必要です。</p>
+                </c:if>
+                <c:if test="${staffView and not empty staffStudentId}">
+                  <c:set var="creating" value="${false}" />
+                  <%@ include file="qualification-form.jspf" %>
+                </c:if>
               </article>
               <hr aria-hidden="true">
             </li>

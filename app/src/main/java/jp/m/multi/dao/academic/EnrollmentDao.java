@@ -82,7 +82,8 @@ public final class EnrollmentDao {
         long student = page.student().id();
         long course = page.course().id();
         var term = page.term();
-        var lessons = lockLessons(c, student, changes);
+        if ("LEAVE".equals(page.status())) checkLeave(c,student,term.start(),term.end());
+        var lessons = lockLessons(c, student, changes, term.start(), page.student().exitOn());
         for (Subject subject : changes) {
             if (!subject.enrolled()) continue;
             if (!page.isCorrection() && !"ELECTIVE".equals(subject.requirement())) {
@@ -102,26 +103,75 @@ public final class EnrollmentDao {
             Jdbc.update(c, """
                     INSERT INTO enrollment(offering_id,student_id,term_curriculum_id,term_id) VALUES(?,?,?,?)
                     """, subject.id(), student, course, term.id());
-            if (page.student().exitOn() != null && lessons.stream().anyMatch(l ->
-                    l.offering() == subject.id() && l.day().equals(page.student().exitOn()))) {
-                throw new IllegalArgumentException("卒業・退学日の授業があるため、先に予定を整理してください。");
-            }
-            // 授業日の席に合わせ、未割当でも名簿に含める。別の生徒の割当や名簿は作り直さない。
-            Jdbc.update(c, """
-                    INSERT INTO lesson_student(lesson_id,student_id,offering_id,layout_id,row_no,col_no)
-                    SELECT l.lesson_id,?,l.offering_id,a.layout_id,a.row_no,a.col_no FROM lesson l
-                    LEFT JOIN seat_assignment a ON a.layout_id=l.layout_id AND a.student_id=?
-                        AND l.day_date BETWEEN a.valid_from AND COALESCE(a.valid_to,'9999-12-31')
-                    WHERE l.offering_id=? AND l.day_date < COALESCE(?,'9999-12-31')
-                    """, student, student, subject.id(), page.student().exitOn());
+            addToRoster(c, student, subject.id(), term.start(), page.student().exitOn());
         }
         if (!changes.isEmpty()) checkTimetable(c, course);
         checkLessons(c, lessons);
     }
 
+    // 授業日の席に合わせ、未割当でも名簿に含める。別の生徒の割当や名簿は作り直さない。
+    private void addToRoster(Connection c, long student, long offering, LocalDate from, LocalDate exit) throws SQLException {
+        Jdbc.update(c, """
+                INSERT INTO lesson_student(lesson_id,student_id,offering_id,layout_id,row_no,col_no)
+                SELECT l.lesson_id,?,l.offering_id,a.layout_id,a.row_no,a.col_no FROM lesson l
+                LEFT JOIN seat_assignment a ON a.layout_id=l.layout_id AND a.student_id=?
+                    AND l.day_date BETWEEN a.valid_from AND COALESCE(a.valid_to,'9999-12-31')
+                WHERE l.offering_id=? AND l.day_date>=? AND l.day_date<COALESCE(?,'9999-12-31')
+                """, student, student, offering, from, exit);
+    }
+
+    /** 卒業・退学日の新規登録と訂正で、在籍期間が変わる授業の本人分だけを調整する。 */
+    void adjustRosters(Connection c, long student, LocalDate previous, LocalDate exit) throws SQLException {
+        if (exit.equals(previous)) return;
+        boolean extend = previous != null && previous.isBefore(exit);
+        LocalDate from = extend ? previous : exit;
+        LocalDate until = extend ? exit : previous;
+        record Offering(long id, long course) { }
+        // 開講行をロックし、異動前の状態での並行生成を防ぐ。
+        var offerings = Jdbc.query(c, """
+                SELECT o.offering_id,e.term_curriculum_id FROM enrollment e
+                JOIN subject_offering o ON o.offering_id=e.offering_id JOIN school_term t ON t.term_id=e.term_id
+                WHERE e.student_id=? AND t.ends_on>=? AND t.starts_on<COALESCE(?,'9999-12-31')
+                ORDER BY o.offering_id FOR UPDATE
+                """, r -> new Offering(r.getLong(1), r.getLong(2)), student, from, until);
+        if (offerings.isEmpty()) return;
+        var lessons = lockRosterRange(c, offerings.stream().map(Offering::id).toArray(), from, until);
+        if (!extend) {
+            if (lessons.isEmpty()) return;
+            try (var delete = c.prepareStatement("DELETE FROM lesson_student WHERE student_id=? AND lesson_id=?")) {
+                for (var lesson : lessons) {
+                    delete.setLong(1, student);
+                    delete.setLong(2, lesson.id());
+                    delete.addBatch();
+                }
+                requireRosterUpdates(delete.executeBatch());
+            }
+            bumpVersions(c, lessons);
+            return;
+        }
+        for (long offering : lessons.stream().map(Lesson::offering).distinct().toList()) {
+            addToRoster(c, student, offering, from, until);
+        }
+        for (long course : offerings.stream().map(Offering::course).distinct().toList()) checkTimetable(c, course);
+        checkLessons(c, lessons);
+    }
+
+    /** 先に選考を登録していた場合も、休学期間との矛盾を作らない。既存の予定や予約は削除しない。 */
+    public static void checkLeave(Connection c,long student,LocalDate start,LocalDate end) throws SQLException {
+        if (!Jdbc.query(c,"""
+                SELECT 1 FROM job_application j JOIN selection_step s USING(application_id)
+                WHERE j.student_id=? AND COALESCE(s.starts_at,s.ends_at)<?
+                  AND (COALESCE(s.starts_at,s.ends_at)>=? OR s.ends_at>?)
+                LIMIT 1 FOR SHARE
+                """,r->true,student,end.plusDays(1).atStartOfDay(),start.atStartOfDay(),start.atStartOfDay()).isEmpty()) {
+            throw new IllegalArgumentException("休学期間と重なる選考があります。先に日程または休学期間を確認してください。");
+        }
+    }
+
     private record Lesson(long id, long offering, LocalDate day, long version, boolean protectedRecord) { }
 
-    private List<Lesson> lockLessons(Connection c, long student, List<Subject> changes) throws SQLException {
+    private List<Lesson> lockLessons(Connection c, long student, List<Subject> changes, LocalDate from,
+            LocalDate exit) throws SQLException {
         if (changes.isEmpty()) return List.of();
         // tr_lesson_bi はこの行を FOR SHARE で読む。名簿を調べてから保存する間の並行生成を防ぐ。
         String parameters = String.join(",", java.util.Collections.nCopies(changes.size(), "?"));
@@ -138,20 +188,36 @@ public final class EnrollmentDao {
                 + ") AND student_id=? LIMIT 1 FOR SHARE", r -> true, gradeArgs).isEmpty()) {
             throw new IllegalArgumentException("成績が保存されている科目の所属・履修は変更できません。");
         }
+        return lockRosterRange(c, ids, from, exit);
+    }
+
+    private List<Lesson> lockRosterRange(Connection c, Object[] ids, LocalDate from, LocalDate exit) throws SQLException {
+        String parameters = String.join(",", java.util.Collections.nCopies(ids.length, "?"));
+        var args = java.util.Arrays.copyOf(ids, ids.length + 2);
+        args[ids.length] = from;
+        args[ids.length + 1] = exit;
         var lessons = Jdbc.query(c, """
                 SELECT l.lesson_id,l.offering_id,l.day_date,l.row_version,l.confirmed_at IS NOT NULL
                        OR EXISTS (SELECT 1 FROM attendance a WHERE a.lesson_id=l.lesson_id FOR SHARE)
-                FROM lesson l WHERE l.offering_id IN (%s) ORDER BY l.day_date,l.lesson_id FOR UPDATE
+                FROM lesson l WHERE l.offering_id IN (%s) AND l.day_date>=? AND l.day_date<COALESCE(?,'9999-12-31')
+                ORDER BY l.day_date,l.lesson_id FOR UPDATE
                 """.formatted(parameters), r -> new Lesson(r.getLong(1), r.getLong(2),
-                r.getObject(3, LocalDate.class), r.getLong(4), r.getBoolean(5)), ids);
+                r.getObject(3, LocalDate.class), r.getLong(4), r.getBoolean(5)), args);
         if (lessons.stream().anyMatch(Lesson::protectedRecord)) {
             throw new IllegalArgumentException("確定済みまたは出欠の記録がある授業の履修者は変更できません。");
         }
         return lessons;
     }
 
-    private void checkLessons(Connection c, List<Lesson> lessons) throws SQLException {
-        if (lessons.isEmpty()) return;
+    private void requireRosterUpdates(int[] counts) {
+        for (int count : counts) {
+            if (count != 1 && count != java.sql.Statement.SUCCESS_NO_INFO) {
+                throw new ConcurrentModificationException("授業名簿が更新されました。再表示してください。");
+            }
+        }
+    }
+
+    private void bumpVersions(Connection c, List<Lesson> lessons) throws SQLException {
         // 古い名簿から出欠を確定できないように授業の版も進める。
         try (var update = c.prepareStatement("""
                 UPDATE lesson SET row_version=row_version+1
@@ -162,12 +228,13 @@ public final class EnrollmentDao {
                 update.setLong(2, lesson.version());
                 update.addBatch();
             }
-            for (int count : update.executeBatch()) {
-                if (count != 1 && count != java.sql.Statement.SUCCESS_NO_INFO) {
-                    throw new ConcurrentModificationException("授業名簿が更新されました。再表示してください。");
-                }
-            }
+            requireRosterUpdates(update.executeBatch());
         }
+    }
+
+    private void checkLessons(Connection c, List<Lesson> lessons) throws SQLException {
+        if (lessons.isEmpty()) return;
+        bumpVersions(c, lessons);
         try (var call = c.prepareStatement("CALL check_lesson_day(?)")) {
             for (var day : lessons.stream().map(Lesson::day).distinct().toList()) {
                 call.setObject(1, day);

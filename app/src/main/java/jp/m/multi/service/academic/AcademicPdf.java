@@ -118,7 +118,7 @@ final class AcademicPdf {
                 String points = g.score() == null ? "未入力" : g.score().stripTrailingZeros().toPlainString()
                         + ("PUBLIC".equals(g.state()) ? "　公開" : "　非公開");
                 String mean = "INCOMPLETE".equals(year.state()) ? "設定未完了" : year.score() == null
-                        ? "算出不可" : year.score().stripTrailingZeros().toPlainString()
+                        ? "算出不可" : year.getScoreLabel()
                             + ("PRIVATE".equals(year.state()) ? "　非公開" : "");
                 pdf.row(widths, labels, g.subject(), TERMS[g.period()], points, mean,
                         year.band() == null ? "-" : year.band().equals("D") ? "D 注意" : year.band());

@@ -17,5 +17,5 @@
       <option value="LEAVE" ${e.status == 'LEAVE' ? 'selected' : ''}>休学</option>
     </select>
   </label>
-  <button class="btn btn-primary">${term.courseId == 0 ? '登録内容' : '訂正内容'}を確認する</button>
+  <button class="btn btn-primary">${term.courseId == 0 ? '登録内容を確認する' : '訂正内容を確認する'}</button>
 </form>

@@ -25,6 +25,31 @@ public final class CareerForm {
     }
 
     public long number(String key) { return Long.parseLong(value(key,"")); }
+
+    public String website() {
+        String site=text("website",500,false);
+        if (site==null) return null;
+        try {
+            var uri=new java.net.URI(site);
+            if (("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                    && uri.getHost()!=null && uri.getUserInfo()==null
+                    && uri.getPort()!=0 && uri.getPort()<=65535) return site;
+        } catch (java.net.URISyntaxException ignored) {
+            // 不正URLの内容はエラー文面に含めない。
+        }
+        throw new IllegalArgumentException("Webサイトには http または https で始まるURLを入力してください。");
+    }
+
+    public String requestToken() {
+        String value=value("token","");
+        try {
+            var token=java.util.UUID.fromString(value);
+            if (token.toString().equalsIgnoreCase(value)) return token.toString();
+        } catch (IllegalArgumentException ignored) {
+            // 入力を含むパーサーの例外は返さない。
+        }
+        throw new IllegalArgumentException("登録画面を開き直してください。");
+    }
     public int order() {
         int n = Integer.parseInt(value("order",""));
         if (n<1) throw new IllegalArgumentException("表示順を1以上で入力してください。");

@@ -32,17 +32,23 @@
         return;
     }
 
-    toggleButton.addEventListener("click", function () {
-        const isVisible = passwordInput.type === "text";
-        const nextVisible = !isVisible;
-
+    function showPassword(nextVisible) {
         passwordInput.type = nextVisible ? "text" : "password";
-        toggleButton.setAttribute("aria-pressed", String(nextVisible));
         toggleButton.setAttribute(
             "aria-label",
             nextVisible ? "パスワードを隠す" : "パスワードを表示する"
         );
+    }
 
+    // 入力を表示したまま送信・履歴移動しても、平文のまま残さない。
+    passwordInput.form.addEventListener("submit", () => showPassword(false));
+    window.addEventListener("pagehide", function () {
+        showPassword(false);
+        passwordInput.value = "";
+    });
+
+    toggleButton.addEventListener("click", function () {
+        showPassword(passwordInput.type !== "text");
         passwordInput.focus({ preventScroll: true });
         const length = passwordInput.value.length;
         try {

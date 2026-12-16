@@ -87,7 +87,7 @@ public final class JdbcTimetableDao {
     // 生徒の場合は本人の学期所属だけを検査。教職員は年度課程に対する学期課程の未登録も検出する。
     public Map<LocalDate, Setup> setup(Connection c, LocalDate start, LocalDate end, Long student) throws SQLException {
         String status = student == null ? "0 AS on_leave,0 AS exited," : """
-                MAX(m.status_code='LEAVE') AS on_leave,MAX(x.exit_on < d.day_date) AS exited,
+                MAX(m.status_code='LEAVE') AS on_leave,MAX(x.exit_on <= d.day_date) AS exited,
                 """;
         String curriculum = student == null ? """
                 LEFT JOIN annual_curriculum ac ON ac.year_no=d.year_no
@@ -177,7 +177,7 @@ public final class JdbcTimetableDao {
             LEFT JOIN completed_lesson done ON done.lesson_id=u.lesson_id
             LEFT JOIN attendance a ON a.lesson_id=done.lesson_id AND a.student_id=e.student_id
             LEFT JOIN student_exit x ON x.student_id=e.student_id
-            WHERE (u.lesson_id IS NULL AND (x.exit_on IS NULL OR u.day_date<=x.exit_on))
+            WHERE (u.lesson_id IS NULL AND (x.exit_on IS NULL OR u.day_date<x.exit_on))
                 OR EXISTS (SELECT 1 FROM lesson_student ls WHERE ls.lesson_id=u.lesson_id AND ls.student_id=e.student_id)
             """;
 

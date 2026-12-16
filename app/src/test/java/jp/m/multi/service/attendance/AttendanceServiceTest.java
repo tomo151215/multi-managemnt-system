@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.Map;
 import jp.m.multi.dto.attendance.AttendancePage.*;
@@ -17,6 +18,17 @@ class AttendanceServiceTest {
     private static final Student A = new Student(1, "a", "甲");
     private static final Student B = new Student(2, "b", "乙");
     private static final List<Period> PERIODS = List.of(new Period(1, "1限"), new Period(2, "2限"));
+
+    @Test void noticeSearchMatchesNameAndNumberAndChecksRequestBounds() {
+        var student = new Student(1, "2026-001", "田中 太郎");
+        assertTrue(AttendanceService.matchesStudent(student, "田中　太郎"));
+        assertTrue(AttendanceService.matchesStudent(student, "2026-00"));
+        assertFalse(AttendanceService.matchesStudent(student, "2026-002"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new NoticeChange(LocalDate.MAX, 1, -1, "ABSENT", Map.of(), false));
+        assertThrows(IllegalArgumentException.class, () -> new NoticeChange(DAY, 0, -1, "ABSENT", Map.of(), false));
+        assertThrows(IllegalArgumentException.class, () -> new NoticeChange(DAY, 1, -1, "", Map.of(), true));
+    }
 
     @Test
     void savedThenNoticeThenLastCompletedThenBlank() {
@@ -84,9 +96,11 @@ class AttendanceServiceTest {
         for (var invalid : List.of(
                 new Submission(DAY, 11, true, false, versions, marks),
                 new Submission(DAY, 11, true, true, Map.of(11L, 0L), marks),
-                new Submission(DAY, 11, true, true, Map.of(11L, 0L, 12L, 1L), marks))) {
+                new Submission(DAY, 11, true, true, Map.of(11L, 0L, 13L, 0L), marks))) {
             assertThrows(IllegalArgumentException.class, () -> AttendanceService.confirmations(entries, invalid));
         }
+        var stale = new Submission(DAY, 11, true, true, Map.of(11L, 0L, 12L, 1L), marks);
+        assertThrows(ConcurrentModificationException.class, () -> AttendanceService.confirmations(entries, stale));
         var valid = new Submission(DAY, 11, true, true, versions, marks);
         assertEquals(2, AttendanceService.confirmations(entries, valid).size());
     }
@@ -98,11 +112,13 @@ class AttendanceServiceTest {
         var marks = Map.of(11L, Map.of(1L, "PRESENT"));
         for (var invalid : List.of(
                 new Submission(DAY, 11, false, false, versions, marks),
-                new Submission(DAY, 11, false, true, Map.of(11L, 1L), marks),
+                new Submission(DAY, 11, false, true, Map.of(11L, -1L), marks),
                 new Submission(DAY, 11, false, true, versions, Map.of(11L, Map.of(1L, ""))),
                 new Submission(DAY, 11, false, true, versions, Map.of(11L, Map.of(1L, "PRESENT", 2L, "EARLY"))))) {
             assertThrows(IllegalArgumentException.class, () -> AttendanceService.confirmations(entries, invalid));
         }
+        var stale = new Submission(DAY, 11, false, false, Map.of(11L, 1L), marks);
+        assertThrows(ConcurrentModificationException.class, () -> AttendanceService.confirmations(entries, stale));
         var valid = new Submission(DAY, 11, false, true, versions, marks);
         assertEquals(1, AttendanceService.confirmations(entries, valid).size());
         assertThrows(IllegalArgumentException.class,

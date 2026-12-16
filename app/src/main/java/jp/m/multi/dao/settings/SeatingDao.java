@@ -8,11 +8,17 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import jp.m.multi.dao.timetable.DayChangeDao;
 import jp.m.multi.dto.settings.SeatingPage.*;
 
 public final class SeatingDao {
     public List<Integer> years(Connection c) throws SQLException {
         return query(c, "SELECT year_no FROM school_year ORDER BY year_no DESC", r -> r.getInt(1));
+    }
+
+    /** 時間割・日別変更・学期訂正と同じ順で、年度を先にロックする。 */
+    public void lockYear(Connection c, int year) throws SQLException {
+        check(query(c, "SELECT year_no FROM school_year WHERE year_no=? FOR UPDATE", r -> r.getInt(1), year).size());
     }
 
     public List<Option> rooms(Connection c) throws SQLException {
@@ -37,7 +43,8 @@ public final class SeatingDao {
                        t.starts_on,t.ends_on
                 FROM subject_offering o JOIN annual_curriculum ac ON ac.curriculum_id=o.curriculum_id
                 JOIN term_curriculum tc ON tc.term_curriculum_id=o.term_curriculum_id
-                JOIN school_term t ON t.term_id=tc.term_id JOIN subject s ON s.subject_id=o.subject_id
+                JOIN school_term t ON t.term_id=tc.term_id
+                JOIN annual_subject s ON s.curriculum_id=o.curriculum_id AND s.subject_id=o.subject_id
                 WHERE ac.year_no=? AND o.requirement='ELECTIVE' AND o.subject_kind='SUBJECT'
                 ORDER BY ac.class_name,ac.course_name,t.term_no,s.subject_name
                 """, r -> new Scope("offering-" + r.getLong(3), r.getString(4), r.getLong(1), r.getLong(2),
@@ -53,7 +60,7 @@ public final class SeatingDao {
                 FROM seat_plan p JOIN annual_class cl ON cl.class_id=p.class_id JOIN room r ON p.room_id=r.room_id
                 LEFT JOIN annual_curriculum ac ON ac.curriculum_id=p.curriculum_id
                 LEFT JOIN subject_offering o ON o.offering_id=p.offering_id
-                LEFT JOIN subject s ON s.subject_id=o.subject_id
+                LEFT JOIN annual_subject s ON s.curriculum_id=o.curriculum_id AND s.subject_id=o.subject_id
                 LEFT JOIN term_curriculum tc ON tc.term_curriculum_id=o.term_curriculum_id
                 LEFT JOIN school_term t ON t.term_id=tc.term_id WHERE cl.year_no=?
                 """ + (lock == null ? " ORDER BY cl.class_name,p.plan_name,p.plan_id" : " AND p.plan_id=? FOR UPDATE");
@@ -88,7 +95,8 @@ public final class SeatingDao {
                 r.getString(5),r.getObject(6,LocalDate.class),r.getObject(7,LocalDate.class),r.getLong(8)),layout);
     }
 
-    public List<Option> students(Connection c, long plan, LocalDate day, LocalDate until) throws SQLException {
+    public List<Option> students(Connection c, long plan, LocalDate day, LocalDate until, boolean lock) throws SQLException {
+        String guard = lock ? " FOR SHARE" : "";
         return query(c, """
                 SELECT s.student_id,CONCAT(s.student_number,' ',s.family_name,' ',s.given_name)
                 FROM seat_plan p JOIN annual_curriculum ac ON ac.class_id=p.class_id
@@ -99,9 +107,9 @@ public final class SeatingDao {
                 WHERE p.plan_id=? AND t.starts_on<=? AND ?<=t.ends_on AND m.status_code='ENROLLED'
                   AND (p.curriculum_id IS NULL OR p.curriculum_id=ac.curriculum_id)
                   AND (p.offering_id IS NULL OR EXISTS (SELECT 1 FROM enrollment e
-                      WHERE e.offering_id=p.offering_id AND e.student_id=s.student_id))
-                  AND (x.exit_on IS NULL OR x.exit_on>=?) ORDER BY s.student_number
-                """, r -> new Option(r.getLong(1),r.getString(2)),plan,day,until,until);
+                      WHERE e.offering_id=p.offering_id AND e.student_id=s.student_id%s))
+                  AND (x.exit_on IS NULL OR x.exit_on>?) ORDER BY s.student_number
+                """.formatted(guard) + guard, r -> new Option(r.getLong(1),r.getString(2)),plan,day,until,until);
     }
 
     public LocalDate termEnd(Connection c, int year, LocalDate day) throws SQLException {
@@ -126,8 +134,12 @@ public final class SeatingDao {
                 SELECT w.placement_id FROM weekly_placement w JOIN seat_layout v USING(layout_id)
                 JOIN weekly_template t USING(template_id)
                 WHERE v.plan_id=? AND t.valid_from<=? AND t.valid_to>=? LIMIT 1 FOR UPDATE
-                """,r -> r.getLong(1),plan,end,start).isEmpty()) {
-            throw new IllegalArgumentException("この期間は旧版を使う授業・週配置があります。使用期間後の適用日を指定してください。");
+                """,r -> r.getLong(1),plan,end,start).isEmpty() || !query(c, """
+                SELECT x.change_id FROM day_change x JOIN weekly_placement w ON w.placement_id=x.content_placement_id
+                JOIN seat_layout v ON v.layout_id=w.layout_id
+                WHERE v.plan_id=? AND x.day_date BETWEEN ? AND ? LIMIT 1 FOR UPDATE
+                """,r -> r.getLong(1),plan,start,end).isEmpty()) {
+            throw new IllegalArgumentException("この期間は旧版を使う授業・週配置・日別変更があります。使用期間後の適用日を指定してください。");
         }
         update(c,"INSERT INTO seat_layout(plan_id,room_id,valid_from,row_count,col_count) VALUES(?,?,?,?,?)",
                 plan,room,start,rows,cols);
@@ -208,6 +220,24 @@ public final class SeatingDao {
                 check.setLong(1,template);
                 check.execute();
             }
+        }
+        // 未生成の振替・追加と通常授業の組み合わせも照合する。検査のために補った枠は保存しない。
+        var days = query(c, """
+                SELECT d.day_date FROM school_calendar d WHERE d.day_kind='OPEN' AND d.day_date BETWEEN ? AND ?
+                  AND EXISTS (SELECT 1 FROM day_change x WHERE x.day_date=d.day_date)
+                  AND (EXISTS (SELECT 1 FROM weekly_placement p JOIN weekly_template t USING(template_id)
+                         WHERE p.layout_id=? AND d.day_date BETWEEN t.valid_from AND t.valid_to
+                           AND p.weekday_no=WEEKDAY(d.day_date)+1)
+                       OR EXISTS (SELECT 1 FROM day_change x JOIN weekly_placement p ON p.placement_id=x.content_placement_id
+                         WHERE x.day_date=d.day_date AND p.layout_id=?))
+                ORDER BY d.day_date FOR UPDATE
+                """, r -> r.getObject(1,LocalDate.class), start,end,layout,layout);
+        if (!days.isEmpty()) {
+            var point = c.setSavepoint();
+            var changes = new DayChangeDao();
+            for (LocalDate day : days) changes.fillMissing(c,day);
+            c.rollback(point);
+            c.releaseSavepoint(point);
         }
     }
 

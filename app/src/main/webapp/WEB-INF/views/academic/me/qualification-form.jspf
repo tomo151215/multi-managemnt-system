@@ -1,9 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
-<details class="collapse collapse-arrow mt-3 border border-base-300">
+<details class="collapse collapse-arrow bg-base-100 border border-base-300 ${creating ? 'mb-4' : ''}">
   <summary class="collapse-title text-sm font-semibold">${creating ? '受験記録を追加' : '受験結果・取得情報を更新'}</summary>
   <div class="collapse-content">
-    <form method="post" hx-boost="false" action="<c:url value='/app/academic/qualification' />"
+    <form data-qualification-edit method="post" hx-boost="false" action="<c:url value='/app/academic/qualification' />"
           class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+      <p class="col-span-full font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/><c:if test="${not creating}">　<c:out value="${q.name}"/>　#${q.attempt}</c:if></p>
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
       <input type="hidden" name="student" value="${staffStudentId}">
       <c:if test="${focusedRecord}"><input type="hidden" name="section" value="qualifications"></c:if>
@@ -14,7 +15,7 @@
             <select name="qualification" class="select w-full" required>
               <option value="">資格を選択</option>
               <c:forEach var="choice" items="${record.qualificationNames}">
-                <option value="${choice.id}"><c:out value="${choice.name}" /></option>
+                <option data-no-translate value="${choice.id}"><c:out value="${choice.name}" /></option>
               </c:forEach>
             </select>
           </label>
@@ -37,10 +38,10 @@
           <option value="PASSED" ${!creating and q.result == 'PASSED' ? 'selected' : ''}>合格</option>
         </select>
       </label>
-      <label class="grid gap-1">取得日<input name="acquired" class="input w-full" type="date" value="${creating ? '' : q.acquired}"></label>
       <label class="flex items-center gap-2">
         <input name="checked" value="1" class="checkbox" type="checkbox" ${!creating and q.checked ? 'checked' : ''}>合格証等の現物を確認済み
       </label>
+      <label class="grid gap-1">取得日<input name="acquired" class="input w-full" type="date" max="${record.today}" value="${creating ? '' : q.acquired}"></label>
       <label class="grid gap-1">期限区分
         <select name="expiry" class="select w-full">
           <option value="">未指定</option>
@@ -50,10 +51,11 @@
       </label>
       <label class="grid gap-1">有効期限日<input name="expires" class="input w-full" type="date" value="${creating ? '' : q.expires}"></label>
       <label class="grid gap-1 sm:col-span-2 lg:col-span-3">備考
-        <textarea class="textarea w-full" rows="2" name="remarks"><c:out value="${creating ? '' : q.remarks}" /></textarea>
+        <textarea data-no-translate class="textarea w-full" rows="2" name="remarks"><c:out value="${creating ? '' : q.remarks}" /></textarea>
       </label>
       <p class="sm:col-span-2 lg:col-span-3">合格の確定には現物確認・取得日・期限区分が必要です。有期限なら有効期限日も入力してください。現物未確認の合格は結果待ちとして保存し、取得日は記録しません。</p>
-      <button type="submit" class="btn">受験記録を保存</button>
+      <p data-unverified hidden class="col-span-full ink font-semibold" data-kind="LATE" role="status">現物未確認のため、結果待ちで保存されます。</p>
+      <button type="submit" class="btn btn-primary">${creating ? '受験記録を追加' : '受験記録を更新'}</button>
     </form>
   </div>
 </details>

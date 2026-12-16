@@ -1,7 +1,4 @@
 <%@ page pageEncoding="UTF-8" %>
-<c:if test="${schedule.staff}">
-  <%@ include file="calendar-editor.jspf" %>
-</c:if>
 <div class="month-grid">
   <c:forEach var="weekday" items="${['月','火','水','木','金','土','日']}"><span>${weekday}</span></c:forEach>
   <c:forEach begin="1" end="${schedule.days[0].date.dayOfWeek.value - 1}"><span></span></c:forEach>
@@ -10,7 +7,11 @@
        aria-current="${day.date==schedule.today?'date':'false'}"
        aria-label="${day.getDateLabel()} ${day.getKindLabel()} <c:out value='${day.holiday}'/> 学校予定${day.items.size()}件 就職関連予定${day.appointments.size()}件"
        hx-get="${scheduleUrl}?tab=day&amp;date=${day.date}&amp;scope=${schedule.scope}" hx-target="#schedule-detail" hx-swap="innerHTML settle:0ms" hx-push-url="false">
-      <time datetime="${day.date}">${day.date.dayOfMonth}<c:if test="${not empty day.holiday}"><small><c:out value="${day.holiday}"/></small></c:if></time>
+      <time datetime="${day.date}">
+        ${day.date.dayOfMonth}
+        <c:if test="${day.date == schedule.today}"><span class="schedule-current">今日</span></c:if>
+        <c:if test="${not empty day.holiday}"><small><c:out value="${day.holiday}"/></small></c:if>
+      </time>
       <c:if test="${not empty day.items}">
         <span class="badge tone-chip" data-kind="SCHOOL"><span class="long"><c:out value="${day.items[0].name}"/><c:if test="${day.items.size()>1}"> 他${day.items.size()-1}件</c:if></span><span class="count">学校${day.items.size()}</span></span>
       </c:if>

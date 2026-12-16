@@ -1,0 +1,83 @@
+<%@ page pageEncoding="UTF-8" %>
+<section class="career-list workspace-panel" aria-labelledby="application-list">
+<c:if test="${staffView}">
+    <div class="workspace-head mb-3">
+        <h2 id="application-list" tabindex="-1">応募先と選考</h2>
+        <p class="quiet wrap-anywhere">
+            <c:choose>
+                <c:when test="${not empty stats}"><strong data-no-translate><c:out value="${stats.student}"/></strong></c:when>
+                <c:otherwise><span>${filters.mine?'担任クラス':'全員（過年度の案件を含む）'}</span></c:otherwise>
+            </c:choose>
+            <span class="ml-2">作成日の新しい順</span>
+        </p>
+    </div>
+</c:if>
+<c:set var="filtered" value="${not empty filters.search or not empty filters.state or not empty filters.kind or not empty filters.result}"/>
+<div class="job-filters mb-4 flex flex-wrap items-end gap-3 text-sm">
+    <label class="grid max-w-full gap-2">${staffView ? '学籍番号・氏名・企業名' : '企業名'}
+        <input form="career-filter" name="q" type="search" class="input w-full" value="<c:out value='${filters.search}' />" maxlength="254">
+    </label>
+    <c:forEach var="filter" items="${[['state','進捗',progress,filters.state],['kind','選考種別',kinds,filters.kind],['result','個別結果',results,filters.result]]}">
+        <label class="grid gap-2">${filter[1]}
+            <select form="career-filter" class="select w-auto" name="${filter[0]}">
+                <option value="">すべて</option>
+                <c:forEach var="choice" items="${filter[2]}">
+                    <option value="${choice.key}" ${filter[3]==choice.key?'selected':''}>${choice.value}</option>
+                </c:forEach>
+            </select>
+        </label>
+    </c:forEach>
+    <button form="career-filter" class="btn">絞り込む</button>
+    <a class="btn btn-ghost" href="<c:out value='${resetUrl}'/>">解除</a>
+</div>
+<c:choose>
+  <c:when test="${not empty overview.applications}">
+<ul class="divide-y divide-base-300 border-t border-base-300">
+    <c:forEach var="a" items="${overview.applications}" end="29">
+        <li><a class="career-app" data-state="${a.state}" href="<c:out value='${listUrl}'/>&amp;application=${a.id}">
+            <span class="min-w-0 wrap-anywhere">
+                <strong class="link link-hover" data-no-translate><c:out value="${a.company}" /></strong>
+                <c:if test="${not empty a.officeName}"><small class="block" data-no-translate><c:out value="${a.officeName}"/></small></c:if>
+                <span class="mt-1 block text-sm text-base-content/80"><c:if test="${staffView}"><span data-no-translate><c:out value="${a.student}" /></span>　</c:if><span>作成日</span> ${a.opened}</span>
+            </span>
+            <c:choose>
+            <c:when test="${not empty overview.stages[a.id]}">
+            <ol class="stage-track steps" aria-label="選考の進捗">
+              <c:forEach var="s" items="${overview.stages[a.id]}" varStatus="stageNumber">
+                <li class="step" data-content="${stageNumber.count}" data-state="${s.result=='FAILED'?'FAILED':s.status}">
+                    <span><span ${s.kind=='OTHER'?'data-no-translate':''}><c:out value="${s.kind=='OTHER'?s.other:kinds[s.kind]}"/></span>
+                      <small class="block">${s.status=='DONE'?(s.result=='UNKNOWN'?'結果待ち':results[s.result]):'予定'}</small></span>
+                </li>
+              </c:forEach>
+            </ol>
+            </c:when>
+            <c:otherwise><span class="quiet career-empty-track">選考未登録</span></c:otherwise>
+            </c:choose>
+            <span class="career-status"><span class="badge badge-soft badge-primary">${progress[a.state]}</span><span aria-hidden="true">›</span></span>
+        </a></li>
+    </c:forEach>
+</ul>
+  </c:when>
+  <c:otherwise>
+    <div class="border-t border-base-300 pt-5 text-sm" role="status">
+      <c:choose>
+        <c:when test="${staffView or filtered or filters.page>1}">
+          <p class="font-semibold">該当する応募案件はありません。</p>
+          <c:if test="${not staffView or filtered or filters.page>1}"><p class="quiet mt-1">条件を変えるか、絞り込みを解除してください。</p></c:if>
+        </c:when>
+        <c:otherwise>
+          <p class="font-semibold">応募先はまだありません。</p>
+          <p class="quiet mt-1">「応募企業を登録」から検討中の企業を追加できます。説明会の予定も記録できます。</p>
+        </c:otherwise>
+      </c:choose>
+    </div>
+  </c:otherwise>
+</c:choose>
+<c:if test="${filters.page>1 or fn:length(overview.applications)>30}">
+<nav aria-label="応募案件のページ" class="mt-4 flex items-center justify-center gap-3">
+    <c:if test="${filters.page>1}"><button form="career-filter" class="btn" name="page" value="${filters.page-1}">前へ</button></c:if>
+    <span aria-current="page">${filters.page}</span>
+    <c:if test="${fn:length(overview.applications)>30}"><button form="career-filter" class="btn" name="page" value="${filters.page+1}">次へ</button></c:if>
+</nav>
+</c:if>
+</section>

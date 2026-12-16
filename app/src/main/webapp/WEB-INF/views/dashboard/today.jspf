@@ -1,25 +1,31 @@
 <%@ page pageEncoding="UTF-8" %>
-<%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<c:url var="scheduleUrl" value="/app/timetable/index" />
-<div class="space-y-6" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none"
-     hx-push-url="true" hx-sync="#dashboard-menu:replace">
-  <header class="flex flex-wrap items-center justify-between gap-4">
-    <div class="min-w-0">
-      <h1 data-page-heading tabindex="-1" class="text-2xl font-bold tracking-tight"><c:out value="${pageTitle}"/></h1>
-      <c:if test="${schedule.staff}"><p class="mt-1 break-all text-sm text-base-content/75"><c:out value="${schedule.viewer}"/>さんの担当授業</p></c:if>
-    </div>
-    <nav aria-label="時間割・年間日程" class="flex flex-wrap gap-2">
-      <a href="${scheduleUrl}?tab=week" class="btn">今週の時間割</a>
-      <a href="${scheduleUrl}?tab=month" class="btn">今月の予定</a>
-    </nav>
-  </header>
-  <nav aria-label="業務メニュー" class="flex flex-wrap items-center gap-1 border-t border-base-200 pt-2 text-sm font-semibold">
-        <a href="<c:url value='/app/attendance/index'/>?tab=classes" class="btn btn-ghost">出欠を入力</a>
-        <a href="${scheduleUrl}?tab=day&amp;scope=all" class="btn btn-ghost">全コースの授業</a>
-        <a href="<c:url value='/app/academic/students'/>" class="btn btn-ghost">生徒情報</a>
-        <a href="<c:url value='/app/settings/index'/>" class="btn btn-ghost">学校設定</a>
-      </nav>
-  <%@ include file="../timetable/weekly.jspf" %>
-
-  <%@ include file="../timetable/dialog.jspf" %>
-</div>
+<%-- 設定の不足は学校全体の状態。本人に割り当てられた授業の有無と分けて示す。 --%>
+<c:if test="${empty today.lessons or not empty today.notice}">
+  <div class="staff-day-status">
+    <c:choose>
+      <c:when test="${today.kind=='UNSET'}">
+        <strong>年度が未登録です。</strong>
+        <a class="home-link" href="${settingsUrl}">学校・年度の設定</a>
+      </c:when>
+      <c:otherwise>
+        <c:if test="${empty today.lessons}">
+          <strong>${empty today.notice ? '今日の担当授業はありません。' : '今日の担当授業は登録されていません。'}</strong>
+        </c:if>
+        <c:if test="${not empty today.notice}">
+          <p class="quiet"><c:out value="${today.notice}"/></p>
+          <c:choose>
+            <c:when test="${today.term==0}">
+              <a class="home-link" href="${settingsUrl}">学校・年度の設定</a>
+            </c:when>
+            <c:otherwise>
+              <div class="flex flex-wrap gap-x-5">
+                <a class="home-link" href="${settingsUrl}?tab=curriculum">教育課程の設定</a>
+                <a class="home-link" href="<c:url value='/app/timetable/weekly'/>">週時間割の設定</a>
+              </div>
+            </c:otherwise>
+          </c:choose>
+        </c:if>
+      </c:otherwise>
+    </c:choose>
+  </div>
+</c:if>

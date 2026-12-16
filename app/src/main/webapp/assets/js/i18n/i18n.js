@@ -35,12 +35,22 @@
     function translateValue(value, language, element) {
         const dictionary = language === "en" ? english : japanese;
         const trimmed = value.trim();
-        let translated = dictionary[trimmed];
+        let translated = Object.hasOwn(dictionary, trimmed) ? dictionary[trimmed] : undefined;
+
+        if (language === "en" && trimmed.endsWith("の子メニュー")) {
+            const section = trimmed.slice(0, -"の子メニュー".length);
+            translated = (english[section] ?? section) + " submenu";
+        }
 
         if (translated === undefined && language === "en") {
             const httpError = trimmed.match(/^画面を読み込めませんでした（HTTP (\d+)）。再度お試しください。$/);
             if (httpError) {
                 translated = "Unable to load the page (HTTP " + httpError[1] + "). Please try again.";
+            }
+            const missingFields = trimmed.match(/^PDF出力には(.+)を入力して保存してください。$/);
+            if (missingFields) {
+                const labels = missingFields[1].split("・").map(field => english[field] ?? field);
+                translated = "Complete and save the following fields before exporting the PDF. " + labels.join(", ");
             }
         }
 
@@ -51,7 +61,7 @@
             translated = translated.replace(/^(\d{4})年度$/, "Academic Year $1");
             translated = translated.replace(/^(\d+)限$/, "Period $1");
             translated = translated.replace(/^(\d+(?:\.\d+)?)点$/, "$1 points");
-            if (/[年月火水木金土日件学活授（]/.test(translated) && element?.closest("#student-schedule")) {
+            if (/[年月火水木金土日件学活授（]/.test(translated) && element?.closest(".schedule-page")) {
                 translated = timetableLabel(translated);
             }
         }
@@ -159,7 +169,10 @@
         button.addEventListener("click", function () {
             setLanguage(button.dataset.languageChoice);
             const dropdown = button.closest(".language-switcher");
-            if (dropdown) dropdown.open = false;
+            if (dropdown) {
+                dropdown.open = false;
+                dropdown.querySelector("summary").focus({ preventScroll: true });
+            }
         });
     });
 

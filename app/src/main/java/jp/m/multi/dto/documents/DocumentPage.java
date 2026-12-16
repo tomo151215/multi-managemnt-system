@@ -11,7 +11,7 @@ public record DocumentPage(long studentId, Profile profile, Membership affiliati
     public record Summary(long id, String title, LocalDate writtenOn) { }
     public record Contact(String name, String email, boolean active) { }
     public record Application(String kind, String company, String count, String neededOn, String purpose) { }
-    public record Mail(String recipient, String subject, String body, String url) { }
+    public record Mail(String recipient, String subject, String body, String url, boolean copyRequired) { }
     public record Resume(long id, long version, String title, LocalDate writtenOn,
             String fullName, String nameKana, LocalDate birthDate, String gender, String postalCode,
             String address, String addressKana, String phone, String email, String motivation,

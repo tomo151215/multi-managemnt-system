@@ -4,10 +4,10 @@ html:has(.dashboard-shell) {
 }
 
 .dashboard-shell {
-    --rail-width: 56px;
-    --sidebar-width: 216px;
+    --rail-width: 64px;
+    --sidebar-width: 232px;
     --navbar-height: 64px;
-    --shell-line: color-mix(in srgb, var(--color-base-content) 12%, transparent);
+    --shell-line: color-mix(in srgb, var(--color-base-content) 16%, transparent);
     --shell-tint: color-mix(in srgb, var(--color-primary) 5%, var(--color-base-100));
     --shell-selected: color-mix(in srgb, var(--color-primary) 13%, var(--color-base-100));
     --shell-ink: color-mix(in srgb, var(--color-primary) 70%, var(--color-base-content));
@@ -17,8 +17,8 @@ html:has(.dashboard-shell) {
     grid-template-rows: var(--navbar-height) minmax(0, 1fr);
     block-size: 100dvh;
     overflow: clip;
-    background: var(--color-base-100);
-    transition: grid-template-columns 220ms cubic-bezier(.2, 0, 0, 1);
+    background: var(--wash);
+    color: var(--color-base-content);
 }
 
 .dashboard-shell.is-collapsed {
@@ -50,14 +50,7 @@ html:has(.dashboard-shell) {
 }
 .dashboard-skip:focus { transform: none; }
 
-.dashboard-shell[data-account="STUDENT"] {
-    --sidebar-width: 232px;
-    --rail-width: 64px;
-    --shell-line: color-mix(in srgb, var(--color-base-content) 16%, transparent);
-    background: var(--wash);
-    color: var(--color-base-content);
-}
-[data-theme="light"] .dashboard-shell[data-account="STUDENT"] {
+[data-theme="light"] .dashboard-shell {
     --color-base-content: #13213e;
     --color-primary: #244ac0;
     --wash: #f3f6fb;
@@ -105,14 +98,22 @@ html:has(.dashboard-shell) {
     .dashboard-content { padding:16px max(12px,env(safe-area-inset-left)) 26px; }
 }
 
+/* 表の軸や操作位置を保ち、切り替わった見出しと処理結果を短く示す。 */
+@media (prefers-reduced-motion: no-preference) {
+    .dashboard-shell [data-page-heading],
+    .dashboard-shell .alert:is(.alert-success, .alert-error):not(:empty) {
+        animation: dashboard-notice 180ms cubic-bezier(.2, 0, 0, 1);
+    }
+}
+@keyframes dashboard-notice {
+    from { transform: translateY(3px); opacity: .78; }
+}
+
+/* ログイン、サイドバーの開閉印、ダイアログの背景も含めて静止する。 */
 @media (prefers-reduced-motion: reduce) {
-    #dashboard-loading *,
-    .dashboard-shell,
-    .dashboard-sidebar *,
-    .dashboard-navbar *, .dashboard-navbar *::before, .dashboard-navbar *::after,
-    .workspace-dialog, .workspace-dialog *,
-    #dashboard-page, #dashboard-page *, #dashboard-page *::before, #dashboard-page *::after {
+    *, *::before, *::after, *::backdrop {
         transition: none !important;
         animation: none !important;
+        scroll-behavior: auto !important;
     }
 }

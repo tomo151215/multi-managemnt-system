@@ -23,7 +23,7 @@ function enhance(input) {
     button.className = input.className;
     button.classList.add('input', 'cally-trigger');
     const label = input.getAttribute('aria-label') || [...input.labels].map(l => l.textContent.trim()).join(' ') || '日付';
-    button.setAttribute('aria-label', label);
+    button.dataset.noTranslate = '';
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-expanded', 'false');
     if (input.hasAttribute('aria-describedby')) button.setAttribute('aria-describedby', input.getAttribute('aria-describedby'));
@@ -32,7 +32,7 @@ function enhance(input) {
     popover.setAttribute('popover', 'auto');
     popover.className = 'cally-popover dropdown bg-base-100 rounded-box shadow-lg';
     popover.setAttribute('role', 'dialog');
-    popover.setAttribute('aria-label', `${label}を選択`);
+    popover.setAttribute('aria-label', label);
     button.setAttribute('popovertarget', popover.id);
     button.setAttribute('aria-controls', popover.id);
     popover.innerHTML = `<div class="cally-popover-tools"><label>年 <input type="number" class="input input-sm" min="1" max="9999" aria-label="表示年"></label><button type="button" class="btn btn-ghost btn-sm" data-clear>クリア</button></div>
@@ -63,14 +63,21 @@ function enhance(input) {
 
     let chosenDate = input.value.split('T')[0];
     let committing = false;
+    function updateLabel() {
+        const translate = value => window.dashboardI18n?.translate(value) ?? value;
+        const english = document.documentElement.lang === 'en';
+        calendar.setAttribute('locale', english ? 'en' : 'ja-JP');
+        button.textContent = chosenDate ? chosenDate.replaceAll('-', '/') : translate('日付を選択');
+        const required = input.required ? (english ? ' (required)' : '（必須）') : '';
+        button.setAttribute('aria-label', translate(label) + required + ' ' + button.textContent);
+    }
     function sync() {
         chosenDate = input.value.split('T')[0];
         calendar.value = chosenDate;
         calendar.min = input.min.split('T')[0];
         calendar.max = input.max.split('T')[0];
-        button.textContent = chosenDate ? chosenDate.replaceAll('-', '/') : '日付を選択';
+        updateLabel();
         button.disabled = input.disabled || input.readOnly;
-        button.setAttribute('aria-required', String(input.required));
         clear.hidden = input.required;
         if (time) {
             time.value = input.value.split('T')[1] || '';
@@ -82,8 +89,10 @@ function enhance(input) {
     }
     function commit() {
         input.value = datetime ? (chosenDate && time.value ? `${chosenDate}T${time.value}` : '') : chosenDate;
-        input.setCustomValidity(datetime && Boolean(chosenDate) !== Boolean(time.value) ? '日付と時刻を両方入力してください。' : '');
-        button.textContent = chosenDate ? chosenDate.replaceAll('-', '/') : '日付を選択';
+        const incomplete = datetime && Boolean(chosenDate) !== Boolean(time.value);
+        input.setCustomValidity(incomplete ? (document.documentElement.lang === 'en'
+            ? 'Enter both a date and a time.' : '日付と時刻を両方入力してください。') : '');
+        updateLabel();
         error.textContent = '';
         button.removeAttribute('aria-invalid');
         // Do not resync an incomplete datetime while the user is entering its other half.
@@ -170,12 +179,15 @@ function enhance(input) {
     });
     const observer = new MutationObserver(sync);
     observer.observe(input, { attributes: true, attributeFilter: ['min', 'max', 'required', 'disabled', 'readonly', 'value', 'step'] });
-    pickers.set(input, { sync, destroy() { detach(); observer.disconnect(); } });
+    pickers.set(input, { sync, updateLabel, destroy() { detach(); observer.disconnect(); } });
     sync();
 }
 
 function init() { document.querySelectorAll(selector).forEach(enhance); }
 init();
+window.addEventListener('campus:languagechange', () => {
+    document.querySelectorAll(selector).forEach(input => pickers.get(input)?.updateLabel());
+});
 document.addEventListener('htmx:load', init);
 document.addEventListener('htmx:historyRestore', init);
 document.addEventListener('reset', e => setTimeout(() => {

@@ -1,15 +1,35 @@
 package jp.m.multi.service.settings;
 
 import static org.junit.jupiter.api.Assertions.*;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.*;
 import jp.m.multi.action.AccessLevel;
 import jp.m.multi.action.settings.SeatingGetAction;
 import jp.m.multi.action.settings.SeatingPostAction;
+import jp.m.multi.dto.auth.AccountType;
+import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.dto.settings.SeatingPage.*;
 import org.junit.jupiter.api.Test;
 
 class SeatingServiceTest {
+    @Test
+    void invalidFiscalPeriodRejectedBeforeLookingUpDateOrStudents() {
+        var service = new SeatingService(null,Clock.fixed(Instant.parse("2027-03-31T15:00:00Z"), ZoneId.of("Asia/Tokyo")));
+        var actor = new LoginUserDto(1,1,AccountType.STAFF,"","",1,"");
+        var start = LocalDate.of(2027,4,2);
+        for (var invalid : List.of(start.minusDays(1),LocalDate.of(2028,4,1),LocalDate.MAX)) {
+            assertThrows(IllegalArgumentException.class, () ->
+                    service.change(actor,2027,1,1,1,invalid,invalid,Map.of()));
+            assertThrows(IllegalArgumentException.class, () ->
+                    service.addLayout(actor,2027,1,1,null,0,null,invalid,1,1,""));
+        }
+        assertThrows(IllegalArgumentException.class, () ->
+                service.change(actor,2027,1,1,1,start,LocalDate.of(2028,4,1),Map.of()));
+    }
+
     @Test
     void maximumIncludesUnavailableSeatsAndAvoidsOverflow() {
         assertEquals(Set.of("1-1","20-20"), SeatingService.disabled(20,20,"1-1、20-20"));

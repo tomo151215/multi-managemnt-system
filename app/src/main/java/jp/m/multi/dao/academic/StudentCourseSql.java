@@ -24,7 +24,7 @@ final class StudentCourseSql {
                        %s AS visible_score,
                        CASE WHEN g.offering_id IS NULL THEN 'MISSING'
                             WHEN g.published_at IS NULL THEN 'PRIVATE' ELSE 'PUBLIC' END AS state,
-                       CASE WHEN x.exit_on < t.starts_on OR m.status_code='LEAVE' THEN 1
+                       CASE WHEN x.exit_on <= t.starts_on OR m.status_code='LEAVE' THEN 1
                             WHEN t.term_id IS NULL OR m.student_id IS NULL OR tc.enrollment_ready=0 THEN 0
                             WHEN ac.subject_id IS NULL THEN 1
                             WHEN IF(t.term_no=1,ac.first_planned,ac.second_planned) IS NULL THEN 0

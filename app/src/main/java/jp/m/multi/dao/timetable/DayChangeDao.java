@@ -8,6 +8,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.List;
+import jp.m.multi.dao.Jdbc;
 import jp.m.multi.dto.timetable.DayChangePage;
 import jp.m.multi.dto.timetable.DayChangePage.*;
 
@@ -47,7 +48,8 @@ public final class DayChangeDao {
                        ? BETWEEN w.valid_from AND w.valid_to
                 FROM weekly_placement p JOIN weekly_template w USING(template_id)
                 JOIN school_period sp ON sp.period_id=p.period_id
-                JOIN subject_offering o ON o.offering_id=p.offering_id JOIN subject s ON s.subject_id=o.subject_id
+                JOIN subject_offering o ON o.offering_id=p.offering_id
+                JOIN annual_subject s ON s.curriculum_id=o.curriculum_id AND s.subject_id=o.subject_id
                 JOIN staff st ON st.staff_id=p.staff_id JOIN room r ON r.room_id=p.room_id
                 WHERE p.term_curriculum_id=? ORDER BY w.valid_from,p.weekday_no,sp.period_no,p.placement_id
                 """,r -> new Placement(r.getLong(1),r.getLong(2),r.getString(3),r.getBoolean(4)),date,curriculum);
@@ -150,6 +152,38 @@ public final class DayChangeDao {
 
     private record Pending(long period,long placement,Long change,Long event,String kind) { }
 
+    /** 次版の開始日は含めない。確認済みの枠を変更せず、日別の振替・行事・対象者を維持する。 */
+    void rebuildPeriod(Connection c,long period,LocalDate start,Jdbc.Work write) throws SQLException {
+        record Existing(long id, LocalDate date, Pending slot) { }
+        var affected=query(c,"""
+                SELECT l.lesson_id,l.day_date,l.placement_id,l.change_id,l.event_id,l.lesson_kind,
+                       l.confirmed_at IS NOT NULL OR l.day_date<=CURRENT_DATE OR
+                       EXISTS(SELECT 1 FROM attendance a WHERE a.lesson_id=l.lesson_id FOR SHARE)
+                FROM lesson l WHERE l.period_id=? AND l.day_date>=?
+                  AND NOT EXISTS(SELECT 1 FROM period_version v WHERE v.period_id=l.period_id
+                                 AND v.valid_from>? AND v.valid_from<=l.day_date)
+                ORDER BY l.day_date,l.lesson_id FOR UPDATE
+                """,r -> {
+                    if(r.getBoolean(7))
+                        throw new IllegalArgumentException("当日以前または出欠記録のある授業の時限は変更できません。");
+                    return new Existing(r.getLong(1),r.getObject(2,LocalDate.class),
+                            new Pending(period,r.getLong(3),r.getObject(4,Long.class),r.getObject(5,Long.class),r.getString(6)));
+                },period,start,start);
+        for (var row:affected) {
+            update(c,"DELETE FROM lesson_student WHERE lesson_id=?",row.id());
+            if(update(c,"DELETE FROM lesson WHERE lesson_id=? AND confirmed_at IS NULL",row.id())!=1)
+                throw new IllegalArgumentException("授業が更新されました。時限を再確認してください。");
+        }
+        write.run(c);
+        for (var row:affected) generate(c,row.date(),row.slot());
+        try (var check=c.prepareStatement("CALL check_lesson_day(?)")) {
+            for (var day:affected.stream().map(Existing::date).distinct().toList()) {
+                check.setObject(1,day);
+                check.execute();
+            }
+        }
+    }
+
     /** 呼出元で学校日をロックする。未生成の実施枠だけを補完して当日全体の競合を検査する。 */
     public void fillMissing(Connection c,LocalDate date) throws SQLException {
         var missing=query(c,"""
@@ -198,7 +232,8 @@ public final class DayChangeDao {
                        p.layout_id,?,?,?,v.starts_at,v.ends_at,s.subject_name,CONCAT_WS(' ',st.family_name,st.given_name),
                        r.room_name,v.period_name,e.event_name
                 FROM weekly_placement p JOIN subject_offering o ON o.offering_id=p.offering_id
-                JOIN subject s ON s.subject_id=o.subject_id JOIN staff st ON st.staff_id=p.staff_id
+                JOIN annual_subject s ON s.curriculum_id=o.curriculum_id AND s.subject_id=o.subject_id
+                JOIN staff st ON st.staff_id=p.staff_id
                 JOIN room r ON r.room_id=p.room_id
                 JOIN period_version v ON v.period_id=? AND v.valid_from=(
                     SELECT MAX(v2.valid_from) FROM period_version v2 WHERE v2.period_id=v.period_id AND v2.valid_from<=?)
@@ -221,7 +256,7 @@ public final class DayChangeDao {
                 LEFT JOIN seat_assignment a ON a.layout_id=l.layout_id AND a.student_id=e.student_id
                     AND l.day_date BETWEEN a.valid_from AND COALESCE(a.valid_to,'9999-12-31')
                 WHERE l.lesson_id=? AND NOT EXISTS(SELECT 1 FROM student_exit x WHERE x.student_id=e.student_id
-                    AND x.exit_on<l.day_date)
+                    AND x.exit_on<=l.day_date)
                 """,id);
     }
 }

@@ -40,18 +40,30 @@ public class AuthenticationFilter implements Filter {
                     Web.redirect(request,response,"/app/auth/login?reason=required");
                     return;
                 }
-                boolean active = session.getAttribute(SessionActivity.KEY) instanceof SessionActivity activity
-                        && activity.accept(request.getPathInfo(), System.currentTimeMillis());
-                LoginUserDto currentUser = active ? service.currentUser(user.getAccountId()) : null;
-                if (currentUser == null
-                        || currentUser.getAccountType() != user.getAccountType()
-                        || currentUser.getProfileId() != user.getProfileId()) {
-                    session.invalidate();
-                } else {
-                    session.setAttribute(Web.LOGIN_USER, currentUser);
+                boolean active;
+                try {
+                    active = session.getAttribute(SessionActivity.KEY) instanceof SessionActivity activity
+                            && activity.accept(request.getPathInfo(), System.currentTimeMillis());
+                } catch (IllegalStateException expired) {
+                    Web.redirect(request, response, "/app/auth/login?reason=required");
+                    return;
                 }
-            } catch (SQLException e) {
-                Web.databaseError(request, response, e);
+                LoginUserDto currentUser = active ? service.currentUser(user.getAccountId()) : null;
+                try {
+                    if (currentUser == null || currentUser.getAccountId() != user.getAccountId()
+                            || currentUser.getAccountType() != user.getAccountType()
+                            || currentUser.getProfileId() != user.getProfileId()) {
+                        session.invalidate();
+                    } else {
+                        session.setAttribute(Web.LOGIN_USER, currentUser);
+                    }
+                } catch (IllegalStateException expired) {
+                    // 有効状態の取得中に別リクエストがログアウトした。
+                    Web.redirect(request, response, "/app/auth/login?reason=required");
+                    return;
+                }
+            } catch (SQLException | RuntimeException e) {
+                Web.internalError(request, response, e);
                 return;
             }
         }

@@ -3,13 +3,9 @@
   <form action="${saveUrl}" method="post" class="space-y-4 text-sm" data-new-application>
     <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
     <input type="hidden" name="token" value="${requestToken}">
-    <ol class="steps w-full">
-        <li class="step step-primary" aria-current="step">応募先を登録</li>
-        <li class="step">選考を追加</li>
-        <li class="step">結果を記録</li>
-    </ol>
+    <p class="quiet">最初は「検討中」として保存します。応募したら、詳細画面で実際の応募を登録してください。</p>
     <label class="grid gap-2 font-semibold">企業名・ふりがなで検索
-      <input class="input w-full" type="search" placeholder="企業名を入力" data-filter-companies autocomplete="off">
+      <input class="input w-full" type="search" placeholder="企業名を入力" data-filter-companies autocomplete="off" autofocus>
     </label>
     <div class="company-options" aria-label="企業候補" role="group">
       <c:forEach var="co" items="${master.companies}">
@@ -23,14 +19,14 @@
           </template>
         </label>
       </c:forEach>
-      <p class="quiet py-3" data-no-company ${empty master.companies?'':'hidden'}>一致する企業はありません。下から新しく登録できます。</p>
+      <p class="quiet py-3" data-no-company role="status" ${empty master.companies?'':'hidden'}>一致する企業はありません。下から新しく登録できます。</p>
     </div>
-    <label class="flex items-center gap-2 font-semibold"><input type="radio" class="radio radio-sm" name="company" value="0" required>新しい企業を登録</label>
+    <label class="flex min-h-11 cursor-pointer items-center gap-2 font-semibold"><input type="radio" class="radio radio-sm" name="company" value="0" required>新しい企業を登録</label>
     <fieldset data-new-company class="grid gap-3 rounded-box bg-base-200 p-4" hidden disabled>
       <p class="quiet">企業情報は全員が利用できます。同名の企業がないか確認してください。</p>
       <label>企業名<input name="name" class="input mt-1 w-full" maxlength="180" required></label>
       <label>ふりがな<input name="kana" class="input mt-1 w-full" maxlength="180" required></label>
-      <label>Webサイト（任意）<input name="website" type="url" maxlength="500" class="input mt-1 w-full"></label>
+      <label>Webサイト（任意）<input name="website" type="url" placeholder="https://example.com" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="http または https で始まるURLを入力してください。" maxlength="500" class="input mt-1 w-full"></label>
     </fieldset>
     <fieldset class="grid min-w-0 gap-3" data-office-picker hidden disabled>
       <label class="grid gap-2 font-semibold">事業所（任意）
@@ -46,8 +42,8 @@
         <label class="grid gap-1">所在地<input class="input w-full" name="address" maxlength="500" required></label>
       </fieldset>
     </fieldset>
-    <label class="grid gap-2">自分の応募メモ（任意）<textarea class="textarea w-full" name="memo"></textarea></label>
-    <p class="quiet">最初は「検討中」として保存します。応募したら案件の詳細から実際の応募を登録してください。</p>
+    <label class="grid gap-2">応募メモ（任意）<textarea class="textarea w-full" name="memo"></textarea></label>
+    <p class="quiet">応募メモは本人と教職員が確認できます。</p>
     <button class="btn btn-primary w-full" name="operation" value="create">登録して選考へ進む</button>
   </form>
 </ui:panel>

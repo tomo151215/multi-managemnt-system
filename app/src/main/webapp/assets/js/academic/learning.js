@@ -1,6 +1,5 @@
 (() => {
     "use strict";
-    const motion = matchMedia("(prefers-reduced-motion:no-preference)");
     const ready = new WeakSet();
     const translate = label => window.dashboardI18n?.translate(label) ?? label;
     const iso = date => date.toISOString().slice(0,10);
@@ -30,9 +29,12 @@
             info.hidden = true;
         };
         const choices = [...root.querySelectorAll("[data-scale]")];
+        const kinds = new Map([...root.querySelectorAll(".heat-legend button")].map(button => [button.dataset.kind, button]));
+        const result = root.querySelector(".heat-result");
         const dates = new Map();
         const periods = new Map();
-        let scale = "month";
+        let scale = body.dataset.zoom || "month";
+        let filter = root.querySelector('.heat-legend [aria-pressed="true"]')?.dataset.kind;
         let anchor = new Date(root.dataset.anchor);
         if (anchor < begin || anchor > end) anchor = new Date(data.at(-1)?.dataset.date || begin);
         for (const cell of data) {
@@ -43,6 +45,7 @@
             let key = period;
             while (dates.get(date).has(key)) key = period + " (" + (++index) + ")";
             dates.get(date).set(key,cell);
+            cell.dataset.row = key;
             if (!periods.has(key) || start < periods.get(key)) periods.set(key,start);
         }
         const ordered = [...periods.keys()].sort((a,b)=>periods.get(a).localeCompare(periods.get(b)));
@@ -58,7 +61,7 @@
             const title = period===name ? translate(period) : translate(period)+"  "+name;
             return [date+"  "+time,title,label,[cell.dataset.label,counted].filter(Boolean).join(" · ")];
         }
-        function drawGrid(first,last) {
+        function drawGrid(first,last,weekday) {
             const days = [];
             for(let d=first;d<=last;d=plus(d,1)) days.push(d);
             const scroll = make("div",null,"heat-scroll");
@@ -67,12 +70,13 @@
             grid.append(make("span",translate("時限")));
             for(const d of days) {
                 const header = make("button",String(d.getUTCDate()));
+                if (scale!=="year") header.append(make("small",weekday.format(d)));
                 header.type = "button";
                 header.dataset.drill = iso(d);
-                header.dataset.day = d.getUTCDate();
-                header.setAttribute("aria-label",iso(d)+" "+translate("日別で表示"));
+                header.setAttribute("aria-label",iso(d)+" "+weekday.format(d)+" "+translate("日別で表示"));
                 header.disabled = scale === "day";
-                if (iso(d)===iso(anchor)) header.setAttribute("aria-current","date");
+                header.tabIndex = -1;
+                if (iso(d)===root.dataset.today) header.setAttribute("aria-current","date");
                 grid.append(header);
             }
             let firstCell;
@@ -80,16 +84,19 @@
                 grid.append(make("span",translate(period)));
                 for (const d of days) {
                     const cell = dates.get(iso(d))?.get(period);
-                    if (!cell) { grid.append(make("i")); continue; }
-                    cell.dataset.label = root.querySelector('.heat-legend [data-kind="'+cell.dataset.kind+'"]').textContent;
+                    if (!cell || (filter && cell.dataset.kind!==filter)) { grid.append(make("i")); continue; }
+                    cell.dataset.label = kinds.get(cell.dataset.kind).querySelector("span").textContent;
                     cell.setAttribute("aria-label",details(cell).filter(Boolean).join("　"));
-                    if (!firstCell || cell.dataset.date===iso(anchor) && firstCell.dataset.date!==iso(anchor)) firstCell=cell;
+                    if (!firstCell || Math.abs(new Date(cell.dataset.date)-anchor)<Math.abs(new Date(firstCell.dataset.date)-anchor)) firstCell=cell;
                     cell.setAttribute("aria-pressed","false");
                     cell.tabIndex = -1;
                     grid.append(cell);
                 }
             }
             if (firstCell) firstCell.tabIndex=0;
+            const target = filter ? firstCell?.dataset.date : iso(anchor);
+            const day = grid.querySelector('[data-drill="'+target+'"]') || grid.querySelector("[data-drill]");
+            if (!day.disabled) day.tabIndex=0;
             scroll.append(grid);
             return scroll;
         }
@@ -97,6 +104,7 @@
             clearSelection();
             const english = document.documentElement.lang==="en";
             const monthName = new Intl.DateTimeFormat(english?"en":"ja",{month:"short",timeZone:"UTC"});
+            const weekday = new Intl.DateTimeFormat(english?"en":"ja",{weekday:english?"narrow":"short",timeZone:"UTC"});
             let first = anchor, last = anchor;
             if (scale === "week") {
                 first = plus(anchor,-((anchor.getUTCDay()+6)%7));
@@ -117,10 +125,35 @@
                 button.classList.toggle("tab-active",scale===button.dataset.scale);
             }
             for(const button of root.querySelectorAll("[data-move]")) {
+                button.hidden = scale==="year";
                 button.disabled = button.dataset.move==="-1" ? first<=begin : last>=end;
             }
+            root.dataset.anchor = iso(anchor);
+            const counts = new Map();
+            const from = iso(first), through = iso(last);
+            for (const {dataset:{date,kind}} of data) {
+                if (date>=from && date<=through) counts.set(kind,(counts.get(kind) || 0)+1);
+            }
+            for (const [kind,button] of kinds) {
+                button.setAttribute("aria-pressed",String(filter===kind));
+                button.querySelector("b").textContent=counts.get(kind) || 0;
+            }
+            result.hidden = !filter;
+            if (filter) {
+                const label = kinds.get(filter).querySelector("span").textContent;
+                result.querySelector("span").textContent = label+" · "+(counts.get(filter) || 0)+" / "+
+                    [...counts.values()].reduce((sum,n)=>sum+n,0)+" "+translate("コマ");
+            }
+            const empty = root.querySelector(".heat-empty");
+            empty.hidden = !!counts.size;
+            body.hidden = !counts.size || !!filter && !counts.has(filter);
             body.dataset.zoom = scale;
             body.replaceChildren();
+            if (body.hidden) {
+                if (counts.size) result.querySelector("span").textContent = translate("この期間に該当する出欠はありません。");
+                body.dispatchEvent(new CustomEvent("attendance:render",{bubbles:true}));
+                return;
+            }
             if (scale==="year") {
                 for(let i=0;i<12;i++) {
                     const start=month(begin,i);
@@ -128,16 +161,16 @@
                     const title=make("button",monthName.format(start),"heat-month");
                     title.type="button";
                     title.dataset.drill=iso(start);
-                    box.append(title,drawGrid(start,plus(month(start,1),-1)));
+                    const grid=drawGrid(start,plus(month(start,1),-1),weekday);
+                    if (!grid.querySelector("[data-date]") && filter) continue;
+                    box.append(title,grid);
                     body.append(box);
                 }
-            } else body.append(drawGrid(first,last));
-            const marker = body.querySelector("[aria-current=date]");
-            if (marker) {
-                const scroll = marker.closest(".heat-scroll");
-                scroll.scrollLeft = marker.offsetLeft - scroll.offsetLeft - scroll.clientWidth / 2;
+            } else body.append(drawGrid(first,last,weekday));
+            for (const scroll of body.querySelectorAll(".heat-scroll")) {
+                const marker = scroll.querySelector('[data-drill][tabindex="0"]');
+                if (marker) scroll.scrollLeft = marker.offsetLeft - scroll.clientWidth / 2;
             }
-            root.querySelector(".heat-empty").hidden = !!body.querySelector("[data-date]");
             body.dispatchEvent(new CustomEvent("attendance:render",{bubbles:true}));
         }
         function show(cell) {
@@ -166,9 +199,10 @@
         root.addEventListener("click",event=>{
             const button=event.target.closest("button");
             if (!button) return;
-            const {scale:choice,move,drill,date} = button.dataset;
-            if (date) { anchor=new Date(date); show(button); return; }
-            if (drill) { anchor=new Date(drill); scale=button.classList.contains("heat-month")?"month":"day"; }
+            const {scale:choice,move,drill,date,kind} = button.dataset;
+            if (date) { anchor=new Date(date); root.dataset.anchor=date; show(button); return; }
+            if (kind || button.hasAttribute("data-reset-kind")) filter=filter===kind?undefined:kind;
+            else if (drill) { anchor=new Date(drill); scale=button.classList.contains("heat-month")?"month":"day"; }
             else if (choice) scale=choice;
             else if (move) {
                 if (scale==="month") {
@@ -180,6 +214,7 @@
             } else return;
             render();
             if (drill) choices.find(c=>c.dataset.scale===scale).focus();
+            if (button.hasAttribute("data-reset-kind")) kinds.values().next().value.focus();
         });
         body.addEventListener("pointerover",e=>{
             if (e.pointerType==="mouse") show(e.target.closest("[data-date]"));
@@ -187,7 +222,13 @@
         body.addEventListener("pointerout",e=>{
             if (e.pointerType==="mouse" && e.target===current) clearSelection();
         });
-        body.addEventListener("focusin",e=>show(e.target.closest("[data-date]")));
+        body.addEventListener("focusin",e=>{
+            if (e.target.matches(".heat-grid [data-drill]")) {
+                e.target.parentElement.querySelector('[data-drill][tabindex="0"]')?.setAttribute("tabindex","-1");
+                e.target.tabIndex=0;
+            }
+            show(e.target.closest("[data-date]"));
+        });
         body.addEventListener("focusout",clearSelection);
         body.addEventListener("scroll",()=>{
             if (current!==document.activeElement || !current?.matches(":focus-visible")) clearSelection();
@@ -196,20 +237,56 @@
         root.addEventListener("attendance:language",render);
         body.addEventListener("keydown",e=>{
             if (e.key === "Escape") { clearSelection(); return; }
-            if (!e.target.matches("[data-date]")) return;
+            if (!e.target.matches(".heat-grid button")) return;
             const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1}[e.key];
-            if (!delta) return;
+            if (!delta && e.key!=="Home" && e.key!=="End") return;
             e.preventDefault();
-            const cells=[...body.querySelectorAll("[data-date]")];
-            const row=e.key==="ArrowLeft" || e.key==="ArrowRight" ? "period" : "date";
-            const candidates = cells.filter(c=>c.dataset[row]===e.target.dataset[row]);
-            const next=candidates[candidates.indexOf(e.target)+delta];
+            const vertical=e.key==="ArrowUp" || e.key==="ArrowDown";
+            const grid=e.target.parentElement;
+            const {row,date,drill}=e.target.dataset;
+            const candidates = [...grid.querySelectorAll("button:enabled")].filter(c=>vertical
+                ? (c.dataset.date || c.dataset.drill)===(date || drill) : c.dataset.row===row);
+            const next=e.key==="Home" ? candidates[0] : e.key==="End" ? candidates.at(-1)
+                : candidates[candidates.indexOf(e.target)+delta];
             if (next) {
                 next.scrollIntoView({block:"nearest",inline:"nearest"});
                 next.focus({preventScroll:true});
             }
         });
         render();
+    }
+
+    function subjectFilters(root) {
+        const query = root.querySelector("[data-subject-query]");
+        if (!query) return;
+        const order = root.querySelector("[data-subject-order]");
+        const empty = root.querySelector(".subject-empty");
+        const plots = root.querySelector(".subject-plots");
+        const cards = [...plots.querySelectorAll("article")];
+        const normalize = value => value.trim().normalize("NFKC").toLowerCase();
+        function search() {
+            const keyword = normalize(query.value);
+            for (const card of cards) card.hidden = !normalize(card.querySelector("h3").textContent).includes(keyword);
+            empty.hidden = cards.some(card=>!card.hidden);
+        }
+        function sort() {
+            cards.sort(({dataset:a},{dataset:b})=>{
+                // 算出対象外は0%や基準未満の科目と区別し、末尾に置く。
+                if (order.value==="rate") return (a.rate || Infinity)-(b.rate || Infinity) || a.position-b.position;
+                if (order.value==="absence") return b.absence-a.absence || a.position-b.position;
+                return a.position-b.position;
+            });
+            plots.append(...cards);
+        }
+        query.addEventListener("input",search);
+        order.addEventListener("change",sort);
+        root.querySelector("[data-subject-reset]").addEventListener("click",()=>{
+            query.value="";
+            search();
+            query.focus();
+        });
+        search();
+        sort();
     }
 
     function signalHeat(type) {
@@ -228,15 +305,50 @@
     });
     document.addEventListener("htmx:beforeHistorySave",()=>signalHeat("dismiss"));
 
+    // 合格証を確認した合格だけを取得として扱う。区分を戻した場合に備え、入力値は消さない。
+    function qualificationFields(form) {
+        const {result, checked, exam, acquired, expiry, expires} = form.elements;
+        const pass = result.value === "PASSED";
+        const verified = pass && checked.checked;
+        acquired.disabled = !verified;
+        acquired.required = expiry.required = verified;
+        acquired.min = exam.value;
+        expires.disabled = expiry.value !== "LIMITED";
+        expires.required = verified && !expires.disabled;
+        expires.min = verified ? acquired.value : "";
+        form.querySelector("[data-unverified]").hidden = !pass || verified;
+    }
+    // 貼り付けた文面を切り捨てず、範囲内に戻るまで送信を止める。textarea.value の改行は LF。
+    function checkAttendanceNote(form) {
+        const note = form.elements.note;
+        const invalid = note.value.length > 2000 || note.value.split("\n").length > 40;
+        note.setCustomValidity(invalid ? form.querySelector("#attendance-note-limit").textContent : "");
+        note.setAttribute("aria-invalid", String(invalid));
+    }
+    function checkAttendanceNotes() {
+        document.querySelectorAll("[data-attendance-report]").forEach(checkAttendanceNote);
+    }
+    window.addEventListener("campus:languagechange", checkAttendanceNotes);
+    window.addEventListener("pageshow", checkAttendanceNotes);
+    document.addEventListener("input", ({target}) => {
+        const form = target.form;
+        if (!form) return;
+        if (form.matches("[data-qualification-edit]") && target.name !== "remarks") qualificationFields(form);
+        if (form.matches("[data-check-target]") && target.name !== "confirmed") form.elements.confirmed.checked = false;
+        if (form.matches("[data-attendance-report]") && target.name === "from") form.elements.through.min = target.value;
+        if (form.matches("[data-attendance-report]") && target.name === "note") checkAttendanceNote(form);
+    });
     function init() {
-        document.querySelectorAll(".heat, [data-exams]:not(.cert-browser)").forEach(el=>{
+        document.querySelectorAll("[data-qualification-edit]").forEach(qualificationFields);
+        document.querySelectorAll("[data-attendance-report]").forEach(form => {
+            form.elements.through.min = form.elements.from.value;
+            checkAttendanceNote(form);
+        });
+        document.querySelectorAll(".heat, .learning .subjects").forEach(el=>{
             if (ready.has(el)) return;
             ready.add(el);
             if (el.matches(".heat")) heatmap(el);
-            if (el.matches("[data-exams]") && motion.matches && window.gsap) {
-                const rows = el.querySelectorAll("[data-exam]");
-                if (rows.length) gsap.from(rows,{opacity:.5,y:6,duration:.36,stagger:{amount:.22},clearProps:"transform,opacity"});
-            }
+            if (el.matches(".subjects")) subjectFilters(el);
         });
     }
     document.addEventListener("htmx:afterSettle",init);
@@ -291,6 +403,7 @@ window.dashboardMotion?.(".grade-sheet", root => {
     root.querySelectorAll('[data-animate="grade-row"][data-state="PUBLIC"]').forEach(row => observer.observe(row));
     return () => {
         observer.disconnect();
+        observer.takeRecords();
         for (const scene of playing) scene.revert();
     };
 });
@@ -344,6 +457,7 @@ window.dashboardMotion?.(".subject-plots", root => {
     root.querySelectorAll('[data-animate="attendance-subject"]').forEach(card => visible.observe(card));
     return () => {
         visible.disconnect();
+        visible.takeRecords();
         for (const scene of scenes) scene.revert();
     };
 });

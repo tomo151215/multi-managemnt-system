@@ -1,37 +1,60 @@
 <%@ page pageEncoding="UTF-8" %>
-<c:if test="${empty attendance.lessons}">
-  <p class="border-t border-base-300 py-5 text-sm text-base-content/80">
-    <c:choose>
-      <c:when test="${attendance.dayKind == 'UNSET'}">学校日程を設定してください。</c:when>
-      <c:when test="${attendance.dayKind != 'OPEN'}">開校日以外に授業はありません。</c:when>
-      <c:when test="${f.tab == 'history'}">条件に一致する保存済みの出欠はありません。</c:when>
-      <c:otherwise>対象の授業実施枠がありません。日付、表示対象、時間割の設定を確認してください。</c:otherwise>
-    </c:choose>
-  </p>
-</c:if>
-<ul class="divide-y divide-base-300 tabular-nums">
-  <c:forEach var="l" items="${attendance.lessons}">
-    <li class="grid gap-2 py-4 sm:grid-cols-[8rem_1fr_10rem] sm:items-center">
-      <div class="min-w-0 break-all text-sm">
-        <p class="font-semibold">${l.getTermName()}　<c:out value="${l.period}"/></p>
-        <p class="text-base-content/75">${l.starts}〜${l.ends}</p>
-      </div>
-      <div class="min-w-0 break-all">
-        <p class="font-bold"><c:out value="${l.title}"/></p>
-        <p class="mt-1 text-sm text-base-content/80"><c:out value="${l.course}"/>　<c:out value="${l.className}"/>　<c:out value="${l.room}"/>　<c:out value="${l.teacher}"/></p>
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-sm sm:justify-end">
-        <span>${l.completed ? '確定済み' : l.saved > 0 ? '未確定' : '未入力'}　${l.saved} / ${l.people}人</span>
+<c:choose>
+  <c:when test="${empty attendance.lessons}">
+    <div class="roll-divider flex flex-wrap items-center justify-between gap-3">
+      <p class="quiet">
         <c:choose>
-          <c:when test="${l.layout == 0}"><span class="font-semibold">座席表を設定してください</span></c:when>
-          <c:when test="${l.people == 0}"><span class="font-semibold">対象者未登録</span></c:when>
-          <c:otherwise>
-            <a class="btn btn-sm min-h-10" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;scope=${f.scope}&amp;lesson=${l.id}">
-              ${l.isOverwrite() ? '確認・訂正' : '出欠を開く'}
-            </a>
-          </c:otherwise>
+          <c:when test="${attendance.dayKind == 'UNSET'}">学校日程を設定してください。</c:when>
+          <c:when test="${attendance.dayKind != 'OPEN'}">開校日以外に授業はありません。</c:when>
+          <c:when test="${f.tab == 'history'}">条件に一致する保存済みの出欠はありません。</c:when>
+          <c:when test="${not empty f.query}">条件に一致する授業はありません。</c:when>
+          <c:when test="${f.scope == 'mine'}">この日に担当する授業はありません。</c:when>
+          <c:otherwise>この日の授業はありません。</c:otherwise>
         </c:choose>
-      </div>
-    </li>
-  </c:forEach>
-</ul>
+      </p>
+      <c:if test="${attendance.dayKind == 'OPEN' and (f.scope == 'mine' or not empty f.query)}">
+        <a class="btn" href="${attendanceUrl}?tab=${f.tab}&amp;date=${f.date}&amp;scope=all&amp;order=${f.order}">全コースを表示</a>
+      </c:if>
+    </div>
+  </c:when>
+  <c:otherwise>
+    <c:set var="completed" value="${0}"/>
+    <c:forEach var="l" items="${attendance.lessons}">
+      <c:if test="${l.completed}"><c:set var="completed" value="${completed + 1}"/></c:if>
+    </c:forEach>
+    <div class="roll-divider workspace-head">
+      <h3 class="font-bold">${f.tab == 'history' ? '保存済みの授業' : '授業一覧'}</h3>
+      <p class="text-sm"><span>確定済み</span> <strong>${completed} / ${attendance.lessons.size()}</strong></p>
+    </div>
+    <ul class="roll-lessons">
+      <c:forEach var="l" items="${attendance.lessons}">
+        <li>
+          <div class="roll-time text-sm">
+            <span class="quiet">${l.getTermName()}</span> <strong><c:out value="${l.period}"/></strong>
+            <span class="quiet">${l.starts.substring(0,5)}–${l.ends.substring(0,5)}</span>
+          </div>
+          <div>
+            <h4 class="font-bold" id="roll-${l.id}"><c:out value="${l.title}"/></h4>
+            <p class="quiet flex flex-wrap gap-x-3">
+              <span><c:out value="${l.course}"/></span><span><c:out value="${l.className}"/></span>
+              <span><c:out value="${l.room}"/></span><span><c:out value="${l.teacher}"/></span>
+            </p>
+          </div>
+          <div class="roll-action text-sm">
+            <div>
+              <span class="ink font-semibold" data-kind="${l.completed ? 'OPEN' : l.isOverwrite() ? 'LATE' : 'UNCONFIRMED'}">${l.completed ? '確定済み' : l.isOverwrite() ? '未確定' : '未入力'}</span>
+              <p class="quiet"><span>保存済み</span> ${l.saved} / ${l.people}</p>
+            </div>
+            <c:choose>
+              <c:when test="${l.layout == 0}"><span>座席表未設定</span></c:when>
+              <c:when test="${l.people == 0}"><span>対象者未登録</span></c:when>
+              <c:otherwise>
+                <a class="btn" aria-describedby="roll-${l.id}" href="<c:out value='${filteredUrl}'/>&amp;lesson=${l.id}">${l.isOverwrite() ? '確認・訂正' : '出欠を入力'}</a>
+              </c:otherwise>
+            </c:choose>
+          </div>
+        </li>
+      </c:forEach>
+    </ul>
+  </c:otherwise>
+</c:choose>

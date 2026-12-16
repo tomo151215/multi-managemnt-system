@@ -117,10 +117,6 @@ public final class JdbcStudentInfoDao implements StudentInfoDao {
                 WHERE m.student_id=? AND t.starts_on>=? LIMIT 1 FOR SHARE
                 """, r -> true, student, date).isEmpty()
                 || !Jdbc.query(c, """
-                SELECT 1 FROM lesson_student ls JOIN lesson l USING(lesson_id)
-                WHERE ls.student_id=? AND l.day_date>=? LIMIT 1 FOR SHARE
-                """, r -> true, student, date).isEmpty()
-                || !Jdbc.query(c, """
                 SELECT 1 FROM notice_day WHERE student_id=? AND day_date>=? LIMIT 1 FOR SHARE
                 """, r -> true, student, date).isEmpty()
                 || !Jdbc.query(c, """
@@ -142,14 +138,21 @@ public final class JdbcStudentInfoDao implements StudentInfoDao {
     @Override
     public void insertExit(Connection c, long student, LocalDate date, String kind) throws SQLException {
         Jdbc.update(c, "INSERT INTO student_exit(student_id,exit_on,exit_kind) VALUES (?,?,?)", student, date, kind);
+        // 未実績の授業は本人だけ名簿から外す。確定・入力済みは授業ロック下で拒否し異動も戻す。
+        new EnrollmentDao().adjustRosters(c, student, null, date);
     }
 
     @Override
     public int updateExit(Connection c, long student, LocalDate date, String kind, long version) throws SQLException {
-        return Jdbc.update(c, """
+        var previous = Jdbc.query(c, "SELECT exit_on FROM student_exit WHERE student_id=? AND row_version=? FOR UPDATE",
+                r -> r.getObject(1, LocalDate.class), student, version);
+        if (previous.isEmpty()) return 0;
+        int updated = Jdbc.update(c, """
                 UPDATE student_exit SET exit_on=?, exit_kind=?, row_version=row_version+1
                 WHERE student_id=? AND row_version=?
                 """, date, kind, student, version);
+        if (updated == 1) new EnrollmentDao().adjustRosters(c, student, previous.getFirst(), date);
+        return updated;
     }
 
     @Override
@@ -327,6 +330,13 @@ public final class JdbcStudentInfoDao implements StudentInfoDao {
 
     @Override
     public int saveQualification(Connection c, QualificationEdit e) throws SQLException {
+        // 卒業・退学の登録と同じ生徒行を先にロックする。異動前の記録は後から訂正できる。
+        if (Jdbc.query(c, """
+                SELECT s.student_id FROM student s LEFT JOIN student_exit x USING(student_id)
+                WHERE s.student_id=? AND (x.exit_on IS NULL OR x.exit_on>?) FOR UPDATE
+                """, r -> true, e.student(), e.acquired() == null ? e.exam() : e.acquired()).isEmpty()) {
+            throw new IllegalArgumentException("生徒の登録と、受験日・取得日が卒業・退学日より前かを確認してください。");
+        }
         if (e.id() == null) {
             return Jdbc.update(c, """
                     INSERT INTO qualification_attempt(student_id,qualification_id,attempt_no,exam_date,result_code,

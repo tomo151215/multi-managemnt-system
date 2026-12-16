@@ -58,6 +58,13 @@ public record AttendancePage(Filter filter, String dayKind, List<Lesson> lessons
     public record Submission(LocalDate date, long lesson, boolean batch, boolean overwrite,
             Map<Long, Long> versions, Map<Long, Map<Long, String>> marks) { }
     public record NoticeChange(LocalDate date, long student, long version, String whole,
-            Map<Long, String> codes, boolean delete) { }
+            Map<Long, String> codes, boolean delete) {
+        public NoticeChange {
+            if (date == null || date.isBefore(LocalDate.of(1000, 4, 1)) || date.isAfter(LocalDate.of(9999, 3, 31))
+                    || student <= 0 || version < -1 || (delete && version < 0) || whole == null || codes == null) {
+                throw new IllegalArgumentException("事前連絡の対象日・生徒・登録状況を確認してください。");
+            }
+        }
+    }
     public int getSchoolYear() { return filter.date().minusMonths(3).getYear(); }
 }

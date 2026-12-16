@@ -13,7 +13,7 @@ public record QualificationEdit(long student, long qualification, long attempt, 
                 || (id == null) != (version == null) || id != null && (id < 1 || version < 0)) {
             throw new IllegalArgumentException("生徒・資格・受験回の指定を確認してください。");
         }
-        if (exam == null || exam.minusMonths(3).getYear() < 1000 || exam.getYear() > 9999
+        if (exam == null || exam.isBefore(LocalDate.of(1000, 4, 1)) || exam.isAfter(LocalDate.of(9999, 3, 31))
                 || acquired != null && acquired.getYear() > 9999
                 || expires != null && (expires.getYear() < 1000 || expires.getYear() > 9999)) {
             throw new IllegalArgumentException("受験日・取得日・有効期限日を確認してください。");

@@ -18,7 +18,9 @@ public class CertificatePostAction extends DocumentAction {
     void handle(HttpServletRequest request, HttpServletResponse response,
             DocumentService service, LoginUserDto actor, long student) throws ServletException, IOException, SQLException {
         var page = service.load(actor, student, null, null, null);
-        if (!"edit".equals(Web.singleParameter(request, "mode")) && DocumentService.blockedReason(page) == null) {
+        if (DocumentService.blockedReason(page) != null) {
+            request.setAttribute("certificateBlocked",true);
+        } else if (!"edit".equals(Web.singleParameter(request, "mode"))) {
             var form = new Application(Web.singleParameter(request, "kind"), Web.singleParameter(request, "company"),
                     Web.singleParameter(request, "copies"), Web.singleParameter(request, "neededOn"),
                     Web.singleParameter(request, "purpose"));

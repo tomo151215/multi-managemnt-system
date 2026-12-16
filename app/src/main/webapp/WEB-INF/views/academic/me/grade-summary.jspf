@@ -1,57 +1,82 @@
 <%@ page pageEncoding="UTF-8" %>
+<c:set var="staffGrades" value="${staffView and not empty staffStudentId}"/>
+<c:set var="rankingLabel" value="${staffGrades?'順位 / 集計人数':'順位 / 公開人数'}"/>
 <c:set var="periods" value="${['','前期','後期','年間']}"/>
 <c:set var="states" value="${{'MISSING':'未確定','PRIVATE':'非公開','INCOMPLETE':'設定未完了','UNAVAILABLE':'算出不可'}}"/>
-<c:set var="reasons" value="${{'MISSING':'評価点がまだ登録されていません。','PRIVATE':'評価点は公開されていません。','INCOMPLETE':'履修設定の完了後に集計します。','UNAVAILABLE':'履修した全学期の点数が公開されると表示します。'}}"/>
+<c:set var="reasons" value="${{'MISSING':'評価点は未入力です。','PRIVATE':'評価点は公開されていません。','INCOMPLETE':'履修設定の完了後に集計します。','UNAVAILABLE':'履修した全学期の点数が公開されると表示します。'}}"/>
 <%-- 偏差値は0〜100に限定されない。全表示行で50を中心とした共通の尺度を使う。 --%>
 <c:set var="spread" value="${30}"/>
 <c:forEach var="yearGrades" items="${record.gradeYears}">
   <c:forEach var="mark" items="${yearGrades.value}">
-    <c:if test="${mark.state=='PUBLIC' and mark.deviation!=null}">
+    <c:if test="${(staffGrades or mark.state=='PUBLIC') and mark.score!=null and mark.deviation!=null}">
       <c:set var="distance" value="${mark.deviation ge 50?mark.deviation-50:50-mark.deviation}"/>
       <c:if test="${distance gt spread}"><c:set var="spread" value="${distance}"/></c:if>
     </c:if>
   </c:forEach>
 </c:forEach>
 <div class="grade-guide">
-  <p>同じ年度・期間・科目の公開済みの点数と比較しています。</p>
   <details class="metric-help">
     <summary>順位・偏差値・年間評価の見方</summary>
+    <c:if test="${not staffGrades}">
+    <p>同じ年度・期間・科目の公開済みの点数と比較しています。</p>
     <p>順位は公開人数のうちの順位です。同点は同じ順位とし、1位・1位・3位のように数えます。</p>
+    </c:if>
+    <c:if test="${staffGrades}"><p>同じ年度・期間・科目の保存済みの点数で集計します。同点は同じ順位です。</p></c:if>
     <p>偏差値の中心は50です。平均より高いと右側、低いと左側に表示します。1人だけ、または全員が同点のときは算出できません。</p>
     <p>年間評価は履修した学期の平均点を丸めずに判定します。80点以上はA、70点以上はB、60点以上はC、60点未満はDです。</p>
   </details>
+  <c:if test="${not staffGrades and (not empty filters.year or filters.term!=0 or filters.publication!='all')}">
+    <a class="btn btn-ghost" href="<c:url value='/app/academic/me?tab=grades'/>">絞り込みを解除</a>
+  </c:if>
 </div>
 <c:if test="${empty record.gradeYears}">
-  <div class="workspace-panel grade-empty" role="status">
-    <p>条件に合う履修科目はありません。</p>
-    <c:if test="${not empty filters.year or filters.term!=0 or filters.publication!='all'}">
-      <a class="btn btn-outline" href="<c:url value='/app/academic/me?tab=grades'/>">絞り込みを解除</a>
-    </c:if>
-  </div>
+  <p class="workspace-panel" role="status">条件に合う履修科目はありません。</p>
 </c:if>
 <c:forEach var="selection" items="${record.gradeYears}">
+  <c:set var="publishedCount" value="${0}"/>
+  <c:set var="warningCount" value="${0}"/>
+  <c:forEach var="mark" items="${selection.value}">
+    <c:if test="${mark.state=='PUBLIC' and mark.score!=null}">
+      <c:set var="publishedCount" value="${publishedCount+1}"/>
+    </c:if>
+    <c:if test="${mark.period==3 and mark.band=='D' and (staffGrades or mark.state=='PUBLIC') and mark.score!=null}">
+        <c:if test="${warningCount==0}"><c:set var="firstWarning" value="${mark.subjectId}"/></c:if>
+        <c:set var="warningCount" value="${warningCount+1}"/>
+    </c:if>
+  </c:forEach>
   <section class="grade-year" aria-labelledby="grades-${selection.key}">
-    <h2 id="grades-${selection.key}">${selection.key}年度</h2>
+    <header class="grade-year-heading">
+      <h2 id="grades-${selection.key}">${selection.key}年度</h2>
+      <span><span>表示件数</span> <b>${fn:length(selection.value)}</b> · <span>公開済み</span> <b>${publishedCount}</b></span>
+      <c:if test="${warningCount gt 0}">
+        <a class="link ink" data-kind="ABSENT" hx-boost="false" href="#grade-${selection.key}-3-${firstWarning}">
+          <span>年間評価D・要注意</span> (${warningCount})
+        </a>
+      </c:if>
+    </header>
     <div class="workspace-panel grade-sheet">
       <table class="table mark-list" aria-labelledby="grades-${selection.key}">
         <thead>
           <tr>
             <th scope="col">科目・期間</th>
             <th scope="col"><span>得点と科目平均</span> <span>（100点満点）</span></th>
-            <th scope="col">順位 / 公開人数</th>
+            <th scope="col">${rankingLabel}</th>
             <th scope="col">偏差値</th>
           </tr>
         </thead>
         <tbody>
           <c:forEach var="g" items="${selection.value}">
-            <c:set var="published" value="${g.state=='PUBLIC' and g.score!=null}"/>
-            <tr data-state="${g.state}" data-animate="grade-row">
+            <c:set var="showScore" value="${(staffGrades or g.state=='PUBLIC') and g.score!=null}"/>
+            <tr id="grade-${selection.key}-${g.period}-${g.subjectId}" data-state="${g.state}" data-animate="grade-row">
               <th scope="row">
                 <strong data-no-translate><c:out value="${g.subject}"/></strong>
                 <div class="grade-period">
-                  <span>${periods[g.period]}</span>
+                  <c:if test="${not showScore or g.period!=3 or empty g.band}"><span>${periods[g.period]}</span></c:if>
                   <c:if test="${not empty g.requirement}"><span>${g.requirement=='REQUIRED'?'必修':'選択'}</span></c:if>
-                  <c:if test="${published and g.period==3 and not empty g.band}">
+                  <c:if test="${staffGrades and showScore}">
+                    <span class="badge badge-outline">${g.state=='PUBLIC'?'公開済み':'非公開'}</span>
+                  </c:if>
+                  <c:if test="${showScore and g.period==3 and not empty g.band}">
                     <b class="tone-chip" data-kind="${g.band=='D'?'ABSENT':'LESSON'}">
                       <span>年間評価</span> ${g.band}
                       <c:if test="${g.band=='D'}"> · <span>要注意</span></c:if>
@@ -60,17 +85,15 @@
                 </div>
               </th>
               <c:choose>
-                <c:when test="${published}">
-                  <c:set var="diff" value="${g.score-g.mean}"/>
+                <c:when test="${showScore}">
+                  <c:set var="diff" value="${g.getSummaryScore()-g.mean}"/>
                   <td class="grade-comparison" data-kind="${diff gt 0?'PRESENT':diff lt 0?'LATE':'UNSET'}">
                     <div class="grade-points">
-                      <span class="grade-score"><span>得点</span> <strong><fmt:formatNumber value="${g.score}" maxFractionDigits="3"/></strong></span>
+                      <span class="grade-score"><span>${g.period==3?'年間平均':'得点'}</span> <strong><fmt:formatNumber value="${g.getSummaryScore()}" minFractionDigits="${g.period==3?2:0}" maxFractionDigits="3"/></strong></span>
                       <span class="grade-mean"><span>科目平均</span> <b><fmt:formatNumber value="${g.mean}" minFractionDigits="2" maxFractionDigits="2"/></b></span>
                       <span class="grade-difference ink">
-                        <c:choose>
-                          <c:when test="${diff ge 0 and diff le 0}">平均と同じ</c:when>
-                          <c:otherwise><span>平均との差</span> <b>${diff gt 0?'+':''}<fmt:formatNumber value="${diff}" maxFractionDigits="3"/></b></c:otherwise>
-                        </c:choose>
+                        <span>平均との差</span>
+                        <b>${diff gt 0?'+':''}<fmt:formatNumber value="${diff}" maxFractionDigits="3"/></b>
                       </span>
                     </div>
                     <div class="grade-track" aria-hidden="true">
@@ -85,11 +108,11 @@
                     </div>
                   </td>
                   <td class="grade-ranking">
-                    <span class="grade-mobile-label">順位 / 公開人数</span>
+                    <span class="grade-mobile-label" aria-hidden="true">${rankingLabel}</span>
                     <div><strong>${g.standing}</strong> <span>/ ${g.population}</span></div>
                   </td>
                   <td class="grade-deviation">
-                    <span class="grade-mobile-label">偏差値</span>
+                    <span class="grade-mobile-label" aria-hidden="true">偏差値</span>
                     <c:choose>
                       <c:when test="${g.deviation!=null}">
                         <c:set var="position" value="${50.0+50.0*(g.deviation-50.0)/spread}"/>
@@ -109,7 +132,7 @@
                       </c:when>
                       <c:otherwise>
                         <b>算出不可</b>
-                        <p class="quiet">${g.population==1?'公開は本人のみ':'全員同点'}</p>
+                        <p class="quiet">${g.population==1?(staffGrades?'本人のみ':'公開は本人のみ'):'全員同点'}</p>
                       </c:otherwise>
                     </c:choose>
                   </td>
@@ -117,8 +140,8 @@
                 <c:otherwise>
                   <td colspan="3">
                     <div class="grade-unpublished">
-                      <span class="badge badge-outline">${states[g.state]}</span>
-                      <span>${reasons[g.state]}</span>
+                      <span class="badge badge-outline">${staffGrades and g.state=="MISSING"?"未入力":states[g.state]}</span>
+                      <span>${staffGrades and g.state=="UNAVAILABLE"?"履修した全学期の点数が揃うと表示します。":reasons[g.state]}</span>
                     </div>
                   </td>
                 </c:otherwise>

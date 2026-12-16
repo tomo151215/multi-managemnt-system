@@ -1,10 +1,11 @@
 <%@ page pageEncoding="UTF-8" %>
 <details class="border-b border-base-300 pb-4">
-    <summary class="cursor-pointer font-semibold wrap-anywhere"><c:out value="${o.name}" default="事業所を追加" />　<c:out value="${o.prefecture}" /></summary>
+    <summary class="cursor-pointer py-3 font-semibold wrap-anywhere" ${empty o?'':'data-no-translate'}><c:out value="${o.name}" default="事業所を追加" />　<c:out value="${o.prefecture}" /></summary>
     <form action="${saveUrl}" method="post" class="mt-4 grid gap-3 text-sm">
         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
         <input type="hidden" name="company" value="${company.id}">
         <input type="hidden" name="office" value="${empty o ? 0 : o.id}">
+        <c:if test="${empty o}"><input type="hidden" name="createToken" value="${createToken}"></c:if>
         <input type="hidden" name="version" value="${o.version}">
         <label class="grid gap-2">事業所名<input class="input w-full" name="name" maxlength="180" required value="<c:out value='${o.name}' />"></label>
         <label class="grid gap-2">都道府県<input class="input w-full" name="prefecture" maxlength="20" required value="<c:out value='${o.prefecture}' />"></label>

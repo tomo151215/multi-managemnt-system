@@ -10,6 +10,7 @@ import jp.m.multi.dao.settings.SettingsDao;
 import jp.m.multi.dao.timetable.WeeklyDao;
 import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.auth.LoginUserDto;
+import jp.m.multi.dto.timetable.TimetableFilter;
 import jp.m.multi.dto.timetable.WeeklyPage;
 import jp.m.multi.dto.timetable.WeeklyPage.*;
 
@@ -66,7 +67,7 @@ public final class WeeklyService {
         if(number<0 || number>65535 || name==null || name.isBlank() || name.codePointCount(0,name.length())>80
                 || from==null || !from.matches(time) || until==null || !(until.matches(time)||until.matches("24:00(:00)?"))
                 || (from.length()==5?from+":00":from).compareTo(until.length()==5?until+":00":until)>=0
-                || start==null || !start.isAfter(LocalDate.now(clock)))
+                || start==null || !start.isAfter(LocalDate.now(clock)) || start.isAfter(TimetableFilter.LAST_DAY))
             throw new IllegalArgumentException("時限番号・時限名・開始終了時刻と将来の適用開始日を確認してください。");
         try {
             Jdbc.transaction(source,c->dao.period(c,number,name.strip(),from,until,start));
@@ -133,6 +134,9 @@ public final class WeeklyService {
         authorize(actor);
         LocalDate today=LocalDate.now(clock);
         if(e.operation()==null || e.term()<1 || e.version()<0) throw new IllegalArgumentException("登録対象を選択してください。");
+        if ("new".equals(e.operation()) && (e.start()==null || e.end()==null || !e.start().isAfter(today)
+                || e.end().isBefore(e.start()) || e.end().isAfter(TimetableFilter.LAST_DAY) || e.template()!=0))
+            throw new IllegalArgumentException("学期内で、将来の適用期間を指定してください。");
         if(needsReview(e.operation()) && reviewed==null)
             throw new IllegalArgumentException("変更する期間と授業・名簿の件数を確認してください。");
         try(var c=source.getConnection()) {
@@ -161,10 +165,6 @@ public final class WeeklyService {
                         return id;
                     }
                     case "new","split" -> {
-                        if(e.start()==null || e.end()==null || !e.start().isAfter(today) || e.end().isBefore(e.start())
-                                || (w!=null)!=e.operation().equals("split")
-                                || (w!=null && (!e.start().isAfter(w.start()) || !w.end().equals(e.end()))))
-                            throw new IllegalArgumentException("学期内で、将来の適用期間を指定してください。");
                         var previous=w==null?Map.<LocalDate,Boolean>of():dao.weeks(c,w.id());
                         id=dao.create(c,e,w);
                         for(var d:mondays(new Template(id,e.start(),e.end())))
@@ -196,7 +196,8 @@ public final class WeeklyService {
 
     static SQLException failure(SQLException ex) {
         switch(ex.getErrorCode()) {
-            case 1644 -> throw new IllegalArgumentException(ex.getMessage());
+            case 1644 -> throw new IllegalArgumentException(
+                    "時間割の適用期間、時限、教員・教室・生徒・座席の重複と確定済みの出欠を確認してください。",ex);
             case 1062 -> throw new IllegalArgumentException("同じ期間・配置が登録済みです。");
             case 1205,1213 -> throw new IllegalArgumentException("同時に更新されました。再読み込みして確認してください。");
             case 1216,1217,1451,1452,3819 -> throw new IllegalArgumentException("課程・時限・座席表の組合せと使用中の授業を確認してください。");

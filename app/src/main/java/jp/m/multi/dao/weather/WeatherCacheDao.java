@@ -12,7 +12,7 @@ public interface WeatherCacheDao {
         }
 
         public boolean stale() {
-            return fetched == null || fetched.isBefore(latestAttempt());
+            return days.isEmpty() || fetched == null || latestAttempt() == null || fetched.isBefore(latestAttempt());
         }
     }
 

@@ -42,16 +42,33 @@ public class LoginPostAction extends Action {
                 showFailure(request, response, "メールアドレスまたはパスワードを確認してください。");
                 return;
             }
-            HttpSession session = request.getSession();
-            request.changeSessionId();
-            session.setMaxInactiveInterval(context.getSessionTimeout());
-            session.setAttribute(SessionActivity.KEY,
-                    new SessionActivity(context.getSessionTimeout(), System.currentTimeMillis()));
-            session.setAttribute(Web.LOGIN_USER, user);
-            CsrfTokens.rotate(session);
+            if (!startSession(request, user, context.getSessionTimeout())) {
+                Web.error(request, response, 409, "ログイン状態が変わりました。画面を開き直してください。");
+                return;
+            }
             Web.redirectAfterLogin(request, response, user);
         } finally {
             Arrays.fill(password, '\0');
+        }
+    }
+
+    // 照合中に同じログイン画面が別のタブで使われた場合、先に確定した利用者を上書きしない。
+    static boolean startSession(HttpServletRequest request, LoginUserDto user, int timeout) {
+        HttpSession session = request.getSession(false);
+        if (session == null) return false;
+        synchronized (session) {
+            try {
+                if (session.getAttribute(Web.LOGIN_USER) != null || !CsrfTokens.isValid(request)) return false;
+                request.changeSessionId();
+                session.setMaxInactiveInterval(timeout);
+                session.setAttribute(SessionActivity.KEY, new SessionActivity(timeout, System.currentTimeMillis()));
+                CsrfTokens.rotate(session);
+                session.setAttribute(Web.LOGIN_USER, user);
+                return true;
+            } catch (IllegalStateException expired) {
+                // 失効したセッションの代わりに新しいセッションを発行しない。
+                return false;
+            }
         }
     }
 

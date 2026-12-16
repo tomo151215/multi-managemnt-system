@@ -6,7 +6,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.*;
 import jp.m.multi.action.*;
 import jp.m.multi.config.AppContext;
-import jp.m.multi.dto.timetable.WeeklyPage.Review;
 import jp.m.multi.util.*;
 
 public class WeeklyGetAction extends Action {
@@ -29,18 +28,21 @@ public class WeeklyGetAction extends Action {
                 req.setAttribute("editing",page.slots().stream().filter(s->s.id()==placement).findFirst()
                         .orElseThrow(IllegalArgumentException::new));
             }
-            if("1".equals(Web.singleParameter(req,"review")) &&
-                    req.getSession().getAttribute("weeklyReview") instanceof Review review &&
-                    page.selected()!=null && review.edit().term()==page.term().id()
-                    && review.edit().template()==page.selected().id()) {
-                req.setAttribute("review",review);
+            if(req.getParameterValues("review")!=null && page.selected()!=null) {
+                try {
+                    var review=WeeklyReviews.lookup(req.getSession(),page.term().id(),page.selected().id(),
+                            Web.singleParameter(req,"review"),false);
+                    req.setAttribute("review",review);
+                } catch(IllegalArgumentException ex) {
+                    req.setAttribute("weeklyError",ex.getMessage());
+                }
             }
         } catch(IllegalArgumentException ex) {
             Web.error(req,res,400,"学期課程と週時間割版を選び直してください。");
             return;
         }
         for(String key:new String[]{"weeklyNotice","weeklyError"}) {
-            req.setAttribute(key,req.getSession().getAttribute(key));
+            if (req.getAttribute(key)==null) req.setAttribute(key,req.getSession().getAttribute(key));
             req.getSession().removeAttribute(key);
         }
         req.setAttribute("activeTab","timetable");

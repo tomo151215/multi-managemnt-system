@@ -23,9 +23,17 @@ public final class StudentPhotos {
     static String store(long student,byte[] image) {
         PhotoImage.decode(image);
         String file=student+"-"+UUID.randomUUID()+(PhotoImage.mediaType(image).equals("image/png")?".png":".jpg");
+        String key = "records/" + file;
         try {
-            Files.write(Files.createDirectories(root()).resolve(file),image,StandardOpenOption.CREATE_NEW);
-            return "records/"+file;
+            var stream = Files.newOutputStream(Files.createDirectories(root()).resolve(file), StandardOpenOption.CREATE_NEW);
+            // CREATE_NEW が成功したファイルだけ、途中で書き込みに失敗したときに片付ける。
+            try (stream) {
+                stream.write(image);
+            } catch (IOException failure) {
+                discard(student, key, failure);
+                throw failure;
+            }
+            return key;
         } catch(IOException ex) {
             throw new IllegalArgumentException("学籍写真の保存先を確認してください。");
         }

@@ -3,7 +3,7 @@
 <c:forEach var="choice" items="${choices}">
     <label>
         <input type="radio" name="room" value="${choice.room}" class="radio radio-sm radio-primary" required>
-        <strong><c:out value="${choice.name}"/></strong>
-        <small>空き ${choice.start} 〜 ${choice.end}</small>
+        <strong data-no-translate><c:out value="${choice.name}"/></strong>
+        <small><span>空き</span> ${choice.start} 〜 ${choice.end}</small>
     </label>
 </c:forEach>

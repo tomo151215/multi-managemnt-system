@@ -139,7 +139,7 @@ public final class WeeklyDao {
                 FROM school_calendar d JOIN (%s) p ON p.weekday_no=WEEKDAY(d.day_date)+1
                 JOIN subject_offering o ON o.offering_id=p.offering_id AND o.term_curriculum_id=?
                 LEFT JOIN enrollment en ON en.offering_id=p.offering_id AND NOT EXISTS (
-                    SELECT 1 FROM student_exit x WHERE x.student_id=en.student_id AND x.exit_on<d.day_date)
+                    SELECT 1 FROM student_exit x WHERE x.student_id=en.student_id AND x.exit_on<=d.day_date)
                 LEFT JOIN seat_assignment a ON a.layout_id=p.layout_id AND a.student_id=en.student_id
                     AND d.day_date BETWEEN a.valid_from AND COALESCE(a.valid_to,'9999-12-31')
                 WHERE d.day_kind='OPEN' AND d.day_date BETWEEN ? AND ?
@@ -358,12 +358,14 @@ public final class WeeklyDao {
             rows=query(c,"SELECT LAST_INSERT_ID()",r->r.getLong(1));
         }
         long id=rows.getFirst();
-        update(c,"INSERT INTO period_version(period_id,valid_from,period_name,starts_at,ends_at) VALUES(?,?,?,?,?)",
-                id,start,name,from,until);
-        checkUsingPeriod(c,id,start);
+        changePeriod(c,id,start,tx -> update(tx,
+                "INSERT INTO period_version(period_id,valid_from,period_name,starts_at,ends_at) VALUES(?,?,?,?,?)",
+                id,start,name,from,until));
     }
 
-    public void checkUsingPeriod(Connection c,long id,LocalDate start) throws SQLException {
+    /** 年度ロック後、時限版の追加／訂正と未実績授業の作り直しを同じ取引で行う。 */
+    public void changePeriod(Connection c,long id,LocalDate start,jp.m.multi.dao.Jdbc.Work write) throws SQLException {
+        new DayChangeDao().rebuildPeriod(c,id,start,write);
         for(long template:query(c,"""
                 SELECT DISTINCT p.template_id FROM weekly_placement p JOIN weekly_template w USING(template_id)
                 WHERE p.period_id=? AND w.valid_to>=? AND NOT EXISTS (SELECT 1 FROM period_version v
@@ -379,7 +381,9 @@ public final class WeeklyDao {
         // 別課程で日別変更済みの日も、実施枠を仮生成して検査。検査用の枠は残さない。
         var days = query(c,"""
                 SELECT DISTINCT x.day_date FROM weekly_template t JOIN day_change x
-                ON x.day_date BETWEEN t.valid_from AND t.valid_to WHERE t.template_id=? ORDER BY x.day_date
+                ON x.day_date BETWEEN t.valid_from AND t.valid_to
+                JOIN school_calendar d ON d.day_date=x.day_date AND d.day_kind='OPEN'
+                WHERE t.template_id=? ORDER BY x.day_date
                 """,r->r.getObject(1,LocalDate.class),id);
         if (!days.isEmpty()) {
             var point = c.setSavepoint();

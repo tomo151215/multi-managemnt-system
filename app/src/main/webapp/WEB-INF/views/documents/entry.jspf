@@ -1,5 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
-<fieldset class="grid min-w-0 grid-cols-2 gap-3 py-5 sm:grid-cols-[10rem_7rem_6rem_1fr]">
+<fieldset class="grid min-w-0 grid-cols-2 items-end gap-3 py-5 sm:grid-cols-[minmax(0,1.5fr)_7rem_6rem_minmax(0,1fr)]">
+    <legend class="sr-only">経歴</legend>
     <input type="hidden" name="entryId" value="${empty entry ? 0 : entry.id}">
     <input type="hidden" name="entryVersion" value="${empty entry ? 0 : entry.version}">
     <label class="col-span-2 block text-sm font-semibold sm:col-span-1">区分
@@ -11,17 +12,17 @@
         </select>
     </label>
     <label class="block text-sm font-semibold">年（西暦）
-        <input type="number" name="entryYear" min="0" max="65535" class="input mt-1 w-full text-base font-normal" value="${entry.year}">
+        <input type="number" inputmode="numeric" name="entryYear" min="0" max="65535" class="input mt-1 w-full text-base font-normal" value="${entry.year}">
     </label>
-    <label class="block text-sm font-semibold">月
-        <input type="number" name="entryMonth" min="1" max="12" class="input mt-1 w-full text-base font-normal" value="${entry.month}">
+    <label class="block text-sm font-semibold">月（1〜12）
+        <input type="number" inputmode="numeric" name="entryMonth" min="1" max="12" class="input mt-1 w-full text-base font-normal" value="${entry.month}">
     </label>
     <c:if test="${not empty entry and entry.id > 0}">
-        <label class="col-span-2 flex items-center gap-2 self-end py-2 text-sm sm:col-span-1 sm:justify-self-end">
-            <input type="checkbox" class="checkbox checkbox-sm" name="remove" value="${entry.id}" ${entry.remove ? 'checked' : ''}>保存時に削除
+        <label class="col-span-2 flex min-h-11 items-center gap-2 text-sm sm:col-span-1 sm:justify-self-end">
+            <input type="checkbox" class="checkbox checkbox-sm checkbox-error shrink-0" name="remove" value="${entry.id}" ${entry.remove ? 'checked' : ''}>保存時に削除
         </label>
     </c:if>
     <label class="col-span-full block text-sm font-semibold">内容
-        <textarea class="textarea mt-1 w-full text-base font-normal" name="entryText" rows="2"><c:out value="${entry.content}" /></textarea>
+        <textarea class="textarea mt-1 w-full text-base font-normal" name="entryText" rows="2" data-no-translate><c:out value="${entry.content}" /></textarea>
     </label>
 </fieldset>

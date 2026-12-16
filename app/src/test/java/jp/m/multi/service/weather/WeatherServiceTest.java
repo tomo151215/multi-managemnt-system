@@ -9,6 +9,9 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import jp.m.multi.dao.weather.WeatherCacheDao;
 import jp.m.multi.dao.weather.WeatherCacheDao.Entry;
 import jp.m.multi.dto.weather.WeatherForecast.Day;
@@ -94,6 +97,31 @@ class WeatherServiceTest {
             new WeatherService(cache, () -> { calls++; return DAYS; }, boundary).forecast();
         }
         assertEquals(4, calls);
+    }
+
+    @Test
+    void concurrentReadersGetCachedDaysWhileTheScheduledCallIsWaiting() throws Exception {
+        cache.entry = new Entry(OLD, NOW.minusHours(6), null, NOW.minusHours(6));
+        var fetching = new CountDownLatch(1);
+        var resume = new CountDownLatch(1);
+        var service = new WeatherService(cache, () -> {
+            fetching.countDown();
+            resume.await();
+            return DAYS;
+        }, CLOCK);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var refresh = executor.submit(service::forecast);
+            try {
+                assertTrue(fetching.await(5,TimeUnit.SECONDS));
+                var pending = executor.submit(service::forecast).get(5,TimeUnit.SECONDS);
+                assertEquals(DAYS.subList(0,2),pending.days());
+                assertTrue(pending.stale());
+                assertEquals(5,pending.refreshInSeconds());
+            } finally {
+                resume.countDown();
+            }
+            assertEquals(DAYS,refresh.get(5,TimeUnit.SECONDS).days());
+        }
     }
 
     @Test

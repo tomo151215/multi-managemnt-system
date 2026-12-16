@@ -34,7 +34,8 @@ public final class SeatingService {
             var years=dao.years(c);
             int current=tomorrow.minusDays(1).minusMonths(3).getYear();
             int selected=year==null ? (years.contains(current) || years.isEmpty() ? current : years.getFirst()) : year;
-            if (!years.isEmpty() && !years.contains(selected)) throw new IllegalArgumentException("年度を選択してください。");
+            if (selected<1000 || selected>9998 || !years.isEmpty() && !years.contains(selected))
+                throw new IllegalArgumentException("年度を選択してください。");
             var plans=dao.plans(c,selected,null);
             Plan plan=planId==null ? null : plans.stream().filter(p->p.id()==planId).findFirst()
                     .orElseThrow(()->new IllegalArgumentException("年度に対応する座席表を選択してください。"));
@@ -46,10 +47,11 @@ public final class SeatingService {
                 if (plan!=null && day.isBefore(plan.start())) day=plan.start();
                 if (!layouts.isEmpty() && day.isBefore(layouts.getLast().start())) day=layouts.getLast().start();
             }
-            Layout layout=active(layouts,day);
+            Layout layout=plan==null || day.isBefore(plan.start()) || day.isAfter(plan.end())
+                    ? null : active(layouts,day);
             LocalDate end=layout==null ? null : until(c,layouts,selected,day);
             return new SeatingPage(selected,years,dao.rooms(c),dao.scopes(c,selected),plans,plan,layouts,layout,day,
-                    tomorrow,end,end==null ? List.of() : dao.students(c,plan.id(),day,day),
+                    tomorrow,end,end==null ? List.of() : dao.students(c,plan.id(),day,day,false),
                     layout==null ? List.of() : dao.seats(c,layout.id(),day),
                     layout==null ? List.of() : dao.history(c,layout.id(),false));
         }
@@ -98,9 +100,10 @@ public final class SeatingService {
             LocalDate start,int rows,int cols,String unavailable) throws SQLException {
         staff(actor);
         var disabled=disabled(rows,cols,unavailable);
-        if (year<1000 || year>9998) throw new IllegalArgumentException("年度を確認してください。");
+        checkPeriod(year,start,start);
         long[] result={id};
         Jdbc.transaction(source,c->{
+            dao.lockYear(c,year);
             if (id==0) {
                 if (name==null || name.isBlank() || name.codePointCount(0,name.length())>150) {
                     throw new IllegalArgumentException("座席表名を150文字以内で入力してください。");
@@ -121,23 +124,31 @@ public final class SeatingService {
         return result[0];
     }
 
+    private void checkPeriod(int year,LocalDate start,LocalDate end) {
+        if (year<1000 || year>9998 || start==null || end==null || !start.isAfter(LocalDate.now(clock))
+                || end.isBefore(start) || start.isBefore(LocalDate.of(year,4,1)) || end.isAfter(LocalDate.of(year+1,3,31))) {
+            throw new IllegalArgumentException("適用期間は対象年度内の明日以降を指定してください。");
+        }
+    }
+
     public void change(LoginUserDto actor,int year,long id,long version,long layoutId,LocalDate start,
             LocalDate end, Map<String,Long> desired) throws SQLException {
         staff(actor);
-        if (!start.isAfter(LocalDate.now(clock)) || end.isBefore(start)) {
-            throw new IllegalArgumentException("席替えの開始日と終了日は明日以降の正しい期間を指定してください。");
-        }
+        checkPeriod(year,start,end);
         Jdbc.transaction(source,c->{
+            dao.lockYear(c,year);
+            checkPeriod(year,start,end);
             Plan plan=lock(c,year,id,version);
             var layouts=dao.layouts(c,id,true);
             var layout=active(layouts,start);
             LocalDate max=until(c,layouts,year,start);
-            if (layout==null || layout.id()!=layoutId || max==null || end.isAfter(max) || end.isAfter(plan.end())) {
+            if (layout==null || layout.id()!=layoutId || max==null || start.isBefore(plan.start())
+                    || end.isAfter(max) || end.isAfter(plan.end())) {
                 throw new IllegalArgumentException("選択中の座席表版・学期の期間を確認してください。");
             }
             var history=dao.history(c,layoutId,true);
             var seats=dao.seats(c,layoutId,start);
-            var changed=changes(seats,desired,dao.students(c,id,start,end));
+            var changed=changes(seats,desired,dao.students(c,id,start,end,true));
             var affected=history.stream().filter(h->changed.containsKey(h.row()+"-"+h.col())
                     && !h.start().isAfter(end) && (h.end()==null || !h.end().isBefore(start))).toList();
             for (History old:affected) {

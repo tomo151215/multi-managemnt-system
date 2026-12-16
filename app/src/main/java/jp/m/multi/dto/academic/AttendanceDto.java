@@ -36,6 +36,10 @@ public record AttendanceDto(int total, int credited, Map<String, Integer> counts
         public int getStillRequired() { return Math.max(0, getRequired() - credited); }
         public int getAbsenceAllowance() { return Math.max(0, remaining - getStillRequired()); }
         public BigDecimal getRequiredRate() { return percent(getStillRequired(), remaining); }
+        public boolean isProjectionBelowTarget() {
+            // 表示用の小数第2位へ丸める前の値で、同ペースの認定見込みと必要数を比較する。
+            return ready && total > 0 && (long) credited * getEstimatedTotal() < (long) total * getRequired();
+        }
         public BigDecimal getProjectedCredit() {
             if (total == 0) return null;
             return BigDecimal.valueOf((long) credited * getEstimatedTotal())

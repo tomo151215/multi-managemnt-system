@@ -16,23 +16,21 @@
         return library;
     }
 
-    function chartData(canvas, color) {
+    function chartData(color) {
         const en = document.documentElement.lang === "en";
         const labels = en ? ["Applications","Current offers","Total offers"] : ["応募","現在の内定","累計内定"];
-        if (canvas.dataset.chart === "support") {
-            const rows = [...document.querySelectorAll("[data-support]")].map(r => r.dataset.support.split(",").map(Number));
-            return { labels, datasets: ["0件","1件","2件","3件以上"].map((label, group) => ({
-                label: en ? ["None", "One", "Two", "Three or more"][group] : label + "（人）", backgroundColor: color(["muted","class","open","job"][group]),
-                data: [0,1,2].map(item => rows.filter(row => Math.min(3, row[item]) === group).length), maxBarThickness: 48
-            })) };
-        }
-        if (canvas.dataset.chart === "career") {
-            const rows = Array.from(canvas.closest(".career-summary").querySelectorAll("[data-scores]"));
-            return { labels: en ? labels : rows.map(r => r.dataset.metric), datasets: (en ? ["Student","Mean","Median"] : ["本人", "平均", "中央値"]).map((label, i) => ({
-                label, data: rows.map(r => Number(r.dataset.scores.split(",")[i])),
-                backgroundColor: color(["class", "open", "job"][i]), borderRadius: 4, maxBarThickness: 32
-            })) };
-        }
+        const rows = [...document.querySelectorAll("[data-support]")].map(r => r.dataset.support.split(",").map(Number));
+        return { labels, datasets: ["0件","1件","2件","3件以上"].map((label, group) => ({
+            label: en ? ["None", "One", "Two", "Three or more"][group] : label + "（人）", backgroundColor: color(["muted","class","open","job"][group]),
+            data: [0,1,2].map(item => rows.filter(row => Math.min(3, row[item]) === group).length), maxBarThickness: 48
+        })) };
+    }
+
+    function animation() {
+        return reduced.matches ? false : {
+            duration: 360, easing: "easeOutQuart",
+            delay: context => context.type === "data" ? context.dataIndex * 35 : 0
+        };
     }
 
     function draw(canvas) {
@@ -41,10 +39,10 @@
         const color = name => style.getPropertyValue("--tone-" + name).trim();
         const stacked = canvas.dataset.chart === "support";
         charts.set(canvas, new Chart(canvas, {
-            type: "bar", data: chartData(canvas, color),
+            type: "bar", data: chartData(color),
             options: {
                 responsive: true, maintainAspectRatio: false, color: style.color,
-                animation: reduced.matches ? false : { duration: 650, easing: "easeOutQuart", delay: context => context.type === "data" ? context.dataIndex * 45 : 0 },
+                animation: animation(),
                 plugins: { legend: {display: true, position: "bottom",
                     labels: {color: style.color, usePointStyle: true, pointStyle: "circle", boxHeight: 8, boxWidth: 8} } },
                 scales: {
@@ -75,6 +73,14 @@
     new MutationObserver(() => { dispose(document); render(); })
         .observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     window.addEventListener("campus:languagechange", () => { dispose(document); render(); });
+    // 凡例の選択を保ったまま、実行中の描画も最終値に切り替える。
+    reduced.addEventListener("change", () => {
+        for (const chart of charts.values()) {
+            chart.stop();
+            chart.options.animation = animation();
+            chart.update("none");
+        }
+    });
     document.addEventListener("htmx:beforeCleanupElement", event => dispose(event.target));
     document.addEventListener("htmx:afterSettle", render);
     document.addEventListener("htmx:historyRestore", render);
