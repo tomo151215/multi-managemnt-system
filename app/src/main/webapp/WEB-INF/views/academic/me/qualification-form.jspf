@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
-<details class="collapse collapse-arrow bg-base-100 border border-base-300 ${creating ? 'mb-4' : ''}">
-  <summary class="collapse-title text-sm font-semibold">${creating ? '受験記録を追加' : '受験結果・取得情報を更新'}</summary>
-  <div class="collapse-content">
+<ui:taskPanel id="qualification-${creating ? 'new' : q.attemptId}"
+              title="${creating ? '受験記録を追加' : '受験結果・取得情報を更新'}"
+              buttonClass="${creating ? 'btn-primary mb-4' : 'mt-3'}">
     <form data-qualification-edit method="post" hx-boost="false" action="<c:url value='/app/academic/qualification' />"
           class="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
       <p class="col-span-full font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/><c:if test="${not creating}">　<c:out value="${q.name}"/>　#${q.attempt}</c:if></p>
@@ -57,5 +57,4 @@
       <p data-unverified hidden class="col-span-full ink font-semibold" data-kind="LATE" role="status">現物未確認のため、結果待ちで保存されます。</p>
       <button type="submit" class="btn btn-primary">${creating ? '受験記録を追加' : '受験記録を更新'}</button>
     </form>
-  </div>
-</details>
+</ui:taskPanel>

@@ -1,272 +1,147 @@
+/* 主要機能は全幅で直接選べる。狭い画面では本文と別の行に固定する。 */
 .dashboard-sidebar {
     grid-area: 1 / 1 / -1 / 2;
     display: flex;
     flex-direction: column;
-    min-width: 0;
     min-height: 0;
-    background: var(--shell-tint);
-    border-right: 1px solid var(--shell-line);
-    overflow: clip;
+    min-width: 0;
+    border-inline-end: 1px solid var(--shell-line);
+    background: var(--paper);
+    color: var(--color-base-content);
 }
-
 .dashboard-sidebar-top {
-    flex: 0 0 var(--navbar-height);
     display: flex;
     align-items: center;
-    gap: .5rem;
+    min-height: var(--navbar-height);
+    padding: .5rem 1rem;
+    gap: .6rem;
+    border-block-end: 1px solid var(--shell-line);
     font-size: .875rem;
-    font-weight: 600;
-    padding: 10px 6px;
-    border-bottom: 1px solid var(--shell-line);
+    font-weight: 700;
 }
-
-.dashboard-menu-trigger.btn {
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border-radius: 12px;
-    translate: none;
-}
-
-.dashboard-menu-icon {
-    flex: none;
-    width: 48px;
-    height: 32px;
-    fill: currentColor;
-    transition: transform 180ms ease;
-}
-
-.dashboard-menu-logo-core { fill: var(--color-primary); }
-
-.dashboard-menu-bars, .dashboard-menu-close {
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 5.5;
-    stroke-linecap: round;
-}
-
-.dashboard-menu-icon > * {
-    transform-origin: center;
-    transition: opacity 160ms ease, transform 200ms ease;
-}
-
-.dashboard-menu-trigger[aria-expanded="true"] .dashboard-menu-logo-group,
-.dashboard-menu-trigger[aria-expanded="false"] .dashboard-menu-close,
-.dashboard-menu-bars {
-    opacity: 0;
-    transform: scale(.75);
-}
-
-.dashboard-menu-trigger:is(:hover, :focus-visible) .dashboard-menu-logo-group {
-    opacity: 0;
-    transform: scale(.85);
-}
-
-.dashboard-menu-trigger[aria-expanded="false"]:is(:hover, :focus-visible) .dashboard-menu-bars {
-    opacity: 1;
-    transform: scale(1);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-    .dashboard-menu-trigger:is(:hover, :focus-visible) .dashboard-menu-icon { transform: scale(1.08); }
-    .dashboard-menu details[open] > .dashboard-submenu {
-        animation: submenu-open 160ms cubic-bezier(.2, 0, 0, 1);
-    }
-}
-@keyframes submenu-open {
-    from { transform: translateY(-4px); opacity: .65; }
-}
-
-.dashboard-menu {
-    flex: 1;
-    min-height: 0;
-    overflow: hidden auto;
-    padding: 12px 5px;
-    overflow-anchor: none;
-}
-
-.dashboard-menu > ul {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
-}
-
+.dashboard-menu-icon { width: 2.75rem; flex: none; fill: var(--color-primary); }
+.dashboard-menu-logo-core { fill: var(--tone-open, var(--color-success)); }
+.dashboard-menu { overflow: auto; min-height: 0; padding: 1rem .75rem; }
+.dashboard-menu ul { display: grid; gap: .25rem; }
 .dashboard-menu a, .sidebar-logout-button {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 44px;
-    width: 100%;
-    padding: 10px 13px;
-    border-radius: 10px;
-    white-space: nowrap;
-    font-size: .875rem;
+    position: relative;
+    gap: .875rem;
+    min-height: 3rem;
+    padding: .625rem .875rem;
+    border-radius: .625rem;
     font-weight: 600;
-    cursor: pointer;
-    transition: background-color 160ms, color 160ms;
-}
-
-.dashboard-menu > ul > li {position:relative}
-.dashboard-menu summary {
-    position:absolute;
-    inset:0 0 auto auto;
-    display:grid;
-    place-items:center;
-    width:44px;
-    height:44px;
-    cursor:pointer;
-    list-style:none;
-    border-radius:10px;
-}
-.dashboard-menu summary::-webkit-details-marker { display: none; }
-.dashboard-menu :is(a, summary):hover { background: var(--color-base-100); }
-
-.dashboard-menu a[aria-current="page"] {
-    --icon-face: var(--shell-selected);
-    box-shadow: none;
-    color: var(--shell-ink);
-    background: var(--shell-selected);
-}
-
-.dashboard-menu summary::after {
-    content: "";
-    flex: none;
-    width: 7px;
-    height: 7px;
-    margin-top: -3px;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: rotate(45deg);
-    transition: transform 180ms;
-}
-
-.dashboard-menu details[open] > summary::after {
-    transform: translateY(3px) rotate(225deg);
-}
-
-.dashboard-menu :is(a, summary) svg, .sidebar-logout-button svg {
-    flex: none;
-    width: 20px;
-    height: 20px;
-}
-
-
-.dashboard-submenu.menu {
-    width: auto;
-    margin: 4px 0 8px 22px;
-    padding: 0 0 0 8px;
-    border-inline-start: 1px solid var(--shell-line);
-    color: color-mix(in srgb, var(--color-base-content) 75%, transparent);
-}
-
-.dashboard-submenu.menu li a {
-    min-height: 40px;
-    line-height: 1.5;
-    padding: 6px 8px;
-    white-space: normal;
+    text-decoration: none;
+    font-size: .9375rem;
+    line-height: 1.35;
     overflow-wrap: anywhere;
-    font-size: .85rem;
-    font-weight: 500;
+    cursor: pointer;
+    color: inherit;
+    text-align: start;
+    width: 100%;
 }
-
-.is-collapsed .dashboard-menu details { display: none; }
-/* アイコンのみのときも、主リンクの名前は展開時と同じにする。 */
-.is-collapsed .dashboard-menu-label { @apply sr-only; }
-
-.sidebar-logout-form {
-    margin: 8px 5px 12px;
+.dashboard-menu a svg, .sidebar-logout-button svg {
     flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--shell-ink);
 }
-
-.sidebar-logout-button {
-    color: color-mix(in srgb, var(--color-error) 65%, var(--color-base-content));
+.dashboard-menu a:is(:hover, :focus-visible), .sidebar-logout-button:is(:hover, :focus-visible) {
+    background: var(--shell-tint);
+    color: var(--shell-ink);
 }
-
-.sidebar-logout-button:is(:hover, :focus-visible), .account-logout.btn:hover {
-    color: white;
-    background: #bc233d;
+.dashboard-menu a[aria-current="page"] {
+    background: var(--shell-selected);
+    color: var(--shell-ink);
+    font-weight: 750;
 }
-
-
-.dashboard-sidebar :is(button, a, summary):focus-visible {
-    outline: 2px solid var(--color-primary);
-    outline-offset: -2px;
+.dashboard-menu a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-block: 25%;
+    inset-inline-start: 0;
+    width: .1875rem;
+    border-radius: 1rem;
+    background: var(--color-primary);
 }
-
-
-.dashboard-menu .dock-label { display:none; }
-.dashboard-menu [data-index] {white-space:normal;overflow-wrap:anywhere}
-.is-collapsed .dashboard-menu [data-index] {justify-content:center}
-
-/* 本文の状態色と対応するアクセント。選択中は輪郭と太字も使う。 */
-.dashboard-shell .dashboard-menu [data-index] { --menu-accent: #95bcff; }
-.dashboard-shell .dashboard-menu [data-index][data-menu-key="attendance"] { --menu-accent: #58e0be; }
-.dashboard-shell .dashboard-menu [data-index][data-menu-key="career"] { --menu-accent: #ffbd75; }
-.dashboard-shell .dashboard-menu [data-index][data-menu-key="qualifications"] { --menu-accent: #e1b1ff; }
+.dashboard-menu .dock-label { display: none; }
+.sidebar-logout-form { margin-block-start: auto; padding: .75rem; border-block-start: 1px solid var(--shell-line); }
 @media (width >= 64rem) {
-    .dashboard-shell:not(.is-collapsed) .dashboard-menu [data-index]:has(+ details) {width:calc(100% - 44px)}
-    .dashboard-shell .dashboard-sidebar {
+    .dashboard-sidebar {
         --shell-tint: #102346;
-        --shell-ink: #fff;
         --shell-line: #ffffff30;
+        --shell-ink: #fff;
         --shell-selected: #274b92;
         --color-primary: #70dfcf;
-        --color-base-content: #fff;
-        --tone-class: #fff;
         color: #ebf1ff;
-        border: 0;
+        background: var(--shell-tint);
     }
-    .dashboard-shell .dashboard-sidebar-top {padding-inline: 10px}
-    .dashboard-shell .dashboard-menu {padding: 20px 10px}
-    .dashboard-shell .dashboard-menu > ul {gap: 8px}
-    .dashboard-shell .dashboard-menu [data-index] {padding-inline: 11px; font-size: .92rem}
-    .dashboard-shell .dashboard-menu [data-index] svg {width:22px; height:22px; color:var(--menu-accent)}
-    .dashboard-shell .dashboard-menu :is(summary,a):is(:hover,:focus-visible) {
+    .dashboard-menu-icon { fill: #ebf1ff; }
+    .dashboard-menu-logo-core { fill: var(--color-primary); }
+    .dashboard-menu a:not([aria-current]):is(:hover, :focus-visible),
+    .sidebar-logout-button:is(:hover, :focus-visible) {
         --icon-face: #223e70;
-        background:#223e70;
-        color:#fff;
+        background: #223e70;
     }
-    .dashboard-shell .dashboard-menu a[aria-current] {
-        background: var(--shell-selected);
-        color:#fff;
-        font-weight:700;
-        box-shadow: inset 0 0 0 1px #70dfcf;
+    .dashboard-menu a[data-menu-key="attendance"] svg { color: #70dfcf; }
+    .dashboard-menu a[data-menu-key="career"] svg { color: #ffcb8a; }
+    .dashboard-menu a[data-menu-key="qualifications"] svg { color: #e1bdff; }
+    .sidebar-logout-button svg { color: #ffb8bd; }
+    .dashboard-sidebar :focus-visible { outline: 2px solid white; outline-offset: 2px; }
+    .dashboard-menu li:has([data-menu-key="academic"]) {
+        margin-block-start: .625rem;
+        border-block-start: 1px solid var(--shell-line);
+        padding-block-start: .875rem;
     }
-    .dashboard-shell .dashboard-submenu.menu {color:#d7e4ff}
-    .dashboard-shell .dashboard-submenu.menu li a {min-height:44px}
-    .dashboard-shell .sidebar-logout-form {margin-inline:10px}
-    .dashboard-shell .sidebar-logout-button {color:#ffb8bd; padding-inline:11px}
-    .dashboard-shell .sidebar-logout-button:is(:hover,:focus-visible) {color:#fff}
-    .dashboard-shell .dashboard-sidebar :is(button,a,summary):focus-visible {outline-offset:-3px}
+}
+@media (width >= 90rem) {
+    .dashboard-shell { --sidebar-width: 16rem; }
+    .dashboard-menu a { min-height: 3.25rem; }
 }
 @media (width < 64rem) {
     .dashboard-sidebar {
         grid-area: 3 / 1;
-        border: 0;
-        border-top: 1px solid var(--shell-line);
-        background: var(--color-base-100);
-        padding-bottom: env(safe-area-inset-bottom);
-        z-index: 5;
+        border-inline: none;
+        border-block-start: 1px solid var(--shell-line);
+        padding: 0 max(.25rem,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(.25rem,env(safe-area-inset-left));
     }
-    .dashboard-sidebar-top, .sidebar-logout-form, .dashboard-menu details,
-    .dashboard-menu .dashboard-menu-label { display:none; }
-    .dashboard-menu { padding:4px max(3px,env(safe-area-inset-right)); overflow:clip; }
-    .dashboard-menu > ul { max-width:48rem; margin:auto; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; }
-    .dashboard-menu [data-index] {
-        flex-direction:column;
-        justify-content:center;
-        font-size:clamp(.6875rem,2.7vw,.8125rem);
-        padding:5px 0;
-        gap:4px;
-        min-height:54px;
-        line-height:1.25;
+    .dashboard-sidebar-top, .sidebar-logout-form, .dashboard-menu .dashboard-menu-label { display: none; }
+    .dashboard-menu { padding: .25rem 0; max-height: 40dvh; }
+    .dashboard-menu ul { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .125rem; }
+    [data-account="STAFF"] .dashboard-menu ul { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+    .dashboard-menu a {
+        min-height: 3.25rem;
+        height: 100%;
+        padding: .25rem .125rem;
+        justify-content: center;
+        flex-direction: column;
+        gap: .1875rem;
+        font-size: .75rem;
+        text-align: center;
+        line-height: 1.2;
+        outline-offset: -2px;
     }
-    .dashboard-menu .dock-label { display:block; }
-    .dashboard-menu li:has([aria-current=page]) [data-index], .dashboard-menu [data-index][aria-current=page] {
-        background:var(--shell-selected);color:var(--shell-ink);
-    }
-    .dashboard-shell .dashboard-menu li:has([aria-current]) [data-index] {
-        box-shadow: inset 0 0 0 1.5px var(--color-primary);
-        font-weight: 700;
-    }
+    .dashboard-menu a[aria-current="page"]::before { inset: 0 30% auto; height: .1875rem; width: auto; }
+    .dashboard-menu .dock-label { display: block; }
 }
+@media (width < 48rem) {
+    [data-account="STAFF"] .dashboard-menu ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .dashboard-menu a svg { width: 1.1875rem; height: 1.1875rem; }
+    .dashboard-menu a { min-height: 2.875rem; }
+}
+@media (width >= 32rem) and (width < 48rem) {
+    [data-account="STAFF"] .dashboard-menu a { flex-direction: row; gap: .375rem; }
+}
+.page-trail.breadcrumbs {
+    padding-block: 0;
+    margin-block-end: .875rem;
+    font-size: .8125rem;
+    line-height: 1.5;
+    color: color-mix(in srgb, var(--color-base-content) 77%, var(--paper));
+}
+.page-trail.breadcrumbs ul { flex-wrap: wrap; white-space: normal; overflow-wrap: anywhere; }
+.page-trail.breadcrumbs li { min-width: 0; }
+.page-trail.breadcrumbs li[aria-current] { font-weight: 650; color: var(--shell-ink); }
+.page-trail.breadcrumbs li[hidden] { display: none; }
+.page-trail.breadcrumbs li + li::before { flex: none; }

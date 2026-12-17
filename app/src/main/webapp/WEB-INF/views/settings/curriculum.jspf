@@ -1,20 +1,24 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:set var="catalog" value="${settings.catalog}" />
+<%@ include file="curriculum-tabs.jspf" %>
 <header class="workspace-head mb-3">
     <h2>年度開始の準備</h2>
     <div class="flex flex-wrap gap-2">
         <a class="btn" href="${editMasterUrl}?kind=department">学科・コース・年度クラス・科目の確認・訂正</a>
-        <a class="btn" href="${planUrl}#courses">課程と開講科目を訂正</a>
+        <a class="btn" href="${planUrl}${empty setupYear?'':'?year='}${setupYear}#courses">課程と開講科目を訂正</a>
     </div>
 </header>
 <p class="quiet mb-4">年度クラスに担任を登録してから、コースと学年を割り当てます。開講計画は、履修と時間割が未確定の学期の開始前に登録できます。</p>
-<div class="divide-y divide-base-300 border-y border-base-300">
+<div class="grid grid-cols-2 gap-2 md:grid-cols-3">
     <c:forEach var="task" items="${[['department','学科'],['course','コース'],['subject','科目'],['class','年度クラスと担任'],['program','年度課程と前後期の課程'],['offering','科目の開講計画']]}">
         <c:set var="kind" value="${task[0]}" />
-        <details>
-            <summary class="cursor-pointer py-3 text-sm font-semibold">${task[1]}を登録</summary>
+        <button type="button" data-dialog="register-${kind}" class="btn btn-outline">${task[1]}を登録</button>
+        <dialog class="modal" id="register-${kind}" aria-labelledby="heading-${kind}">
+        <div class="modal-box">
+            <h3 class="mb-4 text-lg font-bold" id="heading-${kind}">${task[1]}を登録</h3>
             <form action="<c:url value='/app/settings/master' />" method="post" class="mb-4 flex flex-wrap items-end gap-4 text-sm">
                 <input type="hidden" name="tab" value="curriculum">
+                <c:if test="${not empty setupYear}"><input type="hidden" name="setupYear" value="${setupYear}"></c:if>
                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                 <input type="hidden" name="token" value="${addToken}">
                 <input type="hidden" name="kind" value="${kind}">
@@ -24,7 +28,7 @@
                             <select name="${choice[2]}" class="select w-full" required>
                                 <option value="">選択してください</option>
                                 <c:forEach var="option" items="${choice[3]}">
-                                    <option value="${option.id}" data-no-translate><c:out value="${option.name}" /></option>
+                                    <option value="${option.id}" ${kind=='class' and choice[2]=='parent' and option.id==setupYear?'selected':''} data-no-translate><c:out value="${option.name}" /></option>
                                 </c:forEach>
                             </select>
                         </label>
@@ -61,18 +65,27 @@
                 </c:choose>
                 <button class="btn btn-primary">登録する</button>
             </form>
-        </details>
+            <form method="dialog" class="modal-action"><button class="btn">閉じる</button></form>
+        </div>
+        </dialog>
     </c:forEach>
 </div>
-<details class="border-b border-base-300">
-    <summary class="cursor-pointer py-3 text-sm font-semibold">クラスの担任を確認・交代</summary>
+<section class="mt-5 border-b border-base-300">
+    <h3 class="py-3 font-semibold">クラスの担任を確認・交代</h3>
     <c:if test="${empty catalog.homerooms}"><p class="my-3 text-sm">先に年度クラスと担任を登録してください。</p></c:if>
     <p class="mb-3 text-sm">新しい担当は交代日から次の交代日の前日まで有効です。以前の記録は残ります。</p>
     <c:forEach var="room" items="${catalog.homerooms}">
-        <details class="border-t border-base-300 py-1">
-            <summary class="cursor-pointer py-3 text-sm"><strong data-no-translate><c:out value="${room.name}" /></strong>　<c:out value="${room.history}" default="担任未設定" /></summary>
+        <div class="flex flex-wrap items-center gap-3 border-t border-base-300 py-3">
+            <strong data-no-translate><c:out value="${room.name}" /></strong>
+            <span class="grow text-sm" data-no-translate><c:out value="${room.history}" default="—" /></span>
+            <button type="button" class="btn" data-dialog="teacher-${room.id}">担任交代</button>
+        </div>
+        <dialog class="modal" id="teacher-${room.id}" aria-labelledby="room-${room.id}">
+        <div class="modal-box">
+            <h3 class="text-lg font-bold" id="room-${room.id}" data-no-translate><c:out value="${room.name}" /></h3>
             <form action="<c:url value='/app/settings/master' />" method="post" class="my-3 flex flex-wrap items-end gap-3 text-sm">
                 <input type="hidden" name="tab" value="curriculum">
+                <c:if test="${not empty setupYear}"><input type="hidden" name="setupYear" value="${setupYear}"></c:if>
                 <input type="hidden" name="kind" value="homeroom">
                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                 <input type="hidden" name="token" value="${addToken}">
@@ -82,7 +95,7 @@
                 <label class="grid w-full max-w-80 gap-2">新しい担任
                     <select name="target" class="select w-full" required>
                         <option value="">選択してください</option>
-                        <c:forEach var="person" items="${settings.contacts}"><option value="${person.id}"><c:out value="${person.name}" /></option></c:forEach>
+                        <c:forEach var="person" items="${settings.contacts}"><option value="${person.id}" data-no-translate><c:out value="${person.name}" /></option></c:forEach>
                     </select>
                 </label>
                 <label class="flex min-h-11 items-center gap-2">
@@ -90,8 +103,10 @@
                 </label>
                 <button class="btn min-h-11">交代を登録</button>
             </form>
-        </details>
+            <form method="dialog" class="modal-action"><button class="btn">閉じる</button></form>
+        </div>
+        </dialog>
     </c:forEach>
-</details>
+</section>
 <header class="workspace-head mt-6"><h2 id="settings-heading">年度課程ごとの設定状況</h2></header>
 <p class="quiet mt-2">年度と学期ごとに、履修と時間割の設定状況を表示します。</p>

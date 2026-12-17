@@ -1,23 +1,22 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:url var="studentUpdateUrl" value="/app/academic/student" />
 <c:set var="editor" value="${record.editor}" />
-<details class="collapse collapse-arrow border border-base-300" hx-boost="false">
-  <summary class="collapse-title font-semibold">${empty p.photoKey ? '学籍写真を登録' : '学籍写真を差し替え'}</summary>
-  <form method="post" action="${studentUpdateUrl}" enctype="multipart/form-data" class="collapse-content space-y-3 text-sm">
+<ui:taskPanel id="student-photo" title="${empty p.photoKey ? '学籍写真を登録' : '学籍写真を差し替え'}">
+  <form method="post" action="${studentUpdateUrl}" hx-boost="false" enctype="multipart/form-data" class="space-y-3 text-sm">
     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
     <input type="hidden" name="operation" value="photo">
     <input type="hidden" name="student" value="${staffStudentId}">
     <input type="hidden" name="version" value="${editor.version}">
+    <p id="photo-target" class="font-semibold wrap-anywhere"><span>対象の生徒</span>　<bdi data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></bdi></p>
     <label class="grid gap-2">学籍用の顔写真
       <input class="file-input min-h-11 w-full" type="file" name="photo" accept="image/jpeg,image/png" required aria-describedby="student-photo-hint">
     </label>
     <p id="student-photo-hint" class="leading-6">JPEG・PNG、5MBまで。履歴書の写真とログイン用の画像は変わりません。</p>
-    <button class="btn btn-primary min-h-11">学籍写真を保存する</button>
+    <button class="btn btn-primary min-h-11" aria-describedby="photo-target">学籍写真を保存する</button>
   </form>
-</details>
-<details class="collapse collapse-arrow border border-base-300" hx-boost="false">
-  <summary class="collapse-title font-semibold">基本情報を編集</summary>
-  <form method="post" action="${studentUpdateUrl}" class="collapse-content grid gap-3 text-sm sm:grid-cols-2" autocomplete="off">
+</ui:taskPanel>
+<ui:taskPanel id="student-edit" title="基本情報を編集">
+  <form method="post" action="${studentUpdateUrl}" hx-boost="false" class="grid gap-3 text-sm sm:grid-cols-2" autocomplete="off">
     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
     <input type="hidden" name="operation" value="profile">
     <input type="hidden" name="student" value="${staffStudentId}">
@@ -35,31 +34,24 @@
     <label class="grid gap-1">郵便番号<input name="postalCode" maxlength="12" class="input w-full" value="<c:out value='${p.postalCode}' />"></label>
     <label class="grid gap-1 sm:col-span-2">住所<textarea name="address" maxlength="500" rows="2" class="textarea w-full"><c:out value="${p.address}" /></textarea></label>
     <label class="grid gap-1 sm:col-span-2">住所ふりがな<textarea name="addressKana" maxlength="500" rows="2" class="textarea w-full"><c:out value="${p.addressKana}" /></textarea></label>
-    <div class="workspace-head sm:col-span-2">
-      <strong data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></strong>
-      <button type="submit" class="btn btn-primary">基本情報を保存する</button>
+    <div class="workspace-head profile-submit sm:col-span-2 border-t border-base-300 pt-3">
+      <strong id="profile-target" class="wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></strong>
+      <button type="submit" class="btn btn-primary min-h-11" aria-describedby="profile-target">基本情報を保存する</button>
     </div>
   </form>
-</details>
+</ui:taskPanel>
 <c:set var="correctExit" value="${not empty p.exitOn}" />
 <c:if test="${correctExit}">
-    <section class="flex flex-wrap items-center justify-between gap-2 text-sm" hx-boost="false">
-      <p>${p.exitKind == 'GRADUATED' ? '卒業' : '退学'}日　${p.exitOn}　／　アカウント${editor.active ? '有効' : '停止済み'}</p>
-      <c:if test="${editor.active and not p.exitOn.isAfter(record.today)}">
-        <c:url var="stopUrl" value="/app/settings/index">
-          <c:param name="tab" value="account" /><c:param name="target" value="${editor.accountId}" />
-        </c:url>
-        <a class="btn" href="<c:out value='${stopUrl}' />">アカウントの停止手続きへ</a>
-      </c:if>
-      <c:if test="${editor.active and p.exitOn.isAfter(record.today)}">
+    <section class="order-last flex w-full flex-wrap items-center justify-between gap-2 text-sm" hx-boost="false">
+      <p><span>${p.exitKind == 'GRADUATED' ? '卒業日' : '退学日'}</span>　<time>${p.exitOn}</time>　／　<span>アカウント</span> <span>${editor.active ? '有効' : '停止済み'}</span></p>
+      <c:if test="${editor.active}">
         <p>登録した卒業・退学日以降に、アカウント管理から手動で停止してください。</p>
       </c:if>
     </section>
 </c:if>
 <c:if test="${editor.active}">
-    <details class="collapse collapse-arrow border border-base-300" hx-boost="false">
-      <summary class="collapse-title font-semibold">${correctExit ? '卒業・退学を訂正' : '卒業・退学を登録'}</summary>
-      <form data-check-target method="post" action="${studentUpdateUrl}" class="collapse-content grid gap-3 text-sm sm:grid-cols-2">
+    <ui:taskPanel id="student-exit" title="${correctExit ? '卒業・退学を訂正' : '卒業・退学を登録'}">
+      <form data-check-target method="post" action="${studentUpdateUrl}" hx-boost="false" class="grid gap-3 text-sm sm:grid-cols-2">
         <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
         <input type="hidden" name="operation" value="${correctExit ? 'correctExit' : 'exit'}">
         <c:if test="${correctExit}"><input type="hidden" name="exitVersion" value="${editor.exitVersion}"></c:if>
@@ -67,7 +59,7 @@
         <input type="hidden" name="version" value="${editor.version}">
         <p class="sm:col-span-2">過去の日付も指定できます。卒業・退学の当日以降に関連する記録がある場合は登録できません。日付を確認し、先に関連する予定を整理してください。</p>
         <p class="sm:col-span-2">卒業・退学日以降の未入力の授業では、本人だけを名簿から外します。日付を延期すると在籍期間に戻る授業の名簿に復帰します。出欠を入力済みの授業の名簿は変更できません。</p>
-        <p class="sm:col-span-2">アカウントは卒業・退学日以降に別途手動で停止してください。停止するまでは区分と日付を訂正できます。</p>
+        <p class="sm:col-span-2 rounded-field bg-warning/10 p-3 font-medium">アカウントは卒業・退学日以降に別途手動で停止してください。停止するまでは区分と日付を訂正できます。</p>
         <label class="grid gap-1">区分
           <select name="kind" class="select w-full" required>
             <option value="">選択してください</option>
@@ -76,11 +68,11 @@
           </select>
         </label>
         <label class="grid gap-1">卒業・退学日<input name="date" type="date" class="input w-full" required min="1000-01-01" max="9999-12-31" value="${p.exitOn}"></label>
-        <p class="sm:col-span-2 font-semibold" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
-        <label class="flex min-h-11 items-center gap-2 sm:col-span-2">
-          <input type="checkbox" name="confirmed" class="checkbox" required value="yes">対象者・区分・日付を確認しました
+        <p id="exit-target" class="sm:col-span-2 border-t border-base-300 pt-3 font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 sm:col-span-2">
+          <input type="checkbox" name="confirmed" class="checkbox" aria-describedby="exit-target" required value="yes">対象者・区分・日付を確認しました
         </label>
-        <button class="btn w-fit" type="submit">${correctExit ? '卒業・退学を訂正する' : '卒業・退学を登録する'}</button>
+        <button class="btn min-h-11 sm:w-fit sm:col-span-2" type="submit" aria-describedby="exit-target">${correctExit ? '卒業・退学を訂正する' : '卒業・退学を登録する'}</button>
       </form>
-    </details>
+    </ui:taskPanel>
 </c:if>

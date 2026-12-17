@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jp.m.multi.action.Action;
+import jp.m.multi.action.CreateToken;
 import jp.m.multi.action.AccessLevel;
 import jp.m.multi.config.AppContext;
 import jp.m.multi.util.PageView;
@@ -41,8 +42,16 @@ public class IndexGetAction extends Action {
                         Web.singleParameter(request, "status"), Web.singleParameter(request, "sort")));
                 }
             } else {
-                request.setAttribute("settings", context.getSettingsService().load(actor, tab));
+                var page=context.getSettingsService().load(actor, tab);
+                request.setAttribute("settings",page);
+                if ("curriculum".equals(tab) && request.getParameterValues("year")!=null) {
+                    String year=Web.singleParameter(request,"year");
+                    var selected=page.catalog().years().stream().filter(y->Long.toString(y.id()).equals(year))
+                            .findFirst().orElseThrow(()->new IllegalArgumentException("年度を選択してください。"));
+                    request.setAttribute("setupYear",selected.id());
+                }
                 request.setAttribute("addToken", MasterPostAction.issue(request,tab));
+                if ("timetable".equals(tab)) CreateToken.issue(request,"settings-period",actor.getAccountId());
             }
         } catch (IllegalArgumentException e) {
             Web.error(request, response, 400, e.getMessage());

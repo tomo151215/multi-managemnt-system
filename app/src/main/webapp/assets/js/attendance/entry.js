@@ -45,7 +45,15 @@
             lesson.querySelector(".roll-totals").hidden = false;
         }
         const missing = form.querySelector("[data-find-missing]");
-        if (missing) missing.hidden = !form.querySelector("select:invalid");
+        if (!missing) return;
+        const remaining = form.querySelectorAll("select:invalid").length;
+        missing.hidden = !remaining;
+        missing.querySelector("[data-missing-count]").textContent = remaining;
+        // 一括入力の引継ぎ表示は含めず、送信対象の欄だけを数える。
+        const count = form.querySelectorAll("[data-changed]:not([hidden])").length;
+        const unsaved = form.querySelector("[data-roll-unsaved]");
+        unsaved.hidden = !count;
+        unsaved.querySelector("strong").textContent = count;
     }
 
     function showNotice(form, view) {
@@ -77,11 +85,25 @@
             missing.form.querySelector("select:invalid")?.focus();
             return;
         }
-        if (target.closest("select")) return;
-        const select = target.closest("[data-attendance-pupil]")?.querySelector("select:enabled");
+        // 連絡内容の選択や座席表のスクロールで区分が変わらないよう、氏名だけで切り替える。
+        const button = target.closest("[data-cycle-attendance]:enabled");
+        const select = button?.closest("[data-attendance-pupil]").querySelector("select:enabled");
         if (!select) return;
         select.selectedIndex = select.selectedIndex % (select.options.length - 1) + 1;
         select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    // 一覧では氏名にフォーカスを置いたまま上下に移動。選択欄の矢印操作には介入しない。
+    document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        const button = event.target.closest("[data-cycle-attendance]");
+        if (button?.form?.dataset.view !== "list") return;
+        const buttons = [...button.closest("[data-roll-lesson]").querySelectorAll("[data-cycle-attendance]:enabled")];
+        const next = buttons[buttons.indexOf(button) + (event.key === "ArrowDown" ? 1 : -1)];
+        if (!next) return;
+        event.preventDefault();
+        next.focus();
     });
 
     document.addEventListener("change", event => {

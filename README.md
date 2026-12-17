@@ -8,9 +8,12 @@
 
 | 目的 | 参照先 |
 | --- | --- |
+| 構成・主要処理・開発前提を把握する | [PANOPTICON 開発コンテキスト](doc/AI_CONTEXT.md) |
+| 新年度の学校設定を始める | [年度セットアップと画面変更](doc/教職員画面改修.md) |
+| 新入生をまとめて登録する | [CSVの列定義・確認と確定](doc/生徒CSV一括登録.md) |
 | 別PCに開発環境を準備する | [別PCへの移行手順](doc/別PCへの移行手順.md) |
-| 開発DBを削除してテストデータを入れ直す | [一括更新とログイン情報](ddl/README.md) |
-| デモデータで検証する | [検証データと受入SQL](doc/データベースセットアップ.md) |
+| 開発DBを初期化して教職員1人から登録を始める | [再構築・ログイン・登録順](ddl/README.md) |
+| 登録前後の状態を検証する | [データベースの検証と移行](doc/データベースセットアップ.md) |
 | 仕様を確認する | [要件定義書](doc/要件定義書.md) ・ [論理ER図](doc/論理ER図.drawio.pdf) ・ [物理テーブル設計](doc/物理テーブル設計.html) |
 | 画面と業務ルールを照合する | [画面実装計画・運用と検証結果](doc/画面実装計画.md) ・ [DBML](dbml/) |
 | 個人記録の削除・障害対応を確認する | [削除時の確認と写真の復旧](doc/画面実装計画.md#個人記録の手動削除) ・ [検証DBの復旧試験](doc/検証DBの復旧試験.md) |
@@ -35,13 +38,12 @@ app/
 dbml/                      テーブル定義、物理列名、参照関係と制約
 ddl/
   README.md                一括更新とテスト用ログイン情報
-  reset.cmd                開発DBを全削除してテーブルとテストデータを再作成
+  reset.cmd                開発DBを全削除して手動テストの初期状態に戻す
   setup_database.ps1       ローカルDBの作成・再構築・事前検証
+  initial_staff.sql        初期教職員1人とプロフィール画像の登録
   schema/                  構築順、tables/ 配下の52表、学校暦と業務制約
   migrations/              既存DB向けの変更SQL
-  seed/                    6コース各10人・教職員10人のテストデータ
-  verify/                  DB検証用SQL
-  tools/                   データ準備用スクリプト
+  verify/                  初期状態・初回登録・参照SQLの検証
 doc/                       仕様・設計・手順書と参考資料
 ```
 
@@ -53,7 +55,7 @@ Tomcatを停止し、リポジトリ直下で次を実行します。**ローカ
 .\ddl\reset.cmd
 ```
 
-表示された対象を確認してMySQLの `root` パスワードを入力すると、[テーブル作成](ddl/schema/install.sql)から[テストデータ投入](ddl/seed/install.sql)と整合性検査まで自動で実行します。既存データを引き継ぐ場合は[別PCへの移行手順](doc/別PCへの移行手順.md)を参照してください。
+表示された対象を確認してMySQLの `root` パスワードを入力すると、[テーブル作成](ddl/schema/install.sql)、[教職員1人の登録](ddl/initial_staff.sql)、初期状態の検査を実行します。[初期教職員でログイン](ddl/README.md#テスト用ログイン)し、「設定 → 学校・年度」から登録を始めます。既存データを引き継ぐ場合は[別PCへの移行手順](doc/別PCへの移行手順.md)を参照してください。
 
 ## ビルドとテスト
 
@@ -79,6 +81,6 @@ VS Codeの **Servers → Tomcat 11 → Edit Server** で `args.override.boolean`
 
 ## UIの開発
 
-情報の優先順位、余白、文字サイズ、操作性の点検には [Impeccable](https://github.com/pbakaus/impeccable) を使います。daisyUI の部品をベースに、[GSAP Core](https://github.com/greensock/gsap-skills) でメニューの展開、時間割の切り替え、モーダルの表示、学生証の傾きを表現します。動きを減らす設定では遷移の演出を省略します。スキルは `.agents/skills` にあります。
+情報の優先順位、余白、文字サイズ、操作性の点検には [Impeccable](https://github.com/pbakaus/impeccable) を使います。daisyUI の部品をベースに、[GSAP Core](https://github.com/greensock/gsap-skills) でロゴのホバー、時間割の切り替え、モーダルの表示を表現します。動きを減らす設定では遷移の演出を省略します。スキルは `.agents/skills` にあります。
 
 `npm.cmd run build` で GSAP と Chart.js をローカル配信用にコピーします。Chart.js は就活の比較グラフなどで読み込みます。生徒用の出欠・成績・資格は時限別のマップ、年度別の履修表、受験履歴から確認できます。[画面実装計画](doc/画面実装計画.md)に表示範囲と動作確認の手順をまとめています。

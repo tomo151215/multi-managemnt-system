@@ -83,13 +83,20 @@
 
     function update(form) {
         const fields = form.elements;
+        if (form.hasAttribute("data-master-edit")) {
+            const name = fields.namedItem("name");
+            const choice = form.querySelector("select");
+            const initial = choice?.querySelector("option[selected]") ?? choice?.options[0];
+            const dirty = name.value !== name.defaultValue || (choice && choice.value !== initial?.value);
+            form.closest("[data-master-row]").querySelector("[data-unsaved]").hidden = !dirty;
+        }
         if (form.hasAttribute("data-school-year")) yearDates(form);
         if (form.hasAttribute("data-term-dates") && fields.start) fields.end.min = fields.start.value || fields.start.min;
         if (form.hasAttribute("data-settings-times")) {
             const start = fields.opens || fields.from;
-            const end = fields.closes || fields.until;
+            const end = form.querySelector("input[type=time][name=closes],input[type=time][name=until]");
             end.setCustomValidity("");
-            if (start.value && end.value && start.validity.valid && end.validity.valid &&
+            if (!end.disabled && start.value && end.value && start.validity.valid && end.validity.valid &&
                     start.value.padEnd(8, ":00") >= end.value.padEnd(8, ":00")) {
                 end.setCustomValidity(translate("終了時刻は開始時刻より後にしてください。"));
             }
@@ -113,6 +120,13 @@
             const error = form.querySelector("[data-reset-error]");
             const mismatch = !!fields.confirmation.value && fields.newPassword.value !== fields.confirmation.value;
             fields.confirmation.setCustomValidity(mismatch ? error.textContent : "");
+            if (mismatch) {
+                fields.confirmation.setAttribute("aria-invalid", "true");
+                fields.confirmation.setAttribute("aria-describedby", error.id);
+            } else {
+                fields.confirmation.removeAttribute("aria-invalid");
+                fields.confirmation.removeAttribute("aria-describedby");
+            }
             error.hidden = !mismatch;
         }
     }
@@ -125,6 +139,32 @@
         page.querySelectorAll("form").forEach(update);
     }
 
+    document.addEventListener("click", event => {
+        const option = event.target.closest("[data-end-time]");
+        if (!option) return;
+        const time = option.previousElementSibling;
+        const midnight = option.nextElementSibling;
+        time.required = time.disabled;
+        time.disabled = !time.disabled;
+        midnight.disabled = !time.disabled;
+        option.setAttribute("aria-pressed", String(time.disabled));
+        update(time.form);
+        if (!time.disabled) time.focus();
+        option.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const tab = event.target.closest(".settings-tabs a");
+        if (!tab) return;
+        const rtl = document.documentElement.dir === "rtl";
+        const target = { ArrowLeft: rtl ? tab.nextElementSibling : tab.previousElementSibling,
+            ArrowRight: rtl ? tab.previousElementSibling : tab.nextElementSibling,
+            Home: tab.parentElement.firstElementChild, End: tab.parentElement.lastElementChild }[event.key];
+        if (target) {
+            event.preventDefault();
+            target.focus();
+        }
+    });
     document.addEventListener("input", event => {
         const page = event.target.closest(".settings-page");
         if (!page) return;

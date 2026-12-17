@@ -1,13 +1,27 @@
 (() => {
     const translate = value => window.dashboardI18n?.translate(value) ?? value;
     const unavailable = "空き状況を取得できませんでした。もう一度確認してください。";
+    const requests = new WeakMap();
+
+    document.addEventListener("htmx:beforeRequest", e => {
+        if (e.target.matches(".room-options")) requests.set(e.target, e.detail.xhr);
+    });
+
+    function showError(list, message) {
+        const chooser = list.closest("[data-room-chooser]");
+        chooser.setAttribute("data-error", "");
+        chooser.querySelector("[role=status]").textContent = translate(message);
+    }
 
     function refresh(form) {
         const { venue, starts, ends } = form.elements;
         const chooser = form.querySelector("[data-room-chooser]");
         const status = chooser.querySelector("[role=status]");
         const list = chooser.querySelector(".room-options");
+        // 日時の再入力や会場切替後は、前の問い合わせの完了通知を受け付けない。
+        requests.delete(list);
         htmx.trigger(list, "htmx:abort");
+        chooser.removeAttribute("data-error");
         const save = form.querySelector("[value=step]");
         const retry = form.querySelector("[data-refresh-rooms]");
         const start = starts.value, end = ends.value;
@@ -15,7 +29,9 @@
         list.replaceChildren();
         save.disabled = false;
         save.textContent = translate("予定を保存");
+        ends.removeAttribute("aria-invalid");
         if (start && end && starts.valueAsNumber >= ends.valueAsNumber) {
+            ends.setAttribute("aria-invalid", "true");
             const message = form.querySelector("[data-step-error]");
             message.textContent = translate("終了日時は開始日時より後にしてください。");
             message.hidden = false;
@@ -36,18 +52,23 @@
 
     document.addEventListener("htmx:beforeOnLoad", e => {
         const list = e.target;
-        if (!list.matches(".room-options") || e.detail.xhr.status === 200) return;
+        if (!list.matches(".room-options")) return;
+        if (requests.get(list) !== e.detail.xhr) {
+            e.preventDefault();
+            return;
+        }
+        if (e.detail.xhr.status === 200) return;
         e.preventDefault();
         const form = list.closest("form");
         const status = form.querySelector("[data-room-chooser] [role=status]");
         const { starts, ends } = form.elements;
         if (e.detail.xhr.status !== 400) {
-            status.textContent = translate(unavailable);
+            showError(list, unavailable);
             return;
         }
         if (!form.dataset.currentRoom || starts.valueAsNumber !== Date.parse(starts.defaultValue + "Z")
                 || ends.valueAsNumber !== Date.parse(ends.defaultValue + "Z")) {
-            status.textContent = translate("同じ平日で、これから始まる時間帯を1分単位で指定してください。");
+            showError(list, "同じ平日で、これから始まる時間帯を1分単位で指定してください。");
             return;
         }
         const current = document.createElement("input");
@@ -63,7 +84,7 @@
     document.addEventListener("htmx:afterSwap", e => {
         const list = e.detail.target;
         // 履歴の復元では差し替え先が指定されない。
-        if (!list?.matches(".room-options")) return;
+        if (!list?.matches(".room-options") || requests.get(list) !== e.detail.xhr) return;
         const form = list.closest("form");
         const { starts, ends } = form.elements;
         const rooms = list.querySelectorAll("input[name=room]");
@@ -83,11 +104,14 @@
 
     for (const event of ["htmx:sendError", "htmx:timeout"]) {
         document.addEventListener(event, e => {
-            if (!e.target.matches(".room-options")) return;
-            e.target.closest("[data-room-chooser]").querySelector("[role=status]").textContent =
-                translate(unavailable);
+            if (!e.target.matches(".room-options") || requests.get(e.target) !== e.detail.xhr) return;
+            showError(e.target, unavailable);
         });
     }
+
+    document.addEventListener("htmx:afterRequest", e => {
+        if (requests.get(e.target) === e.detail.xhr) requests.delete(e.target);
+    });
 
     function setKind(form) {
         const other = form.elements.kind.value === "OTHER";

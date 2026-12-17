@@ -7,7 +7,14 @@
   <div class="modal-box">
     <div class="dialog-head">
       <h2 id="${id}-heading"><c:out value="${title}"/></h2>
-      <form method="dialog" hx-boost="false"><button class="btn btn-ghost btn-circle text-xl" aria-label="閉じる">×</button></form>
+      <form method="dialog" hx-boost="false">
+        <button class="btn btn-ghost btn-circle" aria-label="閉じる">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </form>
     </div>
     <div class="dialog-body"><jsp:doBody/></div>
   </div>

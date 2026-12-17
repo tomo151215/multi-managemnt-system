@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <header class="dashboard-navbar navbar">
-    <div class="brand-wordmark" data-animate="wordmark" data-no-translate translate="no">PANOPTICON</div>
+    <div class="brand-wordmark" data-animate="wordmark" dir="ltr" role="img" aria-label="PANOPTICON" data-no-translate translate="no">PANOPTICON</div>
 
     <button id="dashboard-status" class="btn btn-ghost" type="button" data-no-translate
             data-weather-url="<c:url value='/app/weather/forecast' />"
@@ -36,39 +36,7 @@
             </svg>
         </a>
 
-        <details class="dropdown dropdown-end language-switcher" name="navbar-popover">
-            <summary class="btn btn-ghost btn-circle navbar-icon-button" aria-label="言語を選択" title="言語を選択">
-                <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9.5" />
-                    <g class="globe-meridians">
-                        <path d="M12 2.5C6 2.5 6 21.5 12 21.5"/>
-                        <path d="M12 2.5C18 2.5 18 21.5 12 21.5"/>
-                    </g>
-                    <path d="M2.5 12h19" />
-                </svg>
-            </summary>
-            <ul class="dropdown-content menu menu-sm mt-2 w-32 gap-1 rounded-box border border-base-300 bg-base-100 p-1.5 shadow-lg">
-                <li>
-                    <button type="button" data-language-choice="ja" lang="ja" aria-pressed="true">
-                        <svg class="size-4" viewBox="0 0 20 20" aria-hidden="true">
-                            <circle cx="10" cy="10" r="9" fill="white" stroke="#cbd5e1" />
-                            <circle cx="10" cy="10" r="4" fill="#bc002d" />
-                        </svg>
-                        日本語
-                    </button>
-                </li>
-                <li>
-                    <button type="button" data-language-choice="en" lang="en" aria-pressed="false">
-                        <svg class="size-4" viewBox="0 0 20 20" aria-hidden="true">
-                            <circle cx="10" cy="10" r="9" fill="#244081" />
-                            <path d="m3.5 4 13 12m-13 0 13-12M1 10h18M10 1v18" stroke="white" stroke-width="3" />
-                            <path d="M1 10h18M10 1v18" stroke="#d83145" stroke-width="2" />
-                        </svg>
-                        English
-                    </button>
-                </li>
-            </ul>
-        </details>
+        <%@ include file="language.jspf" %>
 
         <span class="navbar-separator" aria-hidden="true"></span>
         <%@ include file="account-menu.jspf" %>

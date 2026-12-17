@@ -12,8 +12,6 @@
 .staff-grades :is(.input,.select) {min-width:0;width:100%;padding-inline-start:9px;font-weight:400}
 .staff-grades .select {padding-inline-end:28px}
 .staff-grades label {display:grid;min-width:0;gap:4px}
-.staff-grade-filters .metric-help {margin:0;min-width:0}
-.staff-grade-filters .metric-help summary {width:fit-content}
 .staff-grade-list {table-layout:fixed;font-size:.9rem}
 .staff-grade-list :is(th,td) {padding:12px clamp(6px,1cqi,12px);overflow-wrap:anywhere;white-space:normal}
 .staff-grade-list thead {color:var(--faint);font-size:.82rem;background:var(--wash)}

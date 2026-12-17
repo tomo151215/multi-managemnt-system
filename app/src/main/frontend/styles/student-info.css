@@ -1,7 +1,6 @@
 /* 一覧、出席見込み、本人の個票に同じ用紙と状態色を使う。 */
-.student-info-page :is(label, .collapse, .collapse-content) { min-width: 0 }
-.student-info-page .collapse { overflow-wrap: anywhere }
-.student-info-page .collapse-title { font-size: .93rem }
+.student-info-page label { min-width: 0 }
+.student-info-page .dialog-body { overflow-wrap: anywhere }
 .student-info-page .tone-chip.badge {
     max-width: 100%;
     height: auto;
@@ -20,13 +19,41 @@
 .directory-sheet .table tr { border-color: var(--seam) }
 .directory-sheet .table :is(th,td) { overflow-wrap: anywhere }
 .directory-sheet .table :is(th,td):not(.p-0) { padding-inline: clamp(6px, 1.3cqi, 16px) }
-.directory-table tr:has([data-contact-recipient]:checked) { background: var(--shell-selected) }
+.directory-table tbody tr:focus-within { background: var(--wash) }
+.directory-table tbody tr:has([data-contact-recipient]:checked) {
+    background: var(--shell-selected);
+    box-shadow: inset 3px 0 var(--color-primary);
+}
 .directory-table .link, .outlook-table .link { color: var(--shell-ink) }
 .directory-table :is(th,td):last-child { text-align: center }
 .directory-table th[scope=row] { line-height: 1.55 }
-.directory-table th[scope=row] a { max-width: 100% }
+.directory-table th[scope=row] a { width: 100%; border-radius: .25rem }
+.directory-table th[scope=row] a:is(:hover, :focus-visible) .link { text-decoration-thickness: 2px }
 .directory-table input[type=checkbox] { flex: none }
-.student-info-page [data-contact] { scroll-margin-block: 12px }
+.directory-table label:has([data-contact-recipient]) { min-width: 44px }
+.student-info-page :is([data-contact-count], [data-review-count]) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.65rem;
+    padding: .125rem .375rem;
+    border-radius: 1rem;
+    background: var(--wash);
+    font-variant-numeric: tabular-nums;
+}
+.student-info-page:has([data-contact-recipient]:checked) [data-contact-count],
+.student-info-page [data-review-count] {
+    color: var(--color-primary-content);
+    background: var(--color-primary);
+}
+.student-info-page [data-contact-names] li {
+    padding: .3rem .625rem;
+    border-radius: .4rem;
+    background: var(--wash);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .directory-filters button svg { transition: transform var(--ui-quick) var(--ui-ease) }
+    .directory-filters button:active svg { transform: scale(.88) }
+}
 .student-info-page [data-contact] :is([data-contact-status],[data-contact-names],[data-contact-individual]):empty { display: none }
 .student-info-page [data-contact-status] { font-weight: 650 }
 .outlook-table td > .quiet { display: none }
@@ -62,17 +89,26 @@
 .record-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: start;
-    gap: 6px;
+    align-items: stretch;
+    gap: .5rem;
     padding-top: 10px;
     border-top: 1px solid var(--seam);
 }
-.record-actions > details { flex: 1 1 12rem }
-.record-actions > details[open] { flex-basis: 100% }
-.record-actions > details > summary { min-height: 44px; padding: 11px 36px 11px 12px; color: var(--shell-ink) }
-.record-actions > details > summary:is(:hover,:focus-visible) { background: var(--wash) }
-.record-actions > details > summary::after { top: 21px }
-.record-actions > details > .collapse-content { padding-inline: 12px }
+.record-actions > :is(.btn, [data-contact]) { flex: 0 1 auto; min-width: 0 }
+.record-actions [data-dialog] { max-width: 100%; overflow-wrap: anywhere; height: auto; padding-block: .625rem }
+/* 横向きやソフトキーボード表示中は入力欄を覆わない。 */
+@media (width >= 48rem) and (height >= 38rem) {
+    #student-edit .modal-box { scroll-padding-block-end: 7rem }
+    #student-edit .profile-submit {
+        position: sticky;
+        inset-block-end: 0;
+        z-index: 2;
+        padding-block: .875rem;
+        background: var(--paper);
+    }
+    #student-edit .dialog-body { padding-block-end: 0 }
+    #profile-target { flex: 1; min-width: 8rem }
+}
 .student-info-page .study-totals { background: var(--paper); grid-auto-flow: row; overflow: visible }
 .study-totals .stat { min-width: 0; padding: 14px 18px }
 .study-totals :is(.stat-title,.stat-desc) { white-space: normal; color: var(--faint) }
@@ -87,8 +123,8 @@
 .enrollment-terms a { grid-template-columns: minmax(7rem,.65fr) auto minmax(0,1.8fr) auto; font-size: .91rem }
 .enrollment-terms [aria-current] { background: var(--wash); font-weight: 650 }
 @media (width < 48rem) {
-    .record-actions > details { flex-basis: 100% }
-    .record-actions > details > .collapse-content { padding-inline: 4px }
+    .record-actions > :is(.btn, [data-contact]) { flex: 1 1 9rem }
+    .record-actions [data-contact] > .btn { width: 100% }
     .study-totals .stat { grid-template-columns: minmax(0,1fr) auto; gap: 0 6px; padding: 10px 14px; border-inline: none }
     .study-totals .stat + .stat { border-top: 1px solid var(--seam) }
     .study-totals .stat-value { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 1.26rem }

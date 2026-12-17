@@ -2,8 +2,9 @@
 <c:set var="p" value="${record.profile}"/>
 <c:set var="m" value="${record.affiliation}"/>
 <div class="student-id">
-  <button id="student-card" class="id-card" type="button" aria-pressed="false" aria-label="学生証の表裏を切り替える" aria-describedby="id-front" data-student-card data-active="${p.active}">
+  <div id="student-card" class="id-card" tabindex="-1" data-identity-card data-active="${p.active}">
     <span class="id-face" id="id-front">
+      <span class="id-glint" aria-hidden="true"></span>
       <span class="id-line"><strong>学生証</strong><span>${record.year}年度</span><span class="badge badge-sm id-valid">${p.active?'有効':'無効'}</span></span>
       <span class="id-person">
         <c:choose>
@@ -22,15 +23,31 @@
       </span>
       <span class="id-bottom">
         <span class="id-email"><span>学校配布メール（ID）</span><b data-no-translate><c:out value="${p.email}"/></b></span>
-        <span class="id-flip">裏面を見る</span>
+        <button class="id-contact" type="button" data-dialog="id-contact" aria-haspopup="dialog">連絡先</button>
       </span>
     </span>
-    <span class="id-face id-reverse" id="id-back" aria-hidden="true">
-      <span class="id-line"><strong>連絡先</strong><span class="badge badge-sm id-valid">${p.active?'有効':'無効'}</span></span>
-      <span>連絡用メールアドレス<b><c:out value="${empty p.contactEmail?null:p.contactEmail}" default="未登録"/></b></span>
-      <span>住所<b><c:if test="${not empty p.postalCode}">〒<c:out value="${p.postalCode}"/>　</c:if><c:out value="${empty p.address?null:p.address}" default="未登録"/></b></span>
-      <span>電話番号<b><c:out value="${empty p.phone?null:p.phone}" default="未登録"/></b></span>
-      <span class="id-bottom"><b data-no-translate><c:out value="${p.name}"/></b><span class="id-flip">表面に戻る</span></span>
-    </span>
-  </button>
+  </div>
 </div>
+<ui:panel id="id-contact" title="連絡先">
+  <p data-no-translate class="font-bold"><c:out value="${p.name}"/></p>
+  <dl class="grid gap-2 mt-4">
+    <dt class="quiet">連絡用メールアドレス</dt>
+    <dd><c:choose>
+      <c:when test="${not empty p.contactEmail}"><bdi dir="ltr" data-no-translate><c:out value="${p.contactEmail}"/></bdi></c:when>
+      <c:otherwise>未登録</c:otherwise>
+    </c:choose></dd>
+    <dt class="quiet">住所</dt>
+    <dd>
+      <c:if test="${not empty p.postalCode}"><bdi dir="ltr">〒<c:out value="${p.postalCode}"/></bdi>　</c:if>
+      <c:choose>
+        <c:when test="${not empty p.address}"><bdi data-no-translate><c:out value="${p.address}"/></bdi></c:when>
+        <c:otherwise>未登録</c:otherwise>
+      </c:choose>
+    </dd>
+    <dt class="quiet">電話番号</dt>
+    <dd><c:choose>
+      <c:when test="${not empty p.phone}"><bdi dir="ltr" data-no-translate><c:out value="${p.phone}"/></bdi></c:when>
+      <c:otherwise>未登録</c:otherwise>
+    </c:choose></dd>
+  </dl>
+</ui:panel>

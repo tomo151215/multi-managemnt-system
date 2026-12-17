@@ -1,10 +1,9 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:url var="reportUrl" value="/app/academic/report" />
-<details class="collapse collapse-arrow" hx-boost="false">
-  <summary class="collapse-title font-semibold">出席・成績PDFを出力</summary>
-  <div class="collapse-content divide-y divide-base-300 text-sm">
-    <p class="pb-3 font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
-    <form data-attendance-report method="post" action="${reportUrl}" class="grid gap-3 pb-5 sm:grid-cols-2">
+<ui:taskPanel id="record-reports" title="出席・成績PDFを出力">
+  <div hx-boost="false" class="divide-y divide-base-300 text-sm">
+    <p id="report-student" class="pb-3 font-semibold tabular-nums wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
+    <form data-attendance-report method="post" action="${reportUrl}" class="grid gap-3 py-4 sm:grid-cols-2">
       <h3 class="font-semibold sm:col-span-2">出席記録</h3>
       <input type="hidden" name="kind" value="attendance">
       <input type="hidden" name="student" value="${staffStudentId}">
@@ -16,20 +15,20 @@
         <textarea class="textarea w-full" id="attendance-note" aria-describedby="attendance-note-limit" name="note" rows="3"></textarea>
         <p id="attendance-note-limit" class="text-sm">学校連絡事項は2,000文字以内、40行以内で入力してください。</p>
       </div>
-      <button type="submit" class="btn w-fit">出席PDFをダウンロード</button>
+      <button type="submit" aria-describedby="report-student" class="btn btn-outline min-h-11 sm:w-fit sm:col-span-2">出席PDFをダウンロード</button>
     </form>
     <form method="post" action="${reportUrl}" class="flex flex-wrap items-end gap-3 pt-5">
       <input type="hidden" name="kind" value="grades">
       <input type="hidden" name="student" value="${staffStudentId}">
       <input type="hidden" name="year" value="${record.year}">
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
-      <p class="w-full font-semibold ink" data-kind="LATE">生徒へ未公開の点数も含まれます。</p>
+      <p id="report-disclosure" class="w-full rounded-field bg-warning/15 p-3 font-semibold text-base-content" data-kind="LATE">生徒へ未公開の点数も含まれます。</p>
       <label class="grid gap-1"><span><span>${record.year}年度</span> <span>成績記録</span></span>
         <select class="select w-full" name="term">
           <option value="0">年度一覧</option><option value="1">前期一覧</option><option value="2">後期一覧</option>
         </select>
       </label>
-      <button type="submit" class="btn">成績PDFをダウンロード</button>
+      <button type="submit" aria-describedby="report-student report-disclosure" class="btn btn-outline min-h-11 w-full sm:w-auto">成績PDFをダウンロード</button>
     </form>
   </div>
-</details>
+</ui:taskPanel>

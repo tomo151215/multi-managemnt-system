@@ -16,7 +16,9 @@ public final class SettingsService {
 
     public SettingsService(DataSource source) { this.source = source; }
 
-    private void check(LoginUserDto user) {
+    public SetupService setup() { return new SetupService(source); }
+
+    static void check(LoginUserDto user) {
         if (user == null || user.getAccountType() != AccountType.STAFF) throw new SecurityException();
     }
 
@@ -68,15 +70,19 @@ public final class SettingsService {
     public void newYear(LoginUserDto user,int year,LocalDate first,LocalDate mid,LocalDate next,LocalDate last)
             throws SQLException {
         check(user);
-        if (year<1000 || year>9998 || first.isBefore(LocalDate.of(year,4,1)) ||
-                last.isAfter(LocalDate.of(year+1,3,31)) || first.isAfter(mid) || !mid.isBefore(next) || next.isAfter(last))
-            throw new IllegalArgumentException("4月1日から翌年3月31日までの範囲で、前期と後期が重ならないように指定してください。");
+        validateDates(year,first,mid,next,last);
         try {
             Jdbc.transaction(source,c -> dao.academicYear(c,year,first,mid,next,last));
         } catch (SQLException e) {
             if (e.getErrorCode()==1062) throw new IllegalArgumentException("登録済みの年度です。");
             throw e;
         }
+    }
+
+    static void validateDates(int year,LocalDate first,LocalDate mid,LocalDate next,LocalDate last) {
+        if (year<1000 || year>9998 || first.isBefore(LocalDate.of(year,4,1)) ||
+                last.isAfter(LocalDate.of(year+1,3,31)) || first.isAfter(mid) || !mid.isBefore(next) || next.isAfter(last))
+            throw new IllegalArgumentException("4月1日から翌年3月31日までの範囲で、前期と後期が重ならないように指定してください。");
     }
 
     public void register(LoginUserDto user,String tab,String name,String use) throws SQLException {

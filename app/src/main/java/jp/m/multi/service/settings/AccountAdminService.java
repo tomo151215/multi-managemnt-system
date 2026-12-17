@@ -4,6 +4,8 @@ import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import javax.sql.DataSource;
 import jp.m.multi.dao.Jdbc;
@@ -13,6 +15,7 @@ import jp.m.multi.dto.auth.LoginUserDto;
 import jp.m.multi.dto.settings.AccountRegistration;
 import jp.m.multi.dto.settings.AccountRow;
 import jp.m.multi.dto.settings.StaffProfile;
+import jp.m.multi.dto.settings.StudentCsv;
 import jp.m.multi.security.PasswordHasher;
 import jp.m.multi.security.PasswordPolicy;
 import jp.m.multi.security.SchoolEmail;
@@ -52,12 +55,7 @@ public final class AccountAdminService {
             throw new IllegalArgumentException("学校配布メールアドレスを半角で正しく入力してください。");
         }
         validate(person);
-        char[] password = new char[20];
-        do {
-            for (int i = 0; i < password.length; i++) {
-                password[i] = ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length()));
-            }
-        } while (PasswordPolicy.validate(password, password) != null);
+        char[] password = newPassword();
         try {
             String hash = hasher.hash(password);
             withOperator(actor, actor.getAccountId(), (connection, rows) -> dao.create(connection, person, hash));
@@ -71,6 +69,76 @@ public final class AccountAdminService {
         }
     }
 
+    private static char[] newPassword() {
+        char[] password = new char[20];
+        do {
+            for (int i = 0; i < password.length; i++) {
+                password[i] = ALPHABET.charAt(RANDOM.nextInt(ALPHABET.length()));
+            }
+        } while (PasswordPolicy.validate(password, password) != null);
+        return password;
+    }
+
+    static boolean validStudentNumber(String number) {
+        return number != null && !number.isBlank() && number.matches("[ -~]{1,30}");
+    }
+
+    /** 確定時も元CSVを再検証する。BCrypt実行時はDB接続も行ロックも保持しない。 */
+    public StudentCsvImport studentCsv(LoginUserDto actor, byte[] data, boolean confirm) throws SQLException {
+        requireStaff(actor);
+        var csv = StudentCsvReader.read(data, LocalDate.now(ZoneId.of("Asia/Tokyo")));
+        var issues = new ArrayList<>(csv.issues());
+        if (!csv.rows().isEmpty()) {
+            try (var c = source.getConnection()) {
+                issues.addAll(dao.csvConflicts(c, csv.rows()));
+            }
+        }
+        if (!issues.isEmpty()) {
+            issues.sort(java.util.Comparator.comparingInt(StudentCsv.Issue::line));
+            return new StudentCsvImport(new StudentCsv(List.of(), issues), new char[0][]);
+        }
+        if (!confirm) return new StudentCsvImport(csv, new char[0][]);
+
+        var passwords = new char[csv.rows().size()][];
+        var result = new StudentCsvImport(csv, passwords);
+        boolean committed = false;
+        try {
+            var hashes = new ArrayList<String>();
+            for (int i = 0; i < passwords.length; i++) {
+                validate(csv.rows().get(i).account());
+                passwords[i] = newPassword();
+                hashes.add(hasher.hash(passwords[i]));
+            }
+            withOperator(actor, actor.getAccountId(), (c, rows) -> {
+                for (int i = 0; i < csv.rows().size(); i++) {
+                    var row = csv.rows().get(i);
+                    try {
+                        dao.createStudent(c, row, hashes.get(i));
+                    } catch (SQLException conflict) {
+                        if (conflict.getErrorCode() != 1062) throw conflict;
+                        throw new DuplicateStudent(row.line(), conflict);
+                    }
+                }
+            });
+            committed = true;
+            return result;
+        } catch (DuplicateStudent duplicate) {
+            return new StudentCsvImport(StudentCsv.error(duplicate.line,
+                    "学籍番号または学校配布メールが登録済みです。"), new char[0][]);
+        } finally {
+            if (!committed) result.close();
+        }
+    }
+
+    private static final class DuplicateStudent extends RuntimeException {
+        private final int line;
+
+        DuplicateStudent(int line, SQLException cause) {
+            super(null, cause);
+            this.line = line;
+        }
+    }
+
     private static void validate(AccountRegistration p) {
         for (String text : new String[] {p.familyName(), p.givenName(), p.familyKana(), p.givenKana()}) {
             if (text == null || text.isBlank() || text.codePointCount(0, text.length()) > 100) {
@@ -78,7 +146,7 @@ public final class AccountAdminService {
             }
         }
         if (p.type() == AccountType.STUDENT) {
-            if (p.studentNumber() == null || p.studentNumber().isBlank() || !p.studentNumber().matches("[ -~]{1,30}")) {
+            if (!validStudentNumber(p.studentNumber())) {
                 throw new IllegalArgumentException("学籍番号を半角30文字以内で入力してください。");
             }
         } else if (p.type() != AccountType.STAFF

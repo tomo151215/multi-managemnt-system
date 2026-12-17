@@ -19,11 +19,10 @@ public final class SettingsDao {
             options(c,"SELECT curriculum_id,CONCAT(year_no,'年度 ',course_name,' ',grade_level,'年 ',class_name) FROM annual_curriculum ORDER BY year_no DESC,course_name,grade_level"),
             query(c,"""
                     SELECT a.class_id,CONCAT(a.year_no,'年度 ',a.class_name),a.row_version,
-                           GROUP_CONCAT(CONCAT(h.starts_on,'〜 ',s.family_name,' ',s.given_name)
-                               ORDER BY h.starts_on SEPARATOR ' ／ ')
-                    FROM annual_class a LEFT JOIN homeroom_assignment h USING(class_id)
-                    LEFT JOIN staff s USING(staff_id)
-                    GROUP BY a.class_id,a.year_no,a.class_name,a.row_version
+                           (SELECT CONCAT(h.starts_on,'〜 ',s.family_name,' ',s.given_name)
+                            FROM homeroom_assignment h JOIN staff s USING(staff_id)
+                            WHERE h.class_id=a.class_id ORDER BY h.starts_on DESC LIMIT 1)
+                    FROM annual_class a
                     ORDER BY a.year_no DESC,a.class_name
                     """,r->new Homeroom(r.getLong(1),r.getString(2),r.getLong(3),r.getString(4))));
     }
@@ -72,7 +71,7 @@ public final class SettingsDao {
             throw new IllegalArgumentException("担当期間（"+start+"〜"+until+"）を通して在籍する担任を選択してください。");
     }
 
-    private List<Option> options(Connection c,String sql) throws SQLException {
+    List<Option> options(Connection c,String sql) throws SQLException {
         return query(c,sql,r -> new Option(r.getLong(1),r.getString(2)));
     }
 
@@ -225,7 +224,7 @@ public final class SettingsDao {
                     SELECT y.year_no,IF(n.term_no=1,'前期','後期'),t.starts_on,t.ends_on FROM school_year y
                     CROSS JOIN (SELECT 1 term_no UNION ALL SELECT 2) n
                     LEFT JOIN school_term t ON t.year_no=y.year_no AND t.term_no=n.term_no
-                    ORDER BY y.year_no DESC,n.term_no
+                    ORDER BY y.year_no DESC,n.term_no LIMIT 2
                     """);
             case "curriculum" -> table(c, List.of("年度","学科・コース","学年","クラス","学期","履修","時間割"), """
                     SELECT ac.year_no,CONCAT(ac.department_name,' / ',ac.course_name),ac.grade_level,ac.class_name,
@@ -239,14 +238,18 @@ public final class SettingsDao {
             case "timetable" -> table(c, List.of("時限","名称","適用開始日","開始時刻","終了時刻"), """
                     SELECT p.period_no,v.period_name,v.valid_from,v.starts_at,v.ends_at
                     FROM school_period p LEFT JOIN period_version v USING(period_id)
-                    ORDER BY p.period_no,v.valid_from DESC
+                    WHERE v.valid_from IS NULL OR v.valid_from=(
+                        SELECT MAX(n.valid_from) FROM period_version n WHERE n.period_id=p.period_id)
+                    ORDER BY p.period_no
                     """);
             case "classroom" -> table(c, List.of("教室","用途","座席表","適用開始日","行","列","使用可能席"), """
                     SELECT r.room_name,IF(r.room_use='CLASS','授業','選考予約'),
                            IF(r.room_use='CLASS',p.plan_name,'対象外'),v.valid_from,v.row_count,v.col_count,
                            (SELECT SUM(is_usable) FROM seat_position sp WHERE sp.layout_id=v.layout_id)
                     FROM room r LEFT JOIN seat_plan p USING(room_id) LEFT JOIN seat_layout v USING(plan_id)
-                    ORDER BY r.room_name,p.plan_name,v.valid_from DESC
+                    WHERE v.valid_from IS NULL OR v.valid_from=(
+                        SELECT MAX(n.valid_from) FROM seat_layout n WHERE n.plan_id=p.plan_id)
+                    ORDER BY r.room_name,p.plan_name
                     """);
             case "certificate" -> table(c, List.of("資格名","受験記録","結果待ち","合格","不合格"), """
                     SELECT q.qualification_name,COUNT(a.attempt_id),COUNT(IF(a.result_code='PENDING',1,NULL)),

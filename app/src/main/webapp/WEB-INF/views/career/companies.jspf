@@ -16,9 +16,9 @@
 <div class="mt-6 grid gap-8 md:grid-cols-[minmax(13rem,1fr)_2fr]">
     <section class="min-w-0">
         <h2 class="mb-3 text-lg font-bold">企業一覧</h2>
-        <ul class="max-h-48 divide-y divide-base-300 overflow-auto border-y border-base-300 md:max-h-[60vh]" data-no-translate>
+        <ul class="company-directory-list max-h-48 divide-y divide-base-300 overflow-auto overscroll-contain border-y border-base-300 md:max-h-[60vh]" data-no-translate>
             <c:forEach var="co" items="${master.companies}">
-                <li><a class="block wrap-anywhere p-3 text-sm hover:bg-base-200 ${co.id==company.id?'bg-base-200 font-bold':''}"
+                <li><a class="block wrap-anywhere p-3 text-sm hover:bg-base-200 focus-visible:-outline-offset-2 ${co.id==company.id?'bg-base-200 font-bold':''}"
                     aria-current="${co.id==company.id}" href="<c:out value='${companyUrl}'/>&amp;company=${co.id}"><c:out value="${co.name}" />
                     <small class="quiet block"><c:out value="${co.kana}"/></small></a></li>
             </c:forEach>

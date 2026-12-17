@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <div class="workspace-panel grade-sheet">
-  <table class="table staff-grade-list">
+  <table class="table staff-grade-list tabular-nums">
     <caption class="sr-only">${editing ? '成績登録・訂正' : '履修者別の成績一覧'}</caption>
     <thead><tr>
       <th scope="col">生徒</th><th scope="col">期間・科目</th><th scope="col">保存状況</th>
@@ -18,9 +18,10 @@
         <c:set var="targetId" value="mark-${loop.index}" />
         <c:url var="studentUrl" value="/app/academic/students">
           <c:param name="student" value="${row.student}" /><c:param name="year" value="${filters.year}" />
+          <c:param name="section" value="grades" />
           <c:param name="tab" value="grades" />
         </c:url>
-        <tr>
+        <tr class="hover:bg-base-200/60 focus-within:bg-primary/10 focus-within:inset-ring-2 focus-within:inset-ring-primary/50">
           <th scope="row" class="grade-student" id="${targetId}-student">
             <a class="link ink underline-offset-4" data-no-translate href="<c:out value='${studentUrl}' />"><c:out value="${row.name}" /></a>
             <span class="quiet font-normal" data-no-translate><c:out value="${row.number}" /></span>
@@ -30,7 +31,7 @@
             <strong data-no-translate><c:out value="${g.subject}" /></strong>
           </td>
           <td class="grade-status" id="${targetId}-state">
-            <span class="font-semibold ink" data-kind="${g.state == 'PUBLIC' ? 'OPEN' : g.state == 'PRIVATE' ? 'LESSON' : 'UNSET'}">${states[g.state]}</span>
+            <span class="inline-flex items-center gap-1.5 font-semibold ink" data-kind="${g.state == 'PUBLIC' ? 'OPEN' : g.state == 'PRIVATE' ? 'LESSON' : 'UNSET'}"><span aria-hidden="true" class="size-2 shrink-0 rounded-full border border-current ${g.state == 'PUBLIC' ? 'bg-current' : ''}"></span>${states[g.state]}</span>
             <c:if test="${editing and g.score != null}"><b>${g.getScoreLabel()}点</b></c:if>
             <c:if test="${row.published != null}"><time class="quiet block" datetime="${row.published.toLocalDate()}">${row.published.toLocalDate()}</time></c:if>
           </td>
@@ -48,20 +49,21 @@
                   <input type="hidden" name="offering" value="${row.offering}">
                   <input type="hidden" name="version" value="${row.version == null ? 'new' : row.version}">
                   <label><span class="quiet">評価点</span>
-                    <input name="score" class="input" inputmode="decimal" required maxlength="34"
+                    <input name="score" class="input min-h-11 tabular-nums text-end" inputmode="decimal" required maxlength="34"
                            pattern="${scorePattern}" title="${scoreHint}" placeholder="0〜100"
-                           aria-describedby="${targetId}-student ${targetId}-subject"
+                           aria-describedby="${targetId}-student ${targetId}-subject ${targetId}-state ${targetId}-hint"
                            value="${g.score == null ? '' : g.score.stripTrailingZeros().toPlainString()}">
                   </label>
                   <label><span class="quiet">公開設定</span>
-                    <select name="visibility" class="select" aria-describedby="${targetId}-student ${targetId}-subject">
+                    <select name="visibility" class="select min-h-11" aria-describedby="${targetId}-student ${targetId}-subject ${targetId}-state">
                       <option value="PRIVATE">非公開</option><option value="PUBLIC" ${g.state == 'PUBLIC' ? 'selected' : ''}>公開</option>
                     </select>
                   </label>
-                  <button type="submit" class="btn" aria-describedby="${targetId}-student ${targetId}-subject">
+                  <button type="submit" class="btn min-h-11" aria-describedby="${targetId}-student ${targetId}-subject">
                     <span class="save-private">非公開で保存</span><span class="save-public">保存して公開</span>
                   </button>
                 </form>
+                <p id="${targetId}-hint" class="mt-2 hidden border-s-2 border-error ps-2 text-sm font-medium [form:has(input:user-invalid)+&]:block">${scoreHint}</p>
               </td>
             </c:when>
             <c:otherwise>

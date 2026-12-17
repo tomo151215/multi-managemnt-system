@@ -14,7 +14,8 @@
         const now = Object.fromEntries(clock.formatToParts(date).map(({type, value}) => [type, value]));
         const time = now.hour + ":" + now.minute;
         const today = [now.year, now.month, now.day].join("-");
-        const en = document.documentElement.lang === "en";
+        const en = !window.dashboardI18n && document.documentElement.lang === "en";
+        const translate = value => window.dashboardI18n?.translate(value) ?? value;
         const labels = en
             ? {current:"Now", next:"Next", past:"Ended", started:"Start time passed", future:""}
             : {current:"進行中", next:"次の予定", past:"終了", started:"開始時刻経過", future:""};
@@ -25,7 +26,7 @@
         stamp.textContent = time + " JST";
         const refresh = agenda.querySelector("[data-agenda-refresh]");
         refresh.hidden = !stale;
-        if (stale) refresh.textContent = en ? "New day · Refresh Home" : "日付が変わりました。ホームを更新";
+        if (stale) refresh.textContent = en ? "New day · Refresh Home" : translate("日付が変わりました。ホームを更新");
 
         let nextStart;
         let marked = false;
@@ -45,7 +46,7 @@
             } else if (!end) phase = time === start ? "current" : "started";
             else phase = time < end ? "current" : "past";
             row.dataset.timePhase = phase;
-            row.querySelector("[data-time-state]").textContent = complete ? "" : labels[phase];
+            row.querySelector("[data-time-state]").textContent = complete ? "" : translate(labels[phase]);
             if (!marked && (phase === "current" || phase === "next")) {
                 row.setAttribute("aria-current", "time");
                 marked = true;

@@ -1,0 +1,15 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="sections" value="${{'home':'ホーム','academic':'生徒要録','timetable':'時間割','career':'就職活動',
+    'attendance':'出欠情報','grades':'履修・成績情報','qualifications':'資格情報','settings':'学校設定'}}"/>
+<nav class="breadcrumbs page-trail" aria-label="現在位置">
+    <ul>
+        <li>${sessionScope.loginUser.accountType == 'STAFF' ? '教職員用メニュー' : '生徒用メニュー'}</li>
+        <li data-trail-section ${activeMenu == 'home' or sections[activeMenu] == pageTitle ? 'aria-current="page"' : ''}>
+            <c:out value="${sections[activeMenu]}"/>
+        </li>
+        <li data-trail-tab hidden></li>
+        <li data-trail-leaf ${activeMenu == 'home' or sections[activeMenu] == pageTitle ? 'hidden' : 'aria-current="page"'}>
+            <c:out value="${pageTitle}"/>
+        </li>
+    </ul>
+</nav>

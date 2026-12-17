@@ -13,17 +13,17 @@
 @media (prefers-reduced-motion: no-preference) {
     .home-door, .bag-lid, .grade-arrow,
     .slider-top circle, .slider-bottom circle {
-        transition: transform 360ms cubic-bezier(.2, .75, .25, 1);
+        transition: transform 220ms var(--ui-ease);
     }
 
-    .bag-lid path:last-child { transition: opacity 90ms ease 220ms; }
+    .bag-lid path:last-child { transition: opacity 90ms ease 130ms; }
 
     .dashboard-menu a:is(:hover, :focus-visible) {
         & .home-door { transform: matrix(.43, .18, 0, .76, 0, 0); }
-        & .book-page { animation: turn-page 680ms ease-in-out; }
+        & .book-page { animation: turn-page 320ms ease-in-out; }
         & .bag-lid { transform: scaleY(-.7); }
         & .bag-lid path:last-child { opacity: 0; transition-delay: 0s; }
-        & .attendance-check, & .award-check { animation: mark-check 330ms ease-out; }
+        & .attendance-check, & .award-check { animation: mark-check 230ms ease-out; }
         & .award-ribbon { transform-origin: 12px 14px; animation: ribbon-swing 420ms ease-out; }
         & .calendar-sheet { animation: flip-date 380ms ease-in-out; }
         & .calendar-dates { animation: hide-dates 380ms step-end; }
@@ -34,7 +34,7 @@
         & .slider-bottom path { stroke-dashoffset: 19; }
     }
 
-    .slider-top path, .slider-bottom path { transition: stroke-dashoffset 360ms cubic-bezier(.2, .75, .25, 1); }
+    .slider-top path, .slider-bottom path { transition: stroke-dashoffset 220ms var(--ui-ease); }
 
     .navbar-icon-button:is(:hover, :focus-visible) {
         & .globe-meridians path:first-child { animation: spin-globe 540ms ease-in-out; }
@@ -82,26 +82,26 @@
 
 @media (prefers-reduced-motion: no-preference) {
     /* 戻るときは便箋を収納してから蓋を閉じる。 */
-    .mail-envelope, .mail-flap { transition: transform 270ms ease 300ms; }
-    .mail-letter { transition: transform 300ms ease-in; }
+    .mail-envelope, .mail-flap { transition: transform var(--ui-quick) ease 120ms; }
+    .mail-letter { transition: transform 120ms ease-in; }
 
     #open-gmail:is(:hover, :focus-visible) {
         & .mail-envelope { transform: translateY(2px); transition-delay: 0s; }
         & .mail-flap { transform: scaleY(-.82); transition-delay: 0s; }
-        & .mail-letter { transform: translateY(-14px); transition: transform 420ms ease-out 270ms; }
+        & .mail-letter { transform: translateY(-14px); transition: transform 210ms var(--ui-ease) 110ms; }
     }
 
-    .logout-arrow { transition: transform 300ms ease; }
+    .logout-arrow { transition: transform var(--ui-quick) var(--ui-ease); }
     :is(.sidebar-logout-button, .account-logout):is(:hover, :focus-visible) .logout-arrow {
         transform: translateX(2px);
     }
 
     [data-theme-choice="light"]:is(:hover, :focus-visible) .icon-sun,
     .login-theme .icon-sun:hover {
-        animation: turn-sun 850ms ease-in-out;
+        animation: turn-sun 380ms ease-in-out;
     }
 
-    .crescent, .moon-stars { transition: transform 350ms ease, opacity 240ms ease; }
+    .crescent, .moon-stars { transition: transform 220ms var(--ui-ease), opacity var(--ui-quick) ease; }
     .moon-stars { transform: scale(.25); }
     [data-theme-choice="dark"]:is(:hover, :focus-visible),
     .login-theme .icon-moon:hover {

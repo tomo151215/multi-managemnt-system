@@ -32,6 +32,7 @@ public class ChangeGetAction extends Action {
             String curriculum=request.getParameter("curriculum");
             var plan=service.load(Web.getLoginUser(request),date==null ? null : LocalDate.parse(date),
                     curriculum==null ? 0 : Long.parseLong(curriculum));
+            request.setAttribute("activeTab","change");
             request.setAttribute("plan",plan);
             request.setAttribute("revision",plan.revision());
             var session=request.getSession();

@@ -13,13 +13,13 @@
     </div>
 </c:if>
 <c:set var="filtered" value="${not empty filters.search or not empty filters.state or not empty filters.kind or not empty filters.result}"/>
-<div class="job-filters mb-4 flex flex-wrap items-end gap-3 text-sm">
+<div class="job-filters mb-4 items-end gap-3 text-sm" role="search" aria-labelledby="application-list">
     <label class="grid max-w-full gap-2">${staffView ? '学籍番号・氏名・企業名' : '企業名'}
         <input form="career-filter" name="q" type="search" class="input w-full" value="<c:out value='${filters.search}' />" maxlength="254">
     </label>
     <c:forEach var="filter" items="${[['state','進捗',progress,filters.state],['kind','選考種別',kinds,filters.kind],['result','個別結果',results,filters.result]]}">
         <label class="grid gap-2">${filter[1]}
-            <select form="career-filter" class="select w-auto" name="${filter[0]}">
+            <select form="career-filter" class="select w-full" name="${filter[0]}">
                 <option value="">すべて</option>
                 <c:forEach var="choice" items="${filter[2]}">
                     <option value="${choice.key}" ${filter[3]==choice.key?'selected':''}>${choice.value}</option>
@@ -27,8 +27,13 @@
             </select>
         </label>
     </c:forEach>
-    <button form="career-filter" class="btn">絞り込む</button>
-    <a class="btn btn-ghost" href="<c:out value='${resetUrl}'/>">解除</a>
+    <div class="flex items-center gap-2">
+        <button form="career-filter" class="btn flex-1">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+            絞り込む
+        </button>
+        <a class="btn btn-ghost" href="<c:out value='${resetUrl}'/>">解除</a>
+    </div>
 </div>
 <c:choose>
   <c:when test="${not empty overview.applications}">
@@ -38,7 +43,8 @@
             <span class="min-w-0 wrap-anywhere">
                 <strong class="link link-hover" data-no-translate><c:out value="${a.company}" /></strong>
                 <c:if test="${not empty a.officeName}"><small class="block" data-no-translate><c:out value="${a.officeName}"/></small></c:if>
-                <span class="mt-1 block text-sm text-base-content/80"><c:if test="${staffView}"><span data-no-translate><c:out value="${a.student}" /></span>　</c:if><span>作成日</span> ${a.opened}</span>
+                <c:if test="${staffView}"><span class="mt-1 block text-sm font-semibold" data-no-translate><c:out value="${a.student}" /></span></c:if>
+                <span class="quiet mt-1 block"><span>作成日</span> <time class="tabular-nums">${a.opened}</time></span>
             </span>
             <c:choose>
             <c:when test="${not empty overview.stages[a.id]}">

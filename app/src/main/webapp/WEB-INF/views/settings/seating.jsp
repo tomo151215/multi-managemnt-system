@@ -26,8 +26,9 @@
                 </c:forEach>
             </select>
         </label>
-        <button class="btn">切替</button>
+        <button class="btn min-h-11">切替</button>
     </form>
+    <a class="btn" href="${setupUrl}?year=${p.year}"><span>${p.year}年度</span><span>設定状況</span></a>
     <form method="get" action="${url}" class="flex min-w-0 flex-1 basis-72 items-end gap-2">
         <input type="hidden" name="tab" value="classroom">
         <input type="hidden" name="year" value="${p.year}">
@@ -39,12 +40,12 @@
                 </c:forEach>
             </select>
         </label>
-        <button class="btn">開く</button>
+        <button class="btn min-h-11">開く</button>
     </form>
 </div>
 </c:if>
 <c:if test="${not empty p.plan}">
-    <header class="workspace-head mt-4"><h2 class="wrap-anywhere"><span>${p.year}年度</span>　<span data-no-translate><c:out value="${p.plan.label}" /></span></h2></header>
+    <header class="workspace-head mt-4"><h2 id="seating-target" class="wrap-anywhere border-s-4 border-primary ps-3"><span>${p.year}年度</span>　<span data-no-translate><c:out value="${p.plan.label}" /></span></h2></header>
     <form action="${url}" method="get" class="my-4 flex flex-wrap items-end gap-2">
         <input type="hidden" name="tab" value="classroom">
         <input type="hidden" name="plan" value="${p.plan.id}">
@@ -52,12 +53,12 @@
         <label class="text-sm font-semibold">表示日・席替え開始日
             <input class="input mt-2 block text-base font-normal" type="date" name="date" data-setting-context="${p.date}" value="${p.date}" min="${p.plan.start}" max="${p.plan.end}" required>
         </label>
-        <button class="btn">この日を表示</button>
+        <button class="btn min-h-11">この日を表示</button>
     </form>
     <p class="quiet mb-2">各版の開始日と配置（行 × 列）</p>
     <nav class="mb-5 flex flex-wrap gap-2" aria-label="各版の開始日">
         <c:forEach var="layout" items="${p.layouts}">
-            <a class="btn ${layout.id == p.layout.id ? 'btn-active' : ''}" aria-current="${layout.id == p.layout.id ? 'true' : 'false'}"
+            <a class="btn min-h-11 tabular-nums aria-[current=true]:ring-2 aria-[current=true]:ring-primary ${layout.id == p.layout.id ? 'btn-active' : ''}" aria-current="${layout.id == p.layout.id ? 'true' : 'false'}"
                href="${url}?tab=classroom&amp;year=${p.year}&amp;plan=${p.plan.id}&amp;date=${layout.start}">
                 <span>${layout.start}〜</span> <span>${layout.rows} × ${layout.cols}</span>
             </a>
@@ -76,24 +77,24 @@
                 <input type="hidden" name="version" value="${p.plan.version}">
                 <input type="hidden" name="layout" value="${p.layout.id}">
                 <input type="hidden" name="start" value="${p.date}">
-                <h3 class="font-bold"><span>座席</span>　${p.date}　<span class="quiet">${editable ? '席替え可' : '参照のみ'}</span></h3>
+                <h3 id="seating-date" class="flex flex-wrap items-center gap-3 font-bold tabular-nums"><span>座席</span> ${p.date} <span class="rounded-field px-2 py-1 text-sm ${editable ? 'bg-primary/10 text-primary' : 'bg-base-200'}">${editable ? '席替え可' : '参照のみ'}</span></h3>
                 <p class="text-sm leading-6 text-base-content/80">
                     ${editable ? '生徒を選択して席替えできます。空席に変更しても生徒は出欠の対象に残ります。' : 'この日は閲覧のみです。席替えには、学期内の明日以降の日付を選んでください。'}
                 </p>
-                <div class="settings-seat-map overflow-auto" tabindex="0" role="region" aria-label="座席の配置">
-                    <table class="table table-sm table-pin-rows table-pin-cols whitespace-nowrap text-center">
+                <div class="settings-seat-map overflow-auto" tabindex="0" role="region" aria-label="座席の配置" aria-describedby="seating-target seating-date">
+                    <table class="table table-sm table-pin-rows table-pin-cols whitespace-nowrap text-center tabular-nums">
                         <thead><tr><th scope="col">行／列</th>
                             <c:forEach begin="1" end="${p.layout.cols}" var="col"><th scope="col">${col}列</th></c:forEach>
                         </tr></thead>
                         <tbody>
                             <c:forEach var="seat" items="${p.seats}">
-                                <c:if test="${seat.col == 1}"><tr><th scope="row">${seat.row}行</th></c:if>
+                                <c:if test="${seat.col == 1}"><tr class="focus-within:bg-primary/5 hover:bg-base-200/50"><th scope="row">${seat.row}行</th></c:if>
                                 <c:choose>
                                     <c:when test="${not seat.usable}"><td class="bg-base-200 text-base-content/80">利用しない</td></c:when>
                                     <c:when test="${not editable}"><td><c:choose><c:when test="${empty seat.student}">空席</c:when><c:otherwise><span data-no-translate><c:out value="${seat.name}" /></span></c:otherwise></c:choose></td></c:when>
                                     <c:otherwise>
-                                        <td>
-                                            <select class="select min-w-44 text-base" name="seat-${seat.row}-${seat.col}" aria-label="${seat.row}行${seat.col}列">
+                                        <td class="focus-within:bg-primary/10">
+                                            <select class="select min-h-11 min-w-44 text-base aria-invalid:ring-2 aria-invalid:ring-error motion-safe:transition-shadow motion-safe:duration-150 ${empty seat.student ? 'has-[option:checked:not(:first-child)]:border-primary' : 'has-[option[selected]:not(:checked)]:border-primary'}" name="seat-${seat.row}-${seat.col}" aria-label="${seat.row}行${seat.col}列" aria-errormessage="seating-duplicate">
                                                 <option value="">空席</option>
                                                 <c:if test="${not empty seat.student}">
                                                     <option data-no-translate value="${seat.student}" selected><c:out value="${seat.name}" /></option>
@@ -113,31 +114,17 @@
                     </table>
                 </div>
                 <c:if test="${editable}">
-                    <p class="settings-warning text-sm font-semibold" role="alert" hidden data-seat-duplicate>同じ生徒が複数の席にいます。重複している席を変更してください。</p>
+                    <p id="seating-duplicate" class="settings-warning text-sm font-semibold" role="alert" hidden data-seat-duplicate>同じ生徒が複数の席にいます。重複している席を変更してください。</p>
                     <div class="flex flex-wrap items-end gap-3">
                         <p class="text-sm"><span>席替え開始日</span><strong class="mt-2 flex min-h-11 items-center">${p.date}</strong></p>
                         <label class="text-sm font-semibold">席替え終了日（当日を含む）
                             <input type="date" class="input mt-2 block text-base font-normal" name="end" min="${p.date}" max="${p.until}" value="${p.until}" required>
                         </label>
-                        <button class="btn btn-primary">割当を保存する</button>
+                        <button class="btn btn-primary min-h-11 max-sm:w-full" aria-describedby="seating-target seating-date seating-duration">割当を保存する</button>
                     </div>
-                    <p class="text-sm leading-6 text-base-content/80">変更は指定期間だけ有効です。終了日の翌日から元の割当に戻ります。学期や座席表版をまたぐ場合は期間を分けてください。</p>
+                    <p id="seating-duration" class="border-s-4 border-primary bg-primary/5 p-3 text-sm leading-6">変更は指定期間だけ有効です。終了日の翌日から元の割当に戻ります。学期や座席表版をまたぐ場合は期間を分けてください。</p>
                 </c:if>
             </form>
-            <details class="mt-6">
-                <summary class="cursor-pointer py-2 font-semibold">この版の割当履歴（${p.history.size()}件）</summary>
-                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="この版の割当履歴">
-                    <table class="table table-sm whitespace-nowrap">
-                        <thead><tr><th scope="col">座席</th><th scope="col">生徒</th><th scope="col">開始日</th><th scope="col">終了日</th></tr></thead>
-                        <tbody>
-                            <c:forEach var="item" items="${p.history}">
-                                <tr><td>${item.row}行${item.col}列</td><td><c:out value="${item.name}" /></td>
-                                    <td>${item.start}</td><td><c:out value="${item.end}" default="指定なし" /></td></tr>
-                            </c:forEach>
-                        </tbody>
-                    </table>
-                </div>
-            </details>
         </c:otherwise>
     </c:choose>
 </c:if>
@@ -148,7 +135,7 @@
         <c:when test="${empty p.years or empty p.scopes or empty p.rooms}">
             <p class="text-sm">年度クラスと授業用の教室を先に登録してください。</p>
             <div class="flex flex-wrap gap-2">
-                <a class="btn" href="${settingsUrl}?tab=curriculum">教育課程・評価</a>
+                <a class="btn" href="${settingsUrl}?tab=curriculum${empty p.years?'':'&amp;year='}${empty p.years?'':p.year}">教育課程・評価</a>
                 <a class="btn" href="${settingsUrl}?tab=classroom">教室・座席</a>
             </div>
         </c:when>
@@ -193,7 +180,7 @@
                 </label>
                 <p id="position-hint" class="text-sm leading-6 text-base-content/80">「行-列」を空白で区切ります。例として1行2列と2行3列を使わない場合は「1-2 2-3」と入力します。</p>
                 <p role="status" data-no-translate data-seat-preview class="text-sm font-semibold" hidden></p>
-                <button class="btn ${editable ? '' : 'btn-primary'}">${empty p.plan ? '座席表を作成する' : '新しい版を登録する'}</button>
+                <button class="btn min-h-11 max-sm:w-full ${editable ? '' : 'btn-primary'}">${empty p.plan ? '座席表を作成する' : '新しい版を登録する'}</button>
             </form>
         </c:otherwise>
     </c:choose>

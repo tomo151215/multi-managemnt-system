@@ -3,15 +3,12 @@
   <header class="workspace-head">
     <div>
       <h2><span>${directory.year}年度</span> <span>${search.scope == 'mine' ? '担任クラスの生徒' : '生徒一覧'}</span></h2>
-      <p class="quiet"><span>${termLabels[search.term]}</span> ／ <span>基準日</span> <time>${directory.today}</time> ／ <span>このページの人数</span> <b>${directory.students.size()}</b></p>
+      <p class="quiet flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span>${termLabels[search.term]}</span>
+        <span><span>基準日</span> <time>${directory.today}</time></span>
+        <span><span>このページの人数</span> <b class="tabular-nums text-base-content">${directory.students.size()}</b></span>
+      </p>
     </div>
-    <c:if test="${not focusedRecord or param.section=='attendance'}">
-    <c:url var="outlookUrl" value="/app/academic/outlook">
-      <c:param name="year" value="${directory.year}" /><c:param name="scope" value="${search.scope}" />
-      <c:param name="q" value="${search.query}" />
-    </c:url>
-    <a class="btn btn-sm" href="<c:out value='${outlookUrl}' />">出席の年度末予測</a>
-    </c:if>
   </header>
   <c:choose>
     <c:when test="${empty directory.students}">
@@ -62,16 +59,16 @@
                   </a>
                   <c:if test="${row.term > 0}">
                     <div class="mt-1 text-xs font-normal md:hidden">
-                      <c:out value="${row.department}" /> <c:out value="${row.course}" /><br>
-                      ${termLabels[row.term]} ／ ${row.grade}年 ／ <c:out value="${row.className}" />
+                      <bdi data-no-translate><c:out value="${row.department}" /></bdi> <bdi data-no-translate><c:out value="${row.course}" /></bdi><br>
+                      <span>${termLabels[row.term]}</span> ／ <span>${row.grade}年</span> ／ <bdi data-no-translate><c:out value="${row.className}" /></bdi>
                     </div>
-                    <div class="mt-1 text-xs font-normal lg:hidden">担任　<c:out value="${row.teacher}" default="設定未完了" /></div>
+                    <div class="mt-1 text-xs font-normal lg:hidden"><span>担任</span>　<c:out value="${row.teacher}" default="設定未完了" /></div>
                   </c:if>
                 </th>
-                <td class="hidden wrap-anywhere md:table-cell"><c:out value="${row.department}" default="—" /><br><c:out value="${row.course}" /></td>
+                <td class="hidden wrap-anywhere md:table-cell"><bdi data-no-translate><c:out value="${row.department}" default="—" /></bdi><br><bdi data-no-translate><c:out value="${row.course}" /></bdi></td>
                 <td class="hidden wrap-anywhere md:table-cell">
                   <c:choose>
-                    <c:when test="${row.term > 0}">${termLabels[row.term]} ／ ${row.grade}年<br><c:out value="${row.className}" /></c:when>
+                    <c:when test="${row.term > 0}"><span>${termLabels[row.term]}</span> ／ <span>${row.grade}年</span><br><bdi data-no-translate><c:out value="${row.className}" /></bdi></c:when>
                     <c:otherwise>—</c:otherwise>
                   </c:choose>
                 </td>
@@ -83,7 +80,9 @@
         </table>
       </div>
       <c:if test="${not focusedRecord}">
-        <button type="button" class="btn" data-review-recipients hidden>選択した生徒へ連絡</button>
+        <button type="button" class="btn min-h-11" data-review-recipients data-dialog="student-contact" aria-controls="student-contact" aria-haspopup="dialog" hidden>
+          <span>選択した生徒へ連絡</span> <b data-review-count data-no-translate></b>
+        </button>
       </c:if>
     </c:otherwise>
   </c:choose>
@@ -91,13 +90,13 @@
     <nav aria-label="生徒一覧のページ" class="flex items-center justify-end gap-3">
       <c:forEach var="step" items="${[-1,0,1]}">
         <c:choose>
-          <c:when test="${step == 0}"><span class="text-sm">${search.page} <span>ページ</span></span></c:when>
+          <c:when test="${step == 0}"><span class="text-sm tabular-nums" aria-current="page">${search.page} <span>ページ</span></span></c:when>
           <c:when test="${step < 0 and search.page > 1 or step > 0 and directory.more}">
             <c:url var="directoryPage" value="/app/academic/students">
               <c:param name="listPage" value="${search.page + step}" />
               <%@ include file="search-params.jspf" %>
             </c:url>
-            <a class="btn btn-sm btn-outline" href="<c:out value='${directoryPage}' />">${step < 0 ? '前へ' : '次へ'}</a>
+            <a class="btn btn-sm btn-outline min-h-11 min-w-14" href="<c:out value='${directoryPage}' />">${step < 0 ? '前へ' : '次へ'}</a>
           </c:when>
         </c:choose>
       </c:forEach>

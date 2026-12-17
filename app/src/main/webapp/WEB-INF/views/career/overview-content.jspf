@@ -18,7 +18,7 @@
             <c:param name="scope" value="${filters.mine?'mine':'all'}"/>
             <c:param name="student" value="${filters.student}"/>
             <c:param name="sort" value="${filters.sort}"/>
-            <c:forEach var="criterion" items="${['maxApplications','maxOffers','attention','support']}">
+            <c:forEach var="criterion" items="${['maxApplications','maxOffers','attention']}">
                 <c:if test="${not empty param[criterion]}"><c:param name="${criterion}" value="${param[criterion]}"/></c:if>
             </c:forEach>
         </c:if>
@@ -36,7 +36,6 @@
 <c:if test="${not empty careerError}"><p role="alert" class="alert alert-soft alert-error mb-5"><c:out value="${careerError}" /></p></c:if>
 <c:choose>
     <c:when test="${careerTab==bookingTab}">
-        <c:if test="${not staffView}"><a class="link link-hover mb-4 inline-block font-bold" href="${careerUrl}">応募一覧に戻る</a></c:if>
         <%@ include file="teacher-reservation-content.jspf" %>
     </c:when>
     <c:when test="${not empty overview.detail}"><%@ include file="detail.jspf" %></c:when>

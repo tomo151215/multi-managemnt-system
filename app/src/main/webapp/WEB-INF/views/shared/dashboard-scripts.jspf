@@ -2,6 +2,7 @@
 <script type="module" src="<c:url value='/assets/js/dashboard/status.js' />"></script>
 <script src="<c:url value='/assets/vendor/gsap.min.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/motion.js' />" defer></script>
+<script src="<c:url value='/assets/js/common/wordmark.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/sidebar.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/navbar.js' />" defer></script>
 <script src="<c:url value='/assets/js/auth/password.js' />" defer></script>
@@ -11,6 +12,8 @@
 <script src="<c:url value='/assets/js/documents/forms.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/workspace.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/settings.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/setup.js' />" defer></script>
+<script src="<c:url value='/assets/js/settings/student-csv.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/agenda.js' />" defer></script>
 <script src="<c:url value='/assets/js/career/rooms.js' />" defer></script>
 <script src="<c:url value='/assets/js/career/motion.js' />" defer></script>
@@ -18,5 +21,3 @@
 <script src="<c:url value='/assets/js/academic/learning.js' />" defer></script>
 <script src="<c:url value='/assets/js/dashboard/charts.js' />" defer data-chart-src="<c:url value='/assets/vendor/chart.umd.min.js'/>"></script>
 <script src="<c:url value='/assets/js/dashboard/navigation.js' />" defer></script>
-<script src="<c:url value='/assets/js/i18n/translations.js' />" defer></script>
-<script src="<c:url value='/assets/js/i18n/i18n.js' />" defer></script>

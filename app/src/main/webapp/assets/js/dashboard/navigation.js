@@ -32,12 +32,20 @@
                 currentRequest = null;
                 busy(false);
             }
-            pending.delete(xhr);
-            if (pending.size) return;
+            if (!pending.delete(xhr) || pending.size) return;
             clearTimeout(delay);
             loading.hidden = true;
         }, { once: true });
     });
+
+    // 復元後に古い通信のエラーや遅延表示が現れないようにする。
+    function resetRequests() {
+        currentRequest = null;
+        pending.clear();
+        clearTimeout(delay);
+        loading.hidden = true;
+        busy(false);
+    }
 
     function isMenu(event) {
         const element = event.detail.elt;
@@ -74,23 +82,44 @@
             main.scrollTop = 0;
         }
     }
+    // タブだけの部分更新や言語変更にも、表示中のラベルを使う。個人名は複製しない。
+    function updateTrail() {
+        const page = document.getElementById("dashboard-page");
+        const section = page?.querySelector("[data-trail-section]");
+        const leaf = page?.querySelector("[data-trail-leaf]");
+        const tab = page?.querySelector("[data-trail-tab]");
+        if (!section || !leaf || !tab) return;
+        const primary = page.querySelector("nav.tabs .tab-active");
+        // 担当範囲のような絞り込みは、パンくずの階層には含めない。
+        const nested = page.querySelector(".settings-tabs ~ nav.tabs .tab-active, .settings-tabs ~ * nav.tabs .tab-active, .student-info-page #student-tabs nav.tabs .tab-active");
+        const parent = primary?.textContent.trim();
+        const label = nested?.textContent.trim() || parent || page.dataset.pageTitle;
+        tab.hidden = !parent || parent === label || parent === section.textContent.trim();
+        tab.textContent = tab.hidden ? "" : parent;
+        leaf.hidden = page.dataset.activeMenu === "home" || !label || label === section.textContent.trim();
+        if (leaf.hidden) {
+            section.setAttribute("aria-current", "page");
+            leaf.removeAttribute("aria-current");
+        } else {
+            section.removeAttribute("aria-current");
+            leaf.setAttribute("aria-current", "page");
+            leaf.textContent = label;
+        }
+    }
+    window.addEventListener("campus:languagechange", updateTrail);
+    document.body.addEventListener("htmx:afterSettle", updateTrail);
     function sync(focus) {
         const page = document.getElementById("dashboard-page");
         if (!page) return;
         document.title = window.dashboardI18n?.translate(page.dataset.pageTitle) ?? page.dataset.pageTitle;
         const links = Array.from(document.querySelectorAll("#dashboard-menu a[data-menu-key]"));
-        const key = ["academic","settings"].includes(page.dataset.activeMenu) ? "home" : page.dataset.activeMenu;
-        const tab = page.dataset.activeMenu === "settings" ? "settings" :
-            page.dataset.activeMenu === "academic" ? "students" : page.dataset.activeTab;
-        const group = links.filter(link => link.dataset.menuKey === key);
-        const selected = group.find(link => link.dataset.tab === tab) ?? group[0];
-        links.forEach(link => link.removeAttribute("data-selected-page"));
-        if (selected) {
-            selected.setAttribute("data-selected-page", "");
-            const details = selected.closest("details");
-            if (details && matchMedia("(width >= 64rem)").matches) details.open = true;
-            document.getElementById("dashboard-menu").dispatchEvent(new Event("campus:pagechange"));
+        for (const link of links) {
+            const selected = link.dataset.menuKey === page.dataset.activeMenu;
+            link.toggleAttribute("data-selected-page", selected);
+            if (selected) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
         }
+        updateTrail();
         if (focus) {
             document.getElementById("main-content").scrollTop = 0;
             const heading = page.querySelector("[data-page-heading]");
@@ -153,8 +182,9 @@
         }
     });
     document.body.addEventListener("htmx:historyRestore", function () {
-        clearError(); busy(false); sync(false);
+        clearError(); resetRequests(); sync(false);
     });
+    window.addEventListener("pagehide", resetRequests);
     window.addEventListener("pageshow", function () { busy(false); sync(false); });
     sync(false);
 })();

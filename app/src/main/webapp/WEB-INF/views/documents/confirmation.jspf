@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <div class="space-y-3">
-    <p class="text-sm leading-6"><strong>まだ送信されていません。</strong>宛先と文面を確認し、Gmailで送信してください。</p>
+    <p class="rounded-field bg-base-200 p-3 text-sm leading-6" role="status"><strong class="block text-base">まだ送信されていません。</strong>宛先と文面を確認し、Gmailで送信してください。</p>
     <c:if test="${certificateMail.copyRequired}">
         <p class="alert alert-warning alert-soft" role="status">文面が長いためGmailには宛先だけを設定します。下の件名と本文をコピーして貼り付けてください。</p>
     </c:if>
@@ -23,7 +23,10 @@
         <c:forEach var="key" items="${['kind','company','copies','neededOn','purpose']}">
             <input type="hidden" name="${key}" value="<c:out value='${param[key]}' />">
         </c:forEach>
-        <a href="<c:out value='${certificateMail.url}' />" class="btn btn-primary min-h-11" target="_blank" rel="noopener noreferrer" hx-boost="false">${certificateMail.copyRequired?'宛先だけをGmailで開く':'Gmailで作成する'}</a>
+        <a href="<c:out value='${certificateMail.url}' />" class="btn btn-primary min-h-11" target="_blank" rel="noopener noreferrer" hx-boost="false">
+            ${certificateMail.copyRequired?'宛先だけをGmailで開く':'Gmailで作成する'}
+            <svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7L9 15m0-10H4v15h15v-5"/></svg>
+        </a>
         <button class="btn btn-ghost min-h-11">入力内容を修正する</button>
     </form>
 </div>

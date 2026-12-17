@@ -3,7 +3,7 @@
     grid-area: 1 / 2;
     z-index: 10;
     display:grid;
-    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);
     gap:8px;
     min-width: 0;
     min-height: 0;
@@ -13,7 +13,7 @@
 }
 
 .dashboard-navbar .brand-wordmark {
-    margin-right: auto;
+    justify-self: start;
     font-size: clamp(1.45rem, 2.1vw, 2rem);
     color: var(--shell-ink);
     user-select: none;
@@ -34,14 +34,7 @@
     background: var(--shell-line);
 }
 
-.dashboard-navbar summary {
-    list-style: none;
-    cursor: pointer;
-}
-
-.dashboard-navbar summary::-webkit-details-marker { display: none; }
-
-.navbar-icon-button svg, .navbar-account svg {
+.navbar-icon-button svg, .account-panel svg {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -49,39 +42,48 @@
     stroke-linejoin: round;
 }
 
-.dashboard-navbar .brand-wordmark span {display:inline-block}
-.dashboard-navbar :is(.navbar-icon-button,.account-menu-trigger)::before {
-    content:"";
-    position:absolute;
-    inset:0;
-    border-radius:50%;
-    padding:2px;
-    pointer-events:none;
-    background:conic-gradient(from 30deg, var(--tone-class), #39cabb 18%, transparent 38%, var(--tone-class) 54%, #61deed 70%, transparent 90%, var(--tone-class));
-    mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-    mask-composite:exclude;
-    opacity:0;
-    transition:opacity .18s;
+/* PANOPTICON は常に左から右へ組む。静止時と同じ字幅でスライスと残像を重ねる。 */
+[data-animate="wordmark"] {
+    position: relative;
+    width: max-content;
+    isolation: isolate;
+    font-kerning: none;
+    font-variant-ligatures: none;
+    padding-block: .3em;
 }
-.dashboard-navbar .account-menu-trigger::before {opacity:.8}
-.dashboard-navbar :is(.navbar-icon-button,.account-menu-trigger):is(:hover,:focus-visible) {
-    box-shadow:0 0 14px #27cfc953;
+.mark-cell { position: relative; display: inline-block; pointer-events: none; }
+.mark-top { display: block; clip-path: polygon(0 0, 100% 0, 100% 44%, 0 56%); }
+.mark-base, .mark-echo {
+    position: absolute;
+    inset: 0;
 }
-.dashboard-navbar :is(.navbar-icon-button,.account-menu-trigger):is(:hover,:focus-visible)::before {
-    opacity:1;
-    animation:navbar-orbit 3.6s linear infinite;
+.mark-base::before, .mark-echo::before { content: attr(data-glyph); }
+.mark-base { clip-path: polygon(0 54%, 100% 42%, 100% 100%, 0 100%); }
+.mark-echo {
+    color: var(--tone-vacation, var(--color-info));
+    opacity: 0;
+    z-index: -1;
 }
-@keyframes navbar-orbit {to {transform:rotate(1turn)}}
+.mark-sweep, .mark-focus {
+    position: absolute;
+    background: var(--tone-open, var(--color-success));
+    pointer-events: none;
+}
+.mark-sweep { bottom: .125em; inset-inline: 0; height: max(2px,.07em); transform: scaleX(0); }
+.mark-focus { width: .16em; height: .16em; top: 43%; left: 36%; border-radius: 50%; transform: scale(0); }
 
-.dashboard-navbar .dropdown[open] > summary {
-    color: var(--shell-ink);
-    background: var(--shell-selected);
+.dashboard-navbar .account-menu-trigger::before {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    border-radius: inherit;
+    pointer-events: none;
+    border: 2px solid var(--seam);
+    border-block-color: var(--color-primary);
+    transition: transform var(--ui-quick) var(--ui-ease);
 }
-
-.navbar-account.dropdown {
-    display: flex;
-    align-items: center;
-    margin-right: 4px;
+.dashboard-navbar .account-menu-trigger:is(:hover, :focus-visible)::before {
+    transform: rotate(90deg);
 }
 
 .account-menu-trigger {
@@ -108,44 +110,62 @@
     color: var(--tone-class);
 }
 
-.account-panel {
-    width: min(24rem, calc(100vw - 2rem));
-    top: 100%;
-    max-height: calc(100dvh - 76px);
-    overflow-y: auto;
-}
+#navbar-account .modal-box { width: min(100%, 26rem); }
+#navbar-account .join-item { height: auto; min-height: 44px; white-space: normal; }
+#navbar-account .btn[data-theme-choice] > svg { flex: none; }
 
-.dashboard-navbar [aria-pressed="true"] {
+.dashboard-navbar-actions :is(a, button):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    z-index: 2;
+}
+.account-panel .btn { min-height: 44px; }
+.account-actions .btn {
+    justify-content: flex-start;
+    gap: .75rem;
+    height: auto;
+    padding-block: .625rem;
+    text-align: start;
+}
+.account-actions .btn > svg { flex: none; }
+.account-actions .account-logout { margin-top: .75rem; }
+.account-panel [aria-pressed="true"] {
     background: var(--shell-selected);
     color: var(--shell-ink);
     font-weight: 700;
+    border-color: var(--color-primary);
+    z-index: 1;
 }
-
-.navbar-account [aria-pressed="true"] { border-color: var(--color-primary); }
-.language-switcher .menu button {
-    display: flex;
-    min-height: 44px;
-    justify-content: center;
-    gap: .5rem;
-    padding: .5rem;
+.account-panel [aria-pressed]::after {
+    content: "";
+    width: .38rem;
+    height: .7rem;
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) scale(.6);
+    opacity: 0;
+    transition: transform var(--ui-quick) var(--ui-ease), opacity var(--ui-quick);
 }
-
-
+.account-panel [aria-pressed="true"]::after {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+}
 @media (width < 64rem) {
-    .dashboard-navbar.navbar { grid-area:1/1;padding-inline:max(12px,env(safe-area-inset-left)); }
+    .dashboard-navbar.navbar { grid-area:1/1;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }
     .dashboard-navbar .brand-wordmark { font-size:1.35rem; }
 }
 @media (width < 48rem) {
-    .dashboard-navbar.navbar { gap:4px;padding-inline:max(6px,env(safe-area-inset-left)); }
+    .dashboard-navbar.navbar { grid-template-columns:auto minmax(0,1fr) auto; gap:4px;padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); }
     .dashboard-navbar .brand-wordmark { font-size:clamp(.695rem,3.3vw,1.3rem);letter-spacing:0; }
     .dashboard-navbar-actions {gap:0}
     .navbar-separator { display:none; }
     .dashboard-navbar .navbar-icon-button.btn {background:transparent; border-color:transparent}
     .navbar-icon-button svg { width:18px; }
-    .account-menu-trigger > div { width:24px;height:24px; }
-    .navbar-account.dropdown { margin:0; }
+    .account-menu-trigger > span { width:30px;height:30px; }
 }
 @media (width < 23rem) {
     .dashboard-navbar .brand-wordmark {font-size: 3.1vw;}
     .dashboard-navbar.navbar {gap: 2px; padding-inline: 3px;}
+    .account-panel [data-theme-choice] { padding-inline: .375rem; gap: .25rem; }
 }

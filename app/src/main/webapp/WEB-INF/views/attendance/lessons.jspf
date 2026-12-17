@@ -24,18 +24,21 @@
     </c:forEach>
     <div class="roll-divider workspace-head">
       <h3 class="font-bold">${f.tab == 'history' ? '保存済みの授業' : '授業一覧'}</h3>
-      <p class="text-sm"><span>確定済み</span> <strong>${completed} / ${attendance.lessons.size()}</strong></p>
+      <p class="flex flex-wrap items-center gap-2 text-sm tabular-nums">
+        <span>確定済み</span> <strong>${completed} / ${attendance.lessons.size()}</strong>
+        <progress class="progress h-1.5 w-24" aria-hidden="true" value="${completed}" max="${attendance.lessons.size()}"></progress>
+      </p>
     </div>
     <ul class="roll-lessons">
       <c:forEach var="l" items="${attendance.lessons}">
         <li>
           <div class="roll-time text-sm">
             <span class="quiet">${l.getTermName()}</span> <strong><c:out value="${l.period}"/></strong>
-            <span class="quiet">${l.starts.substring(0,5)}–${l.ends.substring(0,5)}</span>
+            <span class="quiet tabular-nums" id="roll-time-${l.id}">${l.starts.substring(0,5)}–${l.ends.substring(0,5)}</span>
           </div>
           <div>
             <h4 class="font-bold" id="roll-${l.id}"><c:out value="${l.title}"/></h4>
-            <p class="quiet flex flex-wrap gap-x-3">
+            <p class="quiet flex flex-wrap gap-x-3" id="roll-class-${l.id}">
               <span><c:out value="${l.course}"/></span><span><c:out value="${l.className}"/></span>
               <span><c:out value="${l.room}"/></span><span><c:out value="${l.teacher}"/></span>
             </p>
@@ -49,7 +52,7 @@
               <c:when test="${l.layout == 0}"><span>座席表未設定</span></c:when>
               <c:when test="${l.people == 0}"><span>対象者未登録</span></c:when>
               <c:otherwise>
-                <a class="btn" aria-describedby="roll-${l.id}" href="<c:out value='${filteredUrl}'/>&amp;lesson=${l.id}">${l.isOverwrite() ? '確認・訂正' : '出欠を入力'}</a>
+                <a class="btn" aria-describedby="roll-${l.id} roll-time-${l.id} roll-class-${l.id}" href="<c:out value='${filteredUrl}'/>&amp;lesson=${l.id}">${l.isOverwrite() ? '確認・訂正' : '出欠を入力'}</a>
               </c:otherwise>
             </c:choose>
           </div>

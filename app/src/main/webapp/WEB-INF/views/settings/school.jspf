@@ -1,20 +1,24 @@
 <%@ page pageEncoding="UTF-8" %>
 <header class="workspace-head"><h2>学校情報</h2></header>
 <p class="quiet mt-2">選考会場を予約できる時間は、平日の開校日で共通です。時間を短縮する場合は、先に時間外の予約を変更してください。</p>
-<form class="mt-4 grid grid-cols-2 items-end gap-3 text-sm font-semibold md:grid-cols-[minmax(0,1fr)_9rem_9rem_auto]" action="${schoolUrl}" method="post" data-settings-times>
+<form class="mt-4 grid grid-cols-2 items-end gap-3 text-sm font-semibold lg:grid-cols-[minmax(0,1fr)_10rem_16rem_auto]" action="${schoolUrl}" method="post" data-settings-times>
     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
     <input type="hidden" name="version" value="${empty school ? -1 : school.version}">
     <input type="hidden" name="tab" value="index">
-    <label class="col-span-2 grid gap-2 md:col-auto">学校名
+    <label class="col-span-2 grid gap-2 lg:col-auto">学校名
         <input class="input w-full" name="name" maxlength="150" required value="<c:out value='${school.name}' />">
     </label>
-    <label class="grid gap-2">開校時刻
-        <input class="input w-full" name="opens" placeholder="08:00" pattern="${clockFormat}" required value="<c:out value='${school.opens}' />">
+    <label class="col-span-2 grid gap-2 lg:col-auto">開校時刻
+        <input class="input w-full" name="opens" type="time" step="1" required value="<c:out value='${school.opens}' />">
     </label>
-    <label class="grid gap-2">閉校時刻
-        <input class="input w-full" name="closes" placeholder="18:00" pattern="${clockFormat}" required value="<c:out value='${school.closes}' />">
+    <label class="col-span-2 grid gap-2 lg:col-auto">閉校時刻
+        <span class="settings-end">
+            <input class="input w-full" name="closes" type="time" step="1" ${school.closes=='24:00:00' || school.closes=='24:00' ? 'disabled' : 'required'} value="${school.closes=='24:00:00' || school.closes=='24:00' ? '' : school.closes}">
+            <button type="button" class="btn" data-end-time aria-pressed="${school.closes=='24:00:00' || school.closes=='24:00'}" dir="ltr">24:00</button>
+            <input type="hidden" name="closes" value="24:00" ${school.closes=='24:00:00' || school.closes=='24:00' ? '' : 'disabled'}>
+        </span>
     </label>
-    <button class="btn btn-primary col-span-2 md:col-auto">学校情報を保存</button>
+    <button class="btn btn-primary col-span-2 lg:col-auto">学校情報を保存</button>
 </form>
 <header class="workspace-head mt-6 border-t border-base-300 pt-5">
     <h2 id="settings-heading">年度と学期</h2>

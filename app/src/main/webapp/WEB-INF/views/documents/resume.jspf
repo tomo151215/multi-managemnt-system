@@ -18,7 +18,7 @@
         </div>
     </c:if>
     <c:url var="resumePost" value="/app/documents/resume"/>
-    <form method="post" action="${resumePost}" enctype="multipart/form-data" class="workspace-stack" data-resume-form
+    <form method="post" action="${resumePost}" enctype="multipart/form-data" class="workspace-stack @container group/resume" data-resume-form
           hx-post="${resumePost}" hx-encoding="multipart/form-data" hx-target="#dashboard-page"
           hx-swap="outerHTML show:none" hx-disabled-elt="find button[name=preview]" hx-sync="this:drop">
         <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}' />">
@@ -26,17 +26,18 @@
         <input type="hidden" name="resume" value="${draft.id}">
         <c:if test="${draft.id == 0}"><input type="hidden" name="createToken" value="${createToken}"></c:if>
         <input type="hidden" name="version" value="${draft.version}">
-        <div class="grid items-end gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div class="grid items-end gap-x-3 gap-y-2 @md:grid-cols-[minmax(0,1fr)_auto]">
             <label class="min-w-0 text-sm font-semibold">タイトル（必須）
+                <span class="loading loading-spinner loading-xs invisible group-[.htmx-request]/resume:visible motion-reduce:animate-none" aria-hidden="true"></span>
                 <input name="title" required maxlength="180" class="input mt-2 w-full text-base font-normal"
                        value="<c:out value='${draft.title}' />" aria-describedby="resume-hint">
             </label>
-            <button type="submit" class="btn min-h-11">下書き保存</button>
+            <button type="submit" class="btn min-h-11 group-[.htmx-request]/resume:cursor-progress">下書き保存</button>
             <p id="resume-hint" class="col-span-full text-sm leading-6 text-base-content/80">タイトルだけでも途中保存できます。ここで編集した内容は学籍や資格の登録情報には反映されません。</p>
         </div>
         <section class="border-t border-base-300 pt-5">
             <h3 class="mb-4 text-lg font-bold">基本情報</h3>
-            <div class="mb-5 flex flex-wrap items-center gap-4">
+            <div class="mb-5 flex flex-wrap items-center gap-4 rounded-field bg-base-200 p-3">
                 <c:if test="${not empty documents.photo}">
                     <img data-resume-photo class="h-28 w-21 object-contain" alt="保存済みの履歴書写真"
                          src="<c:url value='/app/documents/photo' />?student=${documents.studentId}&amp;resume=${draft.id}">
@@ -47,19 +48,19 @@
                         <span class="badge badge-sm badge-outline ml-1">PDFに必要</span>
                     </label>
                     <input type="file" name="photo" accept="image/jpeg,image/png" id="resume-photo"
-                           class="file-input mt-2 block min-h-11 w-full" aria-describedby="resume-photo-hint resume-photo-error">
+                           class="file-input mt-2 block min-h-11 w-full aria-invalid:border-error" aria-describedby="resume-photo-hint resume-photo-error">
                     <p class="mt-1 text-sm leading-6 text-base-content/80" id="resume-photo-hint">JPEG・PNG、5MBまで。保存時に反映します。<c:if test="${not empty documents.photo}"><span>選択しない場合は保存済みの写真を保持します。</span></c:if></p>
                     <p class="mt-1 text-sm text-error" id="resume-photo-error" role="alert" hidden>写真が5MBを超えています。小さい画像を選ぶか、選択を解除してください。</p>
                     <button class="btn btn-ghost min-h-11" type="button" data-clear-photo hidden>写真の選択を解除</button>
                 </div>
             </div>
-            <div class="grid gap-4 sm:grid-cols-2">
+            <div class="grid gap-4 @md:grid-cols-2">
                 <c:forEach var="item" items="${[['writtenOn','記載日','date',10], ['birthDate','生年月日','date',10],
                         ['fullName','氏名','text',201], ['nameKana','ふりがな','text',201],
                         ['gender','性別','text',20], ['postalCode','郵便番号','text',12],
                         ['address','住所','text',500], ['addressKana','住所ふりがな','text',500],
                         ['phone','電話番号','tel',30], ['email','連絡先メール','text',254]]}">
-                    <label class="block min-w-0 text-sm font-semibold ${item[3] == 500 ? 'sm:col-span-2' : ''}">${item[1]}
+                    <label class="block min-w-0 text-sm font-semibold ${item[3] == 500 ? '@md:col-span-2' : ''}">${item[1]}
                         <c:if test="${['writtenOn','fullName','address','phone','email'].contains(item[0])}">
                             <span class="badge badge-sm badge-outline ml-1">PDFに必要</span>
                         </c:if>
@@ -82,7 +83,7 @@
                 </c:forEach>
                 <%@ include file="entry.jspf" %>
             </div>
-            <button type="button" class="btn" data-add-entry>経歴を1行追加</button>
+            <button type="button" class="btn min-h-11" data-add-entry aria-controls="resume-entries">経歴を1行追加</button>
         </section>
         <section class="space-y-4 border-t border-base-300 pt-6">
             <h3 class="text-lg font-bold">志望動機・自己PR・本人希望</h3>
@@ -92,12 +93,13 @@
                 </label>
             </c:forEach>
         </section>
-        <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
+        <div class="relative grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end">
             <c:if test="${not isOwner}">
                 <strong class="col-span-full mr-auto wrap-anywhere text-sm" data-no-translate><c:out value="${documents.profile.number}"/>　<c:out value="${documents.profile.name}"/></strong>
             </c:if>
             <a class="btn btn-ghost min-h-11" href="<c:out value='${documentList}' />">キャンセル</a>
             <button type="submit" class="btn min-h-11">下書き保存</button>
+            <span class="loading loading-spinner loading-sm absolute right-0 bottom-full hidden group-[.htmx-request]/resume:inline-block motion-reduce:animate-none" aria-hidden="true"></span>
             <button type="submit" class="btn btn-primary col-span-full min-h-11" name="preview" value="1">保存してプレビュー</button>
         </div>
     </form>

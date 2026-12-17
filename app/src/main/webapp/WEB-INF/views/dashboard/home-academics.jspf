@@ -1,9 +1,8 @@
 <%@ page pageEncoding="UTF-8" %>
 <div class="home-academics">
-  <section class="home-attendance workspace-panel" data-animate="home-section">
+  <section id="home-attendance" tabindex="-1" class="home-attendance workspace-panel" data-animate="home-section">
     <header class="workspace-head">
       <h2>出欠情報</h2>
-      <a class="home-link" href="${academicUrl}?tab=attendance&amp;year=${record.year}">出欠の詳細</a>
     </header>
     <p class="quiet"><span>${record.year}年度</span> · <span>認定 / 確定済み</span> ${a.credited} / ${a.total} <span>コマ</span></p>
     <c:if test="${empty a.subjects}"><p class="quiet">この年度の履修科目はありません。</p></c:if>
@@ -21,7 +20,10 @@
           <div>
             <span class="tone-chip">${subject.getOutlook()}</span>
             <c:if test="${subject.ready and not subject.yearClosed and subject.getEstimatedTotal() gt 0}">
-              <span class="quiet"><span>残り見込み</span> ${subject.remaining} · <span>あと必要</span> ${needed} <span>コマ</span></span>
+              <span class="quiet home-remaining">
+                <span><span>残り見込み</span> ${subject.remaining}</span>
+                <span><span>あと必要</span> <strong>${needed}</strong> <span>コマ</span></span>
+              </span>
             </c:if>
           </div>
           <c:if test="${signal=='LATE'}"><p class="ink">今のペースでは必要数に届きません。</p></c:if>
@@ -29,10 +31,9 @@
       </c:forEach>
     </ul>
   </section>
-  <section class="home-grades workspace-panel" data-animate="home-section">
+  <section id="home-grades" tabindex="-1" class="home-grades workspace-panel" data-animate="home-section">
     <header class="workspace-head">
       <h2>履修・成績情報</h2>
-      <a class="home-link" href="${academicUrl}?tab=grades&amp;year=${record.year}">成績の詳細</a>
     </header>
     <p class="quiet"><span>${record.year}年度</span> · <span>履修科目</span> ${g.subjects} · <span class="inline-block"><span>公開済みの学期評価</span> ${g.publishedMarks}</span></p>
     <c:choose>

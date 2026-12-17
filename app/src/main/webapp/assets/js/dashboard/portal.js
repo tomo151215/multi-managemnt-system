@@ -4,18 +4,56 @@
         if (target.id === "schedule-date" && target.validity.valid) target.form.requestSubmit();
     });
 
+    // 学校の時刻（JST）で判定し、並行授業も含め開始・終了の境界でだけ更新する。
+    let phaseTimer;
+    function stopPhases() {
+        clearTimeout(phaseTimer);
+    }
+    function updatePhases() {
+        stopPhases();
+        if (document.hidden) return;
+        const now = Date.now();
+        const slots = [...document.querySelectorAll(".schedule-page .lesson-phase")].map(label => ({
+            label, start: Date.parse(label.dataset.start), end: Date.parse(label.dataset.end)
+        }));
+        let next = Infinity;
+        let refresh = Infinity;
+        for (const {start, end} of slots) {
+            // JSP は当日分のみ出力する。端末の時計が大きく遅れていても長期タイマーを作らない。
+            if (!(start < end) || end - now > 86_400_000) continue;
+            if (start > now) next = Math.min(next, start);
+            if (end > now) refresh = Math.min(refresh, end);
+        }
+        for (const {label, start, end} of slots) {
+            if (start <= now && now < end) label.dataset.phase = "current";
+            else if (start === next && start < end) label.dataset.phase = "next";
+            else delete label.dataset.phase;
+        }
+        const boundary = Math.min(next, refresh);
+        if (Number.isFinite(boundary)) phaseTimer = setTimeout(updatePhases, boundary - now);
+    }
+    document.addEventListener("visibilitychange", updatePhases);
+    window.addEventListener("pagehide", stopPhases);
+    window.addEventListener("pageshow", updatePhases);
+    document.addEventListener("htmx:beforeCleanupElement", ({target}) => {
+        if (target instanceof Element && target.matches(".schedule-page, #dashboard-page, #schedule-detail")) stopPhases();
+    });
+
     // 初期表示だけ当日の列を時限軸の右に収める。日別詳細を閉じた後は横位置を保つ。
     const schedules = new WeakSet();
     function initSchedule(event) {
         const root = document.querySelector(".schedule-page");
-        if (!root || schedules.has(root)) return;
+        if (!root) return;
+        updatePhases();
+        if (schedules.has(root)) return;
         schedules.add(root);
         const current = root.querySelector(".schedule-surface [aria-current=date]");
         const scroll = current?.closest(".class-scroll");
         if (scroll && scroll.scrollWidth > scroll.clientWidth) {
             const axis = scroll.querySelector("th").offsetWidth;
             const center = current.getBoundingClientRect().left + current.offsetWidth / 2;
-            scroll.scrollLeft += center - scroll.getBoundingClientRect().left - (scroll.clientWidth + axis) / 2;
+            const inset = getComputedStyle(scroll).direction === "rtl" ? -axis : axis;
+            scroll.scrollLeft += center - scroll.getBoundingClientRect().left - (scroll.clientWidth + inset) / 2;
         }
         // 年間の全日を順に Tab 移動せず、月ごとに一度だけ日付に入る。
         for (const month of root.querySelectorAll(".month-grid, .annual-month")) {
@@ -42,14 +80,15 @@
         const {target, key} = event;
         if (!(target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
         if (target.closest(".schedule-page #lesson-dialog")) {
-            if (key === "ArrowLeft") target.closest("dialog").querySelector("[data-lesson-prev]").click();
-            else if (key === "ArrowRight") target.closest("dialog").querySelector("[data-lesson-next]").click();
-            else return;
+            if (!["ArrowLeft", "ArrowRight"].includes(key)) return;
+            const next = (key === "ArrowRight") !== (document.documentElement.dir === "rtl");
+            target.closest("dialog").querySelector(next ? "[data-lesson-next]" : "[data-lesson-prev]").click();
             event.preventDefault();
             return;
         }
         if (!target.matches(".schedule-page :is(.month-grid, .annual-month) button")) return;
-        const offset = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[key];
+        const step = document.documentElement.dir === "rtl" ? -1 : 1;
+        const offset = {ArrowLeft: -step, ArrowRight: step, ArrowUp: -7, ArrowDown: 7}[key];
         if (!offset) return;
         const dates = [...target.closest(".schedule-surface").querySelectorAll(".month-cell, .annual-month button")];
         event.preventDefault();
@@ -210,31 +249,17 @@
     });
 })();
 
-// 裏面の連絡先は離脱後に表示し続けない。軽減設定でも同じ操作で両面を読める。
+// 画面を離れた後、個人連絡先を見える状態で復元しない。
 (() => {
-    function flip(card, reverse) {
-        card.setAttribute("aria-pressed", String(reverse));
-        card.setAttribute("aria-describedby", reverse ? "id-back" : "id-front");
-        card.querySelector("#id-front").setAttribute("aria-hidden", String(reverse));
-        card.querySelector("#id-back").setAttribute("aria-hidden", String(!reverse));
-    }
     function conceal() {
-        const card = document.querySelector('[data-student-card][aria-pressed="true"]');
-        if (card) flip(card, false);
+        document.querySelector("#id-contact[open]")?.close();
     }
-    document.addEventListener("click", ({target}) => {
-        const card = target.closest("[data-student-card]");
-        if (card) flip(card, card.getAttribute("aria-pressed") !== "true");
-    });
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && event.target.matches("[data-student-card]")) conceal();
-    });
     document.addEventListener("visibilitychange", () => { if (document.hidden) conceal(); });
     document.addEventListener("htmx:beforeHistorySave", conceal);
     window.addEventListener("pagehide", conceal);
 })();
 
-window.dashboardMotion?.("[data-student-card]", card => {
+window.dashboardMotion?.("[data-identity-card]", card => {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const listeners = new AbortController();
     const options = {signal:listeners.signal};
@@ -258,7 +283,16 @@ window.dashboardMotion?.("[data-student-card]", card => {
 
 window.dashboardMotion?.(".portal-home", root => {
     const agenda = root.querySelector("[data-home-agenda]");
-    gsap.from(agenda, {y:5, opacity:.8, duration:.19, ease:"power2.out", clearProps:"transform,opacity"});
+    if (!agenda) return;
+    const entry = gsap.timeline({defaults:{ease:"power3.out", clearProps:"transform,opacity"}});
+    entry.from(agenda, {y:10, opacity:.65, duration:.34});
+    const identity = root.querySelector(".student-id");
+    if (identity) {
+        entry.from(identity, {y:14, duration:.46}, .06);
+        const glint = identity.querySelector(".id-glint");
+        if (glint) entry.fromTo(glint, {xPercent:-100, opacity:1},
+            {xPercent:100, duration:.54, ease:"power2.inOut"}, .14);
+    }
 
     // 時刻の再計算や言語変更だけでは繰り返さず、現在地が移ったときだけ印を強調する。
     let current, pulse;

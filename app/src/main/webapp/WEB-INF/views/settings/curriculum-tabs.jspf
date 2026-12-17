@@ -1,0 +1,15 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:set var="yearSuffix" value="" />
+<c:if test="${not empty setupYear}"><c:set var="yearSuffix" value="&amp;year=${setupYear}" /></c:if>
+<nav class="tabs tabs-box mb-4 flex-wrap" aria-label="教育課程・評価"
+     hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
+    <a class="tab min-h-11 ${settingsEnrollment ? '' : 'tab-active'}" aria-current="${settingsEnrollment ? 'false' : 'page'}"
+       href="${settingsUrl}?tab=curriculum${yearSuffix}">担任・課程</a>
+    <a class="tab min-h-11 ${settingsEnrollment ? 'tab-active' : ''}" aria-current="${settingsEnrollment ? 'page' : 'false'}"
+       href="${enrollmentUrl}${empty setupYear?'':'?year='}${setupYear}">所属・履修管理</a>
+    <c:if test="${not empty setupYear}">
+        <a class="tab min-h-11" href="${setupUrl}?year=${setupYear}">
+            <span>${setupYear}年度</span>　<span>設定状況</span>
+        </a>
+    </c:if>
+</nav>

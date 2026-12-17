@@ -2,15 +2,16 @@
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <c:set var="account" value="${sessionScope.loginUser}" />
 <c:url var="profileImageUrl" value="${account.profileImagePath}" />
-<details class="dropdown dropdown-end navbar-account" name="navbar-popover">
-    <summary class="avatar account-menu-trigger" aria-label="アカウントメニュー" title="アカウントメニュー">
-        <div class="size-8 rounded-full">
-            <img src="<c:out value='${profileImageUrl}' />" alt="<c:out value='${account.displayName}' />" data-no-translate>
-        </div>
-    </summary>
-
-    <div class="dropdown-content account-panel mt-3 rounded-box border border-base-300 bg-base-100 p-5 shadow-xl">
-        <div class="flex items-center gap-4" data-no-translate>
+<button class="avatar account-menu-trigger btn btn-ghost btn-circle" type="button"
+        data-dialog="navbar-account" aria-haspopup="dialog" aria-controls="navbar-account"
+        aria-label="アカウントメニュー" title="アカウントメニュー">
+    <span class="size-8 overflow-hidden rounded-full">
+        <img src="<c:out value='${profileImageUrl}' />" alt="">
+    </span>
+</button>
+<ui:panel id="navbar-account" title="アカウントメニュー">
+    <div class="account-panel">
+        <div class="flex items-center gap-3" data-no-translate>
             <div class="avatar shrink-0">
                 <div class="size-14 rounded-full">
                     <img src="<c:out value='${profileImageUrl}' />" alt="">
@@ -18,7 +19,7 @@
             </div>
             <div class="min-w-0 wrap-anywhere">
                 <p class="text-base font-bold"><c:out value="${account.displayName}" /></p>
-                <p class="mt-1 text-sm text-base-content/70"><c:out value="${account.schoolEmail}" /></p>
+                <p class="mt-1 text-sm text-base-content/70" dir="ltr"><c:out value="${account.schoolEmail}" /></p>
             </div>
         </div>
 
@@ -36,12 +37,8 @@
             </div>
         </fieldset>
 
-        <div class="mt-5 space-y-2 border-t border-base-300 pt-4" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
-            <c:if test="${account.accountType == 'STAFF'}">
-                    <a href="<c:url value='/app/academic/students'/>" class="btn btn-block">生徒要録</a>
-                    <a href="<c:url value='/app/settings/index'/>" class="btn btn-block">学校設定</a>
-                </c:if>
-            <button type="button" data-dialog="change-password" aria-haspopup="dialog" class="btn btn-block">
+        <div class="account-actions mt-5 space-y-1 border-t border-base-300 pt-3">
+            <button type="button" data-dialog="change-password" aria-haspopup="dialog" class="btn btn-block btn-ghost">
                 <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="5" y="10" width="14" height="11" rx="2" />
                     <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
@@ -54,4 +51,4 @@
             </button>
         </div>
     </div>
-</details>
+</ui:panel>

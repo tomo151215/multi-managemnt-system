@@ -75,7 +75,7 @@
           <span class="ml-2">対象者</span> <strong>${lesson.people}</strong>
         </div>
       </header>
-      <div class="roll-totals text-sm" role="status" aria-atomic="true" hidden>
+      <div class="roll-totals text-sm tabular-nums" hidden>
         <c:forEach var="code" items="${['PRESENT','ABSENT','LATE','EARLY','EXCUSED','UNCONFIRMED']}">
           <span><span class="ink" data-kind="${code}">${code == 'UNCONFIRMED' ? '未登録' : labels[code]}</span> <b data-count="${code}"></b></span>
         </c:forEach>
@@ -122,7 +122,12 @@
           <span><c:out value="${attendance.entries[0].lesson.title}"/></span>
           <c:if test="${not f.batch}"><span><c:out value="${attendance.entries[0].lesson.className}"/></span></c:if>
         </p>
-        <button class="btn" type="button" data-find-missing hidden>未登録の生徒へ移動</button>
+        <div class="flex flex-wrap items-center gap-3 tabular-nums">
+          <span class="text-sm" data-roll-unsaved hidden><span>未保存</span> <strong></strong></span>
+          <button class="btn" type="button" data-find-missing hidden>
+            <span>未登録の生徒へ移動</span> <span class="badge" data-missing-count></span>
+          </button>
+        </div>
       </div>
       <c:if test="${attendance.overwrite}">
         <label class="roll-check">

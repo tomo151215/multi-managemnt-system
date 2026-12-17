@@ -48,7 +48,7 @@
                required
                placeholder="name@example.ac.jp"
                aria-describedby="school-email-hint">
-        <p id="school-email-hint" class="validator-hint mt-1 hidden text-xs">
+        <p id="school-email-hint" class="validator-hint mt-1 hidden text-sm" aria-live="polite">
             学校配布メールアドレスを正しい形式で入力してください。
         </p>
     </div>
@@ -77,11 +77,11 @@
             <!-- パスワード表示切替トリガー（login.jsでtype="text/password"を切替） -->
             <button type="button"
                     id="toggle-password-visibility"
-                    class="btn btn-ghost btn-circle absolute top-1/2 right-1 z-10 -translate-y-1/2 text-base-content/80"
+                    class="btn btn-ghost btn-circle absolute top-1/2 right-1 z-10 size-11 -translate-y-1/2 text-base-content/80"
                     aria-label="パスワードを表示する"
                     aria-controls="password"
                     data-target="password">
-                <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
+                <svg class="size-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.75" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                     <path class="hide-password" stroke-linecap="round" d="M3 3l18 18" />
@@ -96,7 +96,7 @@
                 id="login-submit-btn"
                 class="btn btn-primary h-12 w-full rounded-xl text-base font-semibold tracking-wide">
             <span id="login-submit-spinner" class="loading loading-spinner loading-xs hidden" aria-hidden="true"></span>
-            <span id="login-submit-text">ログイン</span>
+            <span id="login-submit-text" aria-live="polite">ログイン</span>
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
         </button>
     </div>

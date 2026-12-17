@@ -18,6 +18,10 @@
 @import "./dashboard/home.css";
 @import "./dashboard/settings.css";
 @import "./dashboard/attendance.css";
+@import "./screens/progress.css";
+@import "./screens/staff-home.css";
+@import "./screens/statistics.css";
+@import "./i18n.css";
 
 /* CSSクラスを調べる対象 */
 @source "../../webapp/WEB-INF/views";
@@ -31,13 +35,53 @@
 
 /* アプリ全体の基本設定 */
 @layer base {
+    :root {
+        --ui-quick: 130ms;
+        --ui-ease: cubic-bezier(.2, .8, .2, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :root {
+            --ui-quick: 0ms;
+        }
+    }
+
     body {
         font-family: "Yu Gothic", "Meiryo", system-ui, sans-serif;
+        text-underline-offset: .2em;
     }
+
+    :is(table, time, input[type="number"]) {
+        font-variant-numeric: tabular-nums;
+    }
+
+    :is(h1, h2, h3) {
+        text-wrap: balance;
+    }
+}
+
+/* ログイン・エラー画面の操作色も校内画面の藍色に揃える。 */
+:root, [data-theme="light"] {
+    --color-base-content: #13213e;
+    --color-primary: #244ac0;
+    --color-primary-content: #fff;
+}
+
+/* 校内画面も暗色時はポータルの明色用アクセントを上書きする。 */
+[data-theme="dark"], [data-theme="dark"] .dashboard-shell {
+    --color-base-content: #e7edf9;
+    --color-primary: #acbfff;
+    --color-primary-content: #101d3d;
+}
+
+:root::selection {
+    color: var(--color-primary-content);
+    background: var(--color-primary);
 }
 
 /* 通知・入力エラーと出欠の状態表示は、淡い背景でも読める色を共用する。 */
 .dashboard-shell, .login-page {
+    --radius-field: .5rem;
     --color-success: #03705e;
     --color-warning: #98470e;
     --color-error: #b23052;
@@ -53,10 +97,9 @@
     --color-error: #ff91a8;
 }
 
-/* ダッシュボードの外にある共通エラー画面にも同じ配色を使う。 */
-[data-theme="dark"] :is(.dashboard-shell, body > main:not(.login-page)) {
-    --color-primary: #acbfff;
-    --color-primary-content: #101d3d;
+:where(.login-page, body > main:not(.dashboard-shell)) :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
 }
 
 body > footer {
@@ -83,6 +126,21 @@ body > footer {
     min-inline-size: min(100%, 16rem);
 }
 
+/* 操作中の欄は外側にフォーカスを示し、エラーの枠線は残す。 */
+:where(.dashboard-shell, .login-page) :is(.input, .select, .textarea, .file-input) {
+    caret-color: var(--color-primary);
+    transition: border-color var(--ui-quick) var(--ui-ease);
+}
+
+:where(.dashboard-shell, .login-page) :is(.input, .select, .textarea, .file-input):focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+:where(.dashboard-shell, .login-page) :is(.input, .select, .textarea, .file-input)[aria-invalid="true"] {
+    border-color: var(--color-error);
+}
+
 /* 検証結果やキーボード操作時の枠色は残し、通常時の境界を補う。 */
 :where(.dashboard-shell, .login-page) :where(.input, .select, .textarea, .file-input):not(
     :disabled, :focus-within, .validator:user-valid, .validator:user-invalid, [aria-invalid="true"]
@@ -97,6 +155,18 @@ body > footer {
 :is(.dashboard-shell, .login-page) :is(input, textarea)::placeholder {
     color: color-mix(in srgb, var(--color-base-content) 68%, transparent);
     opacity: 1;
+}
+
+/* 一覧の密度を保ち、タッチ端末ではフォームの主操作を広げる。 */
+@media (pointer: coarse) {
+    :is(.dashboard-shell .dashboard-content, .login-page) form
+    :is(.input, .select, .file-input, .btn):not(:where(.table *, .btn-xs, .input-xs, .select-xs)) {
+        min-block-size: 2.75rem;
+    }
+
+    :is(.dashboard-shell .dashboard-content, .login-page) form .btn:not(:where(.table *, .btn-xs)) {
+        min-inline-size: 2.75rem;
+    }
 }
 
 @media (width < 48rem) {
@@ -130,7 +200,7 @@ body > footer {
 @layer components {
     .htmx-indicator {
         opacity: 0;
-        transition: opacity 150ms ease-in;
+        transition: opacity var(--ui-quick) var(--ui-ease);
     }
 
     .htmx-request .htmx-indicator,

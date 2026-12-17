@@ -4,7 +4,13 @@
 <c:url var="logoutUrl" value="/app/auth/logout" />
 <div id="dashboard-shell" class="dashboard-shell" hx-history="false"
      data-account="${sessionScope.loginUser.accountType}">
-    <a class="dashboard-skip btn" href="#main-content">本文へ移動</a>
+    <a class="dashboard-skip btn" href="#main-content">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 4v10h14m-5-5 5 5-5 5"/>
+        </svg>
+        <span>本文へ移動</span>
+    </a>
     <%@ include file="../shared/sidebar.jspf" %>
     <%@ include file="../shared/dashboard-header.jspf" %>
     <%@ include file="../auth/password.jspf" %>
@@ -14,10 +20,6 @@
     <div id="dashboard-loading" role="status" hidden>
         <span class="loading loading-spinner loading-sm" aria-hidden="true"></span>
         <span>読み込み中</span>
-        <span class="grid gap-1" aria-hidden="true">
-            <span class="skeleton h-2 w-24"></span>
-            <span class="skeleton h-2 w-16"></span>
-        </span>
     </div>
 </div>
 <%@ include file="../shared/dashboard-scripts.jspf" %>

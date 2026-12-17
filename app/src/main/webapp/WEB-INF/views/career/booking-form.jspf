@@ -8,10 +8,10 @@
     <div class="grid gap-3 sm:grid-cols-2" data-rebook-fields hidden>
       <label class="grid gap-2">利用日<input type="date" class="input w-full" name="day" required></label>
       <label class="grid gap-2">教室<select class="select w-full" name="room" required>
-        <c:forEach var="r" items="${bookingWeek.rooms}"><option value="${r.room}" ${r.room==bookingWeek.selected?'selected':''}><c:out value="${r.roomName}"/></option></c:forEach>
+        <c:forEach var="r" items="${bookingWeek.rooms}"><option data-no-translate value="${r.room}" ${r.room==bookingWeek.selected?'selected':''}><c:out value="${r.roomName}"/></option></c:forEach>
       </select></label>
     </div>
-    <strong data-slot-summary class="wrap-anywhere text-base"></strong>
+    <strong data-slot-summary class="wrap-anywhere text-base tabular-nums empty:hidden"></strong>
     <div class="grid grid-cols-2 gap-2">
       <label class="grid min-w-0 gap-2">予約開始<input type="time" name="start" class="input w-full" required></label>
       <label class="grid min-w-0 gap-2">予約終了<input type="time" name="end" class="input w-full" required></label>
@@ -26,7 +26,11 @@
         <option value="">選考を選択</option>
         <c:forEach var="choice" items="${rooms.choices}">
           <c:if test="${not choice.ended}">
-            <option value="${choice.selection}" data-version="${choice.version}" data-from="${choice.start}" data-until="${choice.end}"
+            <option data-no-translate data-student="<c:out value='${staffView?choice.student:""}'/>"
+                    data-company="<c:out value='${choice.company}'/>"
+                    data-kind-label="<c:out value='${choice.kind=="OTHER"?choice.other:kinds[choice.kind]}'/>"
+                    ${choice.kind=='OTHER'?'data-free-text':''}
+                    value="${choice.selection}" data-version="${choice.version}" data-from="${choice.start}" data-until="${choice.end}"
                     data-original="<c:out value='${choice.roomName}'/> ${choice.date} ${choice.bookedStart} ${choice.bookedEnd}"
                     ${choice.selection==bookingSelection?'selected':''}>
               <c:if test="${staffView}"><c:out value="${choice.student}"/>　</c:if><c:out value="${choice.company}"/>　<c:out value="${choice.kind=='OTHER'?choice.other:kinds[choice.kind]}"/>　${fn:replace(choice.start,'T',' ')} ${empty choice.date?'':'予約変更'}
@@ -35,16 +39,16 @@
         </c:forEach>
       </select>
     </label>
-    <p class="quiet" data-no-choices hidden>条件に合う選考がありません。</p>
-    <c:if test="${staffView}"><p class="font-bold wrap-anywhere" data-booking-student data-no-translate aria-live="polite"></p></c:if>
-    <p class="quiet wrap-anywhere" data-current-booking aria-live="polite"></p>
+    <p class="quiet" role="status" data-no-choices hidden>条件に合う選考がありません。</p>
+    <c:if test="${staffView}"><p class="rounded-field border-s-4 border-primary bg-primary/5 px-3 py-2 font-bold wrap-anywhere empty:hidden" data-booking-student data-no-translate aria-live="polite"></p></c:if>
+    <p class="quiet wrap-anywhere tabular-nums empty:hidden" data-current-booking aria-live="polite"></p>
     <div class="grid gap-2 sm:grid-cols-2">
       <label class="grid min-w-0 gap-2">選考開始<input type="datetime-local" step="any" class="input w-full" name="from"></label>
       <label class="grid min-w-0 gap-2">選考終了<input type="datetime-local" step="any" class="input w-full" name="until"></label>
     </div>
-    <button type="button" data-fit-selection class="btn btn-sm justify-self-start" hidden>選考日時を予約枠に合わせる</button>
+    <button type="button" data-fit-selection class="btn btn-soft min-h-11 justify-self-start" hidden>選考日時を予約枠に合わせる</button>
     <p class="quiet">未定の日時は予約時間に合わせます。選考日時を変更する場合は、選考全体が予約時間に収まるように入力してください。</p>
-    <label class="flex items-center gap-3"><input class="checkbox" type="checkbox" name="confirm" value="1" required>選考日時・予約時間と変更内容を確認しました</label>
+    <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-field px-2 py-2 has-checked:bg-primary/5"><input class="checkbox checkbox-primary shrink-0" type="checkbox" name="confirm" value="1" required>選考日時・予約時間と変更内容を確認しました</label>
     <button class="btn btn-primary" type="submit">${staffView?'代理で予約を保存':'予約を保存'}</button>
   </form>
 </ui:panel>

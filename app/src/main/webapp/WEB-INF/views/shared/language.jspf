@@ -1,0 +1,44 @@
+<%@ page pageEncoding="UTF-8" %>
+<button type="button" id="language-open" class="btn btn-ghost btn-circle navbar-icon-button"
+        aria-label="言語を選択" title="言語を選択" aria-haspopup="dialog" aria-controls="language-dialog">
+    <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+        <circle cx="12" cy="12" r="9.5" />
+        <g class="globe-meridians">
+            <path d="M12 2.5C6 2.5 6 21.5 12 21.5"/>
+            <path d="M12 2.5C18 2.5 18 21.5 12 21.5"/>
+        </g>
+        <path d="M2.5 12h19" />
+    </svg>
+</button>
+<dialog class="modal language-switcher" id="language-dialog" aria-labelledby="language-title">
+    <div class="modal-box max-w-sm">
+        <form method="dialog" class="flex items-center justify-between gap-3">
+            <h2 class="text-lg font-semibold" id="language-title">言語を選択</h2>
+            <button class="btn btn-circle btn-ghost" aria-label="閉じる" type="submit">✕</button>
+        </form>
+        <ul class="menu mt-2 w-full gap-1 p-0" data-no-translate>
+            <li><button type="button" data-language-choice="ja" aria-pressed="true">
+                <span aria-hidden="true">JA</span><bdi lang="ja">日本語</bdi>
+            </button></li>
+            <li><button type="button" data-language-choice="en" aria-pressed="false">
+                <span aria-hidden="true">EN</span><bdi lang="en">English</bdi>
+            </button></li>
+            <li><button type="button" data-language-choice="vi" aria-pressed="false">
+                <span aria-hidden="true">VI</span><bdi lang="vi">Tiếng Việt</bdi>
+            </button></li>
+            <li><button type="button" data-language-choice="id" aria-pressed="false">
+                <span aria-hidden="true">ID</span><bdi lang="id">Bahasa Indonesia</bdi>
+            </button></li>
+            <li><button type="button" data-language-choice="ko" aria-pressed="false">
+                <span aria-hidden="true">KO</span><bdi lang="ko">한국어</bdi>
+            </button></li>
+            <li><button type="button" data-language-choice="ar" aria-pressed="false">
+                <span aria-hidden="true">AR</span><bdi lang="ar">العربية</bdi>
+            </button></li>
+            <li><button type="button" data-language-choice="zh" aria-pressed="false">
+                <span aria-hidden="true">ZH</span><bdi lang="zh">简体中文</bdi>
+            </button></li>
+        </ul>
+    </div>
+    <form method="dialog" class="modal-backdrop"><button type="submit">閉じる</button></form>
+</dialog>

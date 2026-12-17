@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <fmt:setLocale value="ja_JP" />
@@ -12,25 +13,8 @@
 <c:set var="scorePattern" value="(?:0?[0-9]{1,2}(?:[.][0-9]{1,30})?|100(?:[.]0{1,30})?)" />
 <c:set var="scoreHint" value="0〜100の数値を入力してください。小数は30桁までです。" />
 <section class="workspace-stack staff-grades" hx-boost="true" hx-target="#dashboard-page" hx-push-url="true" hx-swap="outerHTML show:none">
-  <nav class="workspace-head" aria-label="成績管理">
-    <div class="tabs tabs-border">
-    <c:forEach var="tab" items="${['index','registration']}">
-      <c:url var="tabUrl" value="/app/grades/index">
-        <c:param name="tab" value="${tab}" />
-        <c:forEach var="entry" items="${gradeContext}">
-          <c:if test="${entry.key != 'tab' and entry.key != 'page' and !(entry.key == 'term' and filters.term == 3)
-                and !(entry.key == 'state' and (filters.state == 'UNAVAILABLE' or filters.state == 'INCOMPLETE'))}">
-            <c:param name="${entry.key}" value="${entry.value}" />
-          </c:if>
-        </c:forEach>
-      </c:url>
-      <a href="<c:out value='${tabUrl}' />" class="tab font-semibold ${tab == filters.tab ? 'tab-active' : ''}"
-         aria-current="${tab == filters.tab ? 'page' : 'false'}">${tab == 'index' ? '成績一覧' : '成績登録・訂正'}</a>
-    </c:forEach>
-    </div>
-    <a class="link ink text-sm font-semibold underline-offset-4" href="<c:url value='/app/academic/students'/>?section=grades">生徒別の履修・成績</a>
-  </nav>
-  <c:if test="${saved}"><p role="status" class="ink font-semibold" data-kind="OPEN">評価点と公開状況を保存しました。</p></c:if>
+  <ui:recordTabs area="grades" current="${filters.tab}"/>
+  <c:if test="${saved}"><p role="status" class="ink rounded-field border-s-4 border-current bg-success/10 px-3 py-2 font-semibold" data-kind="OPEN">評価点と公開状況を保存しました。</p></c:if>
   <%@ include file="filters.jspf" %>
   <div>
   <header class="mb-3 space-y-1">
@@ -39,7 +23,7 @@
       <p class="quiet"><span>このページの件数</span> <b>${fn:length(results.rows)}</b></p>
     </div>
     <c:if test="${not empty results.rows}">
-      <p class="quiet">${editing ? '1行ずつ保存してください。公開すると、訂正した点数もすぐに本人に表示されます。' : '科目平均・順位・偏差値は、同じ年度・期間・科目の非公開を含む保存済みの点数で計算します。'}</p>
+      <p class="${editing ? 'border-s-4 border-warning ps-3 text-sm font-medium' : 'quiet'}">${editing ? '1行ずつ保存してください。公開すると、訂正した点数もすぐに本人に表示されます。' : '科目平均・順位・偏差値は、同じ年度・期間・科目の非公開を含む保存済みの点数で計算します。'}</p>
     </c:if>
   </header>
   <c:choose>
@@ -56,7 +40,7 @@
     <nav aria-label="成績一覧のページ" class="flex items-center justify-end gap-3">
       <c:forEach var="step" items="${[-1,0,1]}">
         <c:choose>
-          <c:when test="${step == 0}"><span class="text-sm">${filters.page} <span>ページ</span></span></c:when>
+          <c:when test="${step == 0}"><span class="text-sm tabular-nums" aria-current="page">${filters.page} <span>ページ</span></span></c:when>
           <c:when test="${step < 0 and filters.page > 1 or step > 0 and results.more}">
             <c:url var="destination" value="/app/grades/index">
               <c:param name="page" value="${filters.page + step}" />

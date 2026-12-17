@@ -1,30 +1,14 @@
 <%@ page pageEncoding="UTF-8" %>
-<%-- 設定の不足は学校全体の状態。本人に割り当てられた授業の有無と分けて示す。 --%>
+<%-- 設定の不足と対象の授業がない日を区別する。 --%>
 <c:if test="${empty today.lessons or not empty today.notice}">
-  <div class="staff-day-status">
+  <div class="staff-day-status" role="status">
     <c:choose>
-      <c:when test="${today.kind=='UNSET'}">
-        <strong>年度が未登録です。</strong>
-        <a class="home-link" href="${settingsUrl}">学校・年度の設定</a>
-      </c:when>
+      <c:when test="${today.kind == 'UNSET'}"><strong>年度が未登録です。</strong></c:when>
       <c:otherwise>
         <c:if test="${empty today.lessons}">
-          <strong>${empty today.notice ? '今日の担当授業はありません。' : '今日の担当授業は登録されていません。'}</strong>
+          <strong>${schedule.scope == 'all' ? '今日の授業はありません。' : '今日の担当授業はありません。'}</strong>
         </c:if>
-        <c:if test="${not empty today.notice}">
-          <p class="quiet"><c:out value="${today.notice}"/></p>
-          <c:choose>
-            <c:when test="${today.term==0}">
-              <a class="home-link" href="${settingsUrl}">学校・年度の設定</a>
-            </c:when>
-            <c:otherwise>
-              <div class="flex flex-wrap gap-x-5">
-                <a class="home-link" href="${settingsUrl}?tab=curriculum">教育課程の設定</a>
-                <a class="home-link" href="<c:url value='/app/timetable/weekly'/>">週時間割の設定</a>
-              </div>
-            </c:otherwise>
-          </c:choose>
-        </c:if>
+        <c:if test="${not empty today.notice}"><p class="quiet"><c:out value="${today.notice}"/></p></c:if>
       </c:otherwise>
     </c:choose>
   </div>

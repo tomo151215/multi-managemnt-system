@@ -1,0 +1,95 @@
+<%@ page pageEncoding="UTF-8" %>
+<section data-step>
+    <div class="setup-heading">
+        <h3 tabindex="-1">年度クラスと担任</h3>
+        <c:if test="${not empty ref.groups}">
+            <p class="quiet"><span>参照元</span> <span>${ref.groups[0].year}年度</span></p>
+        </c:if>
+    </div>
+    <p class="quiet">年度を通して在籍する担任を選びます。担当者が未登録の場合は、アカウントを先に発行してください。</p>
+    <c:forEach var="group" items="${ref.groups}">
+        <div class="setup-block" data-choice>
+            <label class="setup-choice">
+                <input type="checkbox" name="groupId" value="${group.id}" class="checkbox checkbox-primary" checked>
+                <bdi data-no-translate><c:out value="${group.name}"/></bdi>
+            </label>
+            <div class="setup-fields">
+                <label>クラス名<input class="input w-full" name="group.${group.id}" value="<c:out value='${group.name}'/>" required maxlength="100"></label>
+                <label>担任（4月1日から）
+                    <select class="select w-full" name="teacher.${group.id}" required>
+                        <option value="">選択してください</option>
+                        <c:forEach var="person" items="${ref.staff}">
+                            <option data-no-translate value="${person.id}" ${person.id==group.teacher?'selected':''}><c:out value="${person.name}" /></option>
+                        </c:forEach>
+                    </select>
+                </label>
+            </div>
+            <c:forEach var="program" items="${group.programs}">
+                <div class="setup-program">
+                    <label class="setup-choice">
+                        <input type="checkbox" class="checkbox checkbox-sm" name="program.${group.id}" value="${program.id}" checked>
+                        <bdi data-no-translate><c:out value="${program.name}"/></bdi>
+                        <span>学年</span> <span>${program.grade}</span>
+                    </label>
+                    <c:if test="${not empty program.offerings}">
+                        <ul class="setup-offerings">
+                            <c:forEach var="item" items="${program.offerings}">
+                                <li>
+                                    <bdi data-no-translate><c:out value="${item.name}" /></bdi>
+                                    <c:forEach var="term" items="${[['前期',item.first,item.firstPlanned],['後期',item.second,item.secondPlanned]]}">
+                                        <span><span>${term[0]}</span> <strong>${term[1]=='REQUIRED'?'必修':term[1]=='ELECTIVE'?'選択':term[2]==null or term[2]?'設定未完了':'—'}</strong></span>
+                                    </c:forEach>
+                                </li>
+                            </c:forEach>
+                        </ul>
+                    </c:if>
+                </div>
+            </c:forEach>
+        </div>
+    </c:forEach>
+    <div class="setup-block" data-choice data-extra>
+        <label class="setup-choice">
+            <input type="checkbox" name="extra" value="yes" class="checkbox checkbox-primary">
+            新しいクラスと課程を追加
+        </label>
+        <p class="quiet">新しい課程には通年で必修の朝HRを登録します。</p>
+        <div class="setup-fields">
+            <label>クラス名<input class="input w-full" name="group" maxlength="100" data-needed></label>
+            <label>担任（4月1日から）
+                <select class="select w-full" name="teacher" data-needed>
+                    <option value="">選択してください</option>
+                    <c:forEach var="person" items="${ref.staff}">
+                        <option data-no-translate value="${person.id}" ${ref.staff.size()==1?'selected':''}><c:out value="${person.name}"/></option>
+                    </c:forEach>
+                </select>
+            </label>
+            <label>学年<select name="grade" class="select w-full">
+                <c:forEach begin="1" end="6" var="grade"><option value="${grade}">${grade}</option></c:forEach>
+            </select></label>
+            <label>コース<select class="select w-full" name="course">
+                <c:forEach var="item" items="${ref.courses}"><option data-no-translate value="${item.id}"><c:out value="${item.name}" /></option></c:forEach>
+                <option value="0">新規登録</option>
+            </select></label>
+            <label>コース名<input class="input w-full" name="newCourse" maxlength="120" data-needed></label>
+            <label>学科<select class="select w-full" name="department">
+                <c:forEach var="item" items="${ref.departments}"><option data-no-translate value="${item.id}"><c:out value="${item.name}" /></option></c:forEach>
+                <option value="0">新規登録</option>
+            </select></label>
+            <label>学科名<input class="input w-full" name="newDepartment" maxlength="120" data-needed></label>
+        </div>
+        <div class="setup-fields">
+            <label>通常科目<select class="select w-full" name="subject">
+                <option value="-1">後で登録</option>
+                <c:forEach var="item" items="${ref.subjects}"><option data-no-translate value="${item.id}"><c:out value="${item.name}" /></option></c:forEach>
+                <option value="0">新規登録</option>
+            </select></label>
+            <label>科目名<input class="input w-full" name="newSubject" maxlength="150" data-needed></label>
+            <label>開講学期<select class="select w-full" name="terms">
+                <option value="both">通年</option><option value="first">前期のみ</option><option value="second">後期のみ</option>
+            </select></label>
+            <label>必選区分<select class="select w-full" name="requirement">
+                <option value="REQUIRED">必修</option><option value="ELECTIVE">選択</option>
+            </select></label>
+        </div>
+    </div>
+</section>

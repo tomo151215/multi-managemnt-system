@@ -20,9 +20,12 @@
         const body = root.querySelector(".heat-body");
         const info = root.querySelector(".heat-info");
         const content = root.closest(".dashboard-content");
+        // Keep row and column labels in sync even where the timetable has gaps.
+        const axes = new Map();
         let current;
         const clearSelection = () => {
             if (!current) return;
+            for (const label of axes.get(current)) label.classList.remove("heat-axis-active");
             current.setAttribute("aria-pressed","false");
             current = null;
             if (info.hidePopover && info.matches(":popover-open")) info.hidePopover();
@@ -51,15 +54,15 @@
         const ordered = [...periods.keys()].sort((a,b)=>periods.get(a).localeCompare(periods.get(b)));
         const month = (date,offset=0) => new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+offset,1));
         const dayLabel = date => (date.getUTCMonth()+1) + "/" + date.getUTCDate();
+        const timeRange = ({start,end}) => start && end ? start+"–"+end : translate("時間未設定");
         function details(cell) {
-            const {date,period,start,end,lesson,subject,credit} = cell.dataset;
+            const {date,period,lesson,subject,credit} = cell.dataset;
             const name = cell.textContent;
-            const time = start && end ? start+"–"+end : translate("時間未設定");
             const label = [translate(lesson),subject !== name && subject].filter(Boolean).join(" · ");
             const counted = credit === "excluded" ? translate("集計対象外")
                 : credit === "1" ? translate("認定1コマ") : credit === "0" ? translate("認定0コマ") : "";
             const title = period===name ? translate(period) : translate(period)+"  "+name;
-            return [date+"  "+time,title,label,[cell.dataset.label,counted].filter(Boolean).join(" · ")];
+            return [date+"  "+timeRange(cell.dataset),title,label,[cell.dataset.label,counted].filter(Boolean).join(" · ")];
         }
         function drawGrid(first,last,weekday) {
             const days = [];
@@ -68,6 +71,7 @@
             const grid = make("div",null,"heat-grid");
             grid.style.setProperty("--days",days.length);
             grid.append(make("span",translate("時限")));
+            const headers = new Map();
             for(const d of days) {
                 const header = make("button",String(d.getUTCDate()));
                 if (scale!=="year") header.append(make("small",weekday.format(d)));
@@ -77,14 +81,18 @@
                 header.disabled = scale === "day";
                 header.tabIndex = -1;
                 if (iso(d)===root.dataset.today) header.setAttribute("aria-current","date");
+                headers.set(header.dataset.drill,header);
                 grid.append(header);
             }
             let firstCell;
             for (const period of ordered) {
-                grid.append(make("span",translate(period)));
+                const row = make("span",translate(period));
+                grid.append(row);
                 for (const d of days) {
                     const cell = dates.get(iso(d))?.get(period);
                     if (!cell || (filter && cell.dataset.kind!==filter)) { grid.append(make("i")); continue; }
+                    axes.set(cell,[row,headers.get(cell.dataset.date)]);
+                    if (scale==="day") cell.dataset.time=timeRange(cell.dataset);
                     cell.dataset.label = kinds.get(cell.dataset.kind).querySelector("span").textContent;
                     cell.setAttribute("aria-label",details(cell).filter(Boolean).join("　"));
                     if (!firstCell || Math.abs(new Date(cell.dataset.date)-anchor)<Math.abs(new Date(firstCell.dataset.date)-anchor)) firstCell=cell;
@@ -102,9 +110,10 @@
         }
         function render() {
             clearSelection();
-            const english = document.documentElement.lang==="en";
-            const monthName = new Intl.DateTimeFormat(english?"en":"ja",{month:"short",timeZone:"UTC"});
-            const weekday = new Intl.DateTimeFormat(english?"en":"ja",{weekday:english?"narrow":"short",timeZone:"UTC"});
+            axes.clear();
+            const language = document.documentElement.lang || "ja";
+            const monthName = new Intl.DateTimeFormat(language,{month:"short",timeZone:"UTC"});
+            const weekday = new Intl.DateTimeFormat(language,{weekday:language==="ja"?"short":"narrow",timeZone:"UTC"});
             let first = anchor, last = anchor;
             if (scale === "week") {
                 first = plus(anchor,-((anchor.getUTCDay()+6)%7));
@@ -118,7 +127,7 @@
             if (first<begin) first=begin;
             if (last>end) last=end;
             root.querySelector("output").textContent = scale==="year" ? translate(year+"年度") :
-                scale==="month" ? english ? monthName.format(first)+" "+first.getUTCFullYear() : first.getUTCFullYear()+"年"+monthName.format(first) :
+                scale==="month" ? new Intl.DateTimeFormat(language,{year:"numeric",month:"short",timeZone:"UTC"}).format(first) :
                 scale==="week" ? dayLabel(first)+" 〜 "+dayLabel(last) : iso(first);
             for(const button of choices) {
                 button.setAttribute("aria-pressed",String(scale===button.dataset.scale));
@@ -177,6 +186,7 @@
             if (!cell || current===cell) return;
             clearSelection();
             current=cell;
+            for (const label of axes.get(cell)) label.classList.add("heat-axis-active");
             cell.parentElement.querySelector('[data-date][tabindex="0"]')?.setAttribute("tabindex","-1");
             cell.tabIndex = 0;
             cell.setAttribute("aria-pressed","true");
@@ -201,6 +211,7 @@
             if (!button) return;
             const {scale:choice,move,drill,date,kind} = button.dataset;
             if (date) { anchor=new Date(date); root.dataset.anchor=date; show(button); return; }
+            const resetTarget = button.hasAttribute("data-reset-kind") && kinds.get(filter);
             if (kind || button.hasAttribute("data-reset-kind")) filter=filter===kind?undefined:kind;
             else if (drill) { anchor=new Date(drill); scale=button.classList.contains("heat-month")?"month":"day"; }
             else if (choice) scale=choice;
@@ -214,7 +225,7 @@
             } else return;
             render();
             if (drill) choices.find(c=>c.dataset.scale===scale).focus();
-            if (button.hasAttribute("data-reset-kind")) kinds.values().next().value.focus();
+            if (resetTarget) resetTarget.focus();
         });
         body.addEventListener("pointerover",e=>{
             if (e.pointerType==="mouse") show(e.target.closest("[data-date]"));

@@ -1,8 +1,8 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <c:url var="attendanceUrl" value="/app/attendance/index"/>
 <c:set var="f" value="${attendance.filter}"/>
-<c:set var="names" value="${{'classes':'授業別入力','notices':'事前連絡','history':'出欠履歴・訂正'}}"/>
 <c:set var="labels" value="${{'PRESENT':'出席','ABSENT':'欠席','LATE':'遅刻','EARLY':'早退','EXCUSED':'公欠'}}"/>
 <c:set var="kinds" value="${{'OPEN':'開校','CLOSED':'休校','HOLIDAY':'休日','VACATION':'長期休暇','UNSET':'日程未設定'}}"/>
 <c:choose>
@@ -20,18 +20,7 @@
     </c:url>
     <div class="staff-attendance workspace-stack" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none"
          hx-push-url="true" hx-sync="#dashboard-menu:replace">
-      <nav aria-label="出欠メニュー" class="workspace-head roll-nav">
-        <div class="tabs tabs-border">
-          <c:forEach var="key" items="${['classes','notices','history']}">
-            <a class="tab ${f.tab == key ? 'tab-active' : ''}" aria-current="${f.tab == key ? 'page' : 'false'}"
-               href="${attendanceUrl}?tab=${key}&amp;date=${f.date}&amp;scope=${f.scope}&amp;order=${f.order}">${names[key]}</a>
-          </c:forEach>
-        </div>
-        <div class="flex flex-wrap gap-x-4 text-sm font-semibold">
-          <a class="link underline-offset-4" href="<c:url value='/app/academic/students'/>?section=attendance">生徒別の出欠</a>
-          <a class="link underline-offset-4" href="<c:url value='/app/academic/outlook'/>">出席見込み</a>
-        </div>
-      </nav>
+      <ui:recordTabs area="attendance" current="${f.tab}"/>
       <c:if test="${not empty message}"><p role="status" class="ink font-semibold" data-kind="OPEN"><c:out value="${message}"/></p></c:if>
       <c:choose>
         <c:when test="${not empty attendance.entries}"><%@ include file="entry.jspf" %></c:when>

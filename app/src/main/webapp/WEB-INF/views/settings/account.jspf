@@ -139,12 +139,12 @@
                 <section class="mt-3 max-w-xl space-y-6">
                     <header>
                         <div class="workspace-head">
-                            <h2 class="wrap-anywhere" data-no-translate><c:out value="${targetAccount.name}" /></h2>
+                            <h2 id="account-target" class="wrap-anywhere" data-no-translate><c:out value="${targetAccount.name}" /></h2>
                             <c:if test="${targetAccount.active}"><span class="badge tone-chip" data-kind="OPEN">有効</span></c:if>
                         </div>
-                        <p class="mt-1 text-sm leading-6 wrap-anywhere" translate="no">
-                            ${targetAccount.type.label} <c:out value="${targetAccount.number}" />
-                            <span class="block"><c:out value="${targetAccount.email}" /></span>
+                        <p class="mt-1 text-sm leading-6 wrap-anywhere">
+                            <span>${targetAccount.type.label}</span> <bdi data-no-translate><c:out value="${targetAccount.number}" /></bdi>
+                            <span class="block" data-no-translate dir="ltr"><c:out value="${targetAccount.email}" /></span>
                         </p>
                     </header>
                     <c:choose>
@@ -172,11 +172,13 @@
                                 <label class="block text-sm font-semibold">新しいパスワード（確認）
                                     <input type="password" required name="confirmation" autocomplete="new-password" minlength="12" maxlength="72" pattern="${passwordFormat}" title="${passwordRequirements}" class="input mt-2 h-11 w-full text-base font-normal">
                                 </label>
-                                <p role="alert" class="settings-warning text-sm" data-reset-error hidden>新しいパスワードと確認用の入力が一致しません。</p>
-                                <button class="btn btn-primary min-h-11 w-full sm:w-auto">パスワードを再設定する</button>
+                                <p id="account-confirm-error" role="alert" class="settings-warning text-sm" data-reset-error hidden>新しいパスワードと確認用の入力が一致しません。</p>
+                                <button class="btn btn-primary min-h-11 w-full sm:w-auto" aria-describedby="account-target">パスワードを再設定する</button>
                             </form>
-                            <details class="group border-t border-base-300 pt-5">
-                                <summary class="cursor-pointer py-2 font-semibold settings-warning">${targetAccount.type == 'STAFF' ? '退職・契約終了の確定' : '卒業・退学による停止'}</summary>
+                            <button type="button" class="btn btn-outline btn-error" data-dialog="stop-account">${targetAccount.type == 'STAFF' ? '退職・契約終了の確定' : '卒業・退学による停止'}</button>
+                            <dialog class="modal" id="stop-account" aria-labelledby="stop-title">
+                            <div class="modal-box">
+                                <h3 class="text-lg font-bold" id="stop-title">${targetAccount.type == 'STAFF' ? '退職・契約終了の確定' : '卒業・退学による停止'}</h3>
                                 <c:choose>
                                     <c:when test="${targetAccount.type == 'STUDENT' and not targetAccount.canStopStudent()}">
                                         <p class="mt-3 text-sm leading-6">卒業日・退学日の当日以降に教職員が手動で停止できます。
@@ -198,14 +200,13 @@
                                                         <input type="date" name="employmentEnd" required min="${targetAccount.employmentStart}" value="${targetAccount.employmentEnd}" class="input mt-2 h-11 w-full text-base font-normal">
                                                     </label>
                                                     <p class="text-sm leading-6">在籍終了日より後に担当が残っている場合は、先に調整を済ませてください。</p>
-                                                    <p class="flex flex-wrap gap-3 text-sm"><a class="link link-primary" href="${settingsUrl}?tab=curriculum">担任交代</a><a class="link link-primary" href="<c:url value='/app/timetable/weekly' />">週時間割</a><a class="link link-primary" href="<c:url value='/app/timetable/change' />">日別変更</a></p>
                                                 </c:when>
                                                 <c:otherwise>
                                                     <p>${targetAccount.exitKind == 'GRADUATED' ? '卒業日' : '退学日'}　${targetAccount.exitOn}</p>
                                                     <p class="text-sm leading-6">卒業日・退学日の当日以降に手動で停止できます。自動停止はありません。</p>
                                                 </c:otherwise>
                                             </c:choose>
-                                            <p class="text-sm leading-6">確定と同時に、ログイン中の端末を含めて利用できなくなります。過去の記録は保持されます。</p>
+                                            <p id="account-stop-effect" class="border-s-2 border-error ps-3 text-sm leading-6">確定と同時に、ログイン中の端末を含めて利用できなくなります。過去の記録は保持されます。</p>
                                             <label class="flex items-start gap-3 text-sm leading-6">
                                                 <input class="checkbox" type="checkbox" name="confirmed" value="yes" required>
                                                 <span class="min-w-0 wrap-anywhere">
@@ -214,11 +215,13 @@
                                                     このアカウントを停止することを確認しました。
                                                 </span>
                                             </label>
-                                            <button class="btn btn-error min-h-11 w-full sm:w-auto">${targetAccount.type == 'STAFF' ? '退職・契約終了を確定して停止' : 'アカウントを停止する'}</button>
+                                            <button class="btn btn-error min-h-11 w-full sm:w-auto" aria-describedby="account-target account-stop-effect">${targetAccount.type == 'STAFF' ? '退職・契約終了を確定して停止' : 'アカウントを停止する'}</button>
                                         </form>
                                     </c:otherwise>
                                 </c:choose>
-                            </details>
+                                <form method="dialog" class="modal-action"><button class="btn" autofocus>キャンセル</button></form>
+                            </div>
+                            </dialog>
                         </c:otherwise>
                     </c:choose>
                 </section>
@@ -230,6 +233,7 @@
         <header class="workspace-head">
             <h2>アカウント一覧</h2>
             <div class="flex flex-wrap gap-2">
+                <a class="btn btn-primary" href="${studentCsvUrl}">生徒のCSV一括登録</a>
                 <a class="btn" href="${accountList}&amp;issue=STUDENT">生徒の新規発行</a>
                 <a class="btn" href="${accountList}&amp;issue=STAFF">教職員の新規発行</a>
             </div>
@@ -270,15 +274,15 @@
                 <ul class="divide-y divide-base-300 border-y border-base-300">
                     <c:forEach var="entry" items="${accounts}">
                         <li class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 md:grid-cols-[minmax(8rem,1fr)_minmax(10rem,2fr)_6rem_6rem]">
-                            <div class="min-w-0 wrap-anywhere" translate="no">
-                                <p class="font-semibold" data-no-translate><c:out value="${entry.name}" /></p>
-                                <p class="mt-1 text-sm text-base-content/80"><span>${entry.type.label}</span> <c:out value="${entry.number}" /></p>
+                            <div class="min-w-0 wrap-anywhere">
+                                <p class="font-semibold" id="account-name-${entry.id}" data-no-translate><c:out value="${entry.name}" /></p>
+                                <p class="mt-1 text-sm text-base-content/80"><span>${entry.type.label}</span> <bdi data-no-translate><c:out value="${entry.number}" /></bdi></p>
                             </div>
                             <p class="col-span-2 row-start-2 text-sm wrap-anywhere md:col-span-1 md:col-start-2 md:row-start-1" translate="no"><c:out value="${entry.email}" /></p>
                             <span class="badge tone-chip" data-kind="${entry.active ? 'OPEN' : 'UNSET'}">${entry.active ? '有効' : '停止済み'}</span>
                             <c:if test="${entry.active}">
                                 <a href="${accountList}&amp;target=${entry.id}" class="btn min-h-11 col-span-2 md:col-span-1"
-                                   aria-label="<c:out value='${entry.name}' />のアカウント管理">管理</a>
+                                   id="manage-${entry.id}" aria-labelledby="manage-${entry.id} account-name-${entry.id}">管理</a>
                             </c:if>
                         </li>
                     </c:forEach>

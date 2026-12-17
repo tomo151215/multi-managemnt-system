@@ -49,13 +49,18 @@
 <c:if test="${empty editor.rows}"><p>該当する項目がありません。</p></c:if>
 <ul class="divide-y divide-base-300 border-y border-base-300">
     <c:forEach var="row" items="${editor.rows}">
-        <li>
-            <details>
-                <summary class="cursor-pointer py-4 text-sm wrap-anywhere">
-                    <span class="float-right pl-2 ${empty row.readOnlyReason ? 'text-primary' : 'text-base-content/80'}">${empty row.readOnlyReason ? '編集' : '参照のみ'}</span>
-                    <strong class="text-base" data-no-translate><c:out value="${row.name}" /></strong>
-                    <span class="ml-2 text-base-content/80"><c:out value="${row.detail}" /></span>
-                </summary>
+        <li data-master-row>
+                <div class="flex flex-wrap items-center gap-2 py-3 text-sm wrap-anywhere">
+                    <strong class="text-base" id="master-name-${row.id}" data-no-translate><c:out value="${row.name}" /></strong>
+                    <c:if test="${empty row.readOnlyReason}">
+                        <span role="status"><span class="settings-warning ms-2 font-semibold" data-unsaved hidden>未保存</span></span>
+                    </c:if>
+                    <span class="grow text-base-content/80" data-no-translate><c:out value="${row.detail}" /></span>
+                    <button type="button" class="btn" data-dialog="edit-${row.id}">${empty row.readOnlyReason ? '編集' : '参照のみ'}</button>
+                </div>
+                <dialog class="modal" id="edit-${row.id}" aria-labelledby="edit-name-${row.id}">
+                <div class="modal-box">
+                <h3 class="mb-4 text-lg font-bold" id="edit-name-${row.id}" data-no-translate><c:out value="${row.name}" /></h3>
                 <c:choose>
                     <c:when test="${not empty row.readOnlyReason}">
                         <p class="mb-4 text-sm leading-6"><c:out value="${row.readOnlyReason}" /></p>
@@ -64,7 +69,7 @@
                         <c:if test="${not empty row.fixedValueReason}">
                             <p class="mb-3 text-sm leading-6"><c:out value="${row.fixedValueReason}" /></p>
                         </c:if>
-                        <form action="${url}" method="post" class="mb-5 flex flex-wrap items-end gap-4 text-sm">
+                        <form action="${url}" method="post" class="mb-5 flex flex-wrap items-end gap-4 text-sm" aria-labelledby="master-name-${row.id}" data-master-edit>
                             <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                             <input type="hidden" name="kind" value="${key}">
                             <input type="hidden" name="id" value="${row.id}">
@@ -82,7 +87,7 @@
                                     <label class="grid w-full max-w-72 gap-2 font-semibold">所属学科
                                         <select class="select h-11 w-full text-base font-normal" name="value" required>
                                             <c:forEach var="department" items="${editor.departments}">
-                                                <option value="${department.id}" ${department.id == row.value ? 'selected' : ''}><c:out value="${department.name}" /></option>
+                                                <option data-no-translate value="${department.id}" ${department.id == row.value ? 'selected' : ''}><c:out value="${department.name}" /></option>
                                             </c:forEach>
                                         </select>
                                     </label>
@@ -97,11 +102,13 @@
                                     </label>
                                 </c:when>
                             </c:choose>
-                            <button class="btn btn-primary min-h-11">変更を保存する</button>
+                            <button class="btn btn-primary min-h-11" aria-describedby="master-name-${row.id}">変更を保存する</button>
                         </form>
                     </c:otherwise>
                 </c:choose>
-            </details>
+                <form method="dialog" class="modal-action"><button class="btn">閉じる</button></form>
+                </div>
+                </dialog>
         </li>
     </c:forEach>
 </ul>

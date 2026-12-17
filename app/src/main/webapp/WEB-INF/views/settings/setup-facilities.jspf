@@ -1,0 +1,40 @@
+<%@ page pageEncoding="UTF-8" %>
+<section data-step>
+    <h3 tabindex="-1">時限・教室</h3>
+    <p class="quiet">時限と教室は年度をまたいで利用できます。</p>
+    <c:choose>
+        <c:when test="${empty ref.periods}">
+            <p>4月1日から使う時限を選んでください。</p>
+            <c:forEach var="slot" varStatus="index" items="${[['朝HR','08:40','08:55'],['1限','09:00','09:50'],['2限','10:00','10:50'],['3限','11:00','11:50'],['4限','12:40','13:30'],['5限','13:40','14:30'],['6限','14:40','15:30']]}">
+                <div class="setup-period" data-choice>
+                    <label class="setup-choice"><input type="checkbox" name="period" value="${index.index}" class="checkbox checkbox-primary"><span>${index.index}</span></label>
+                    <label>時限名<input class="input w-full" name="period.${index.index}" value="${slot[0]}" maxlength="80" required></label>
+                    <label>開始時刻<input class="input w-full" type="time" name="start.${index.index}" value="${slot[1]}" required></label>
+                    <label>終了時刻<input class="input w-full" type="time" name="end.${index.index}" value="${slot[2]}" required></label>
+                </div>
+            </c:forEach>
+        </c:when>
+        <c:otherwise>
+            <ul class="setup-offerings">
+                <c:forEach var="period" items="${ref.periods}">
+                    <li>
+                        <bdi data-no-translate><c:out value="${period.name}"/></bdi>
+                        <bdi dir="ltr">${period.start} – ${period.end}</bdi>
+                        <span><span>適用開始日</span> <bdi>${period.date}</bdi></span>
+                    </li>
+                </c:forEach>
+            </ul>
+        </c:otherwise>
+    </c:choose>
+    <div class="setup-heading"><h3>教室</h3></div>
+    <c:if test="${not empty ref.rooms}">
+        <ul class="flex flex-wrap gap-2">
+            <c:forEach var="room" items="${ref.rooms}">
+                <li class="badge badge-soft" data-no-translate><c:out value="${room.name}"/></li>
+            </c:forEach>
+        </ul>
+    </c:if>
+    <div class="setup-fields">
+        <label>追加する授業用教室（任意）<input class="input w-full" name="room" maxlength="120"></label>
+    </div>
+</section>

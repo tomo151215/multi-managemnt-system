@@ -47,7 +47,7 @@
     }
 
     function findReservations(input) {
-        const list = input.closest("details");
+        const list = input.closest("[data-reservations]");
         const query = normalize(input.value);
         let found = false;
         for (const row of list.querySelectorAll("[data-reservation]")) {
@@ -73,12 +73,23 @@
         }
     }
 
+    // option 内では名前や自由記入の選考名を翻訳せず、定型の選考種別と予約状態だけを翻訳する。
+    function labelBookingChoices(selection) {
+        for (const option of selection.querySelectorAll("[data-kind-label]")) {
+            const { student, company, kindLabel, from, original } = option.dataset;
+            const kind = option.hasAttribute("data-free-text") ? kindLabel : window.dashboardI18n.translate(kindLabel);
+            option.textContent = [student, company, kind, from.replace("T", " "),
+                original.trim() && window.dashboardI18n.translate("予約変更")].filter(Boolean).join("　");
+        }
+    }
+
     function book(button) {
         const panel = document.getElementById("booking-dialog");
         const form = panel.querySelector("[data-booking-form]");
         const { day, room, start, end, min, max, rebook } = button.dataset;
         button.closest("dialog")?.close();
         form.reset();
+        labelBookingChoices(form.elements.selection);
         filterChoices(form);
         form.querySelector("[data-rebook-fields]").hidden = !rebook;
         form.querySelector("[data-slot-summary]").textContent = rebook

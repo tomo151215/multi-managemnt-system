@@ -34,11 +34,11 @@
 
     function showPassword(nextVisible) {
         passwordInput.type = nextVisible ? "text" : "password";
-        toggleButton.setAttribute(
-            "aria-label",
-            nextVisible ? "パスワードを隠す" : "パスワードを表示する"
-        );
+        const label = nextVisible ? "パスワードを隠す" : "パスワードを表示する";
+        toggleButton.setAttribute("aria-label", window.dashboardI18n?.translate(label) ?? label);
     }
+
+    window.addEventListener("campus:languagechange", () => showPassword(passwordInput.type === "text"));
 
     // 入力を表示したまま送信・履歴移動しても、平文のまま残さない。
     passwordInput.form.addEventListener("submit", () => showPassword(false));
@@ -47,15 +47,14 @@
         passwordInput.value = "";
     });
 
-    toggleButton.addEventListener("click", function () {
+    toggleButton.addEventListener("click", function (event) {
+        const { selectionStart, selectionEnd, selectionDirection } = passwordInput;
         showPassword(passwordInput.type !== "text");
-        passwordInput.focus({ preventScroll: true });
-        const length = passwordInput.value.length;
-        try {
-            passwordInput.setSelectionRange(length, length);
-        } catch (error) {
-            // ブラウザ実装によっては無視します。
+        // キーボード操作ではボタンにとどまり、次のTabで送信へ進める。
+        if (event.detail > 0) {
+            passwordInput.focus({ preventScroll: true });
         }
+        passwordInput.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
     });
 })();
 
@@ -80,7 +79,8 @@
             spinner.classList.toggle("hidden", !submitting);
         }
         if (submitText !== null) {
-            submitText.textContent = submitting ? "ログイン中..." : "ログイン";
+            const label = submitting ? "ログイン中..." : "ログイン";
+            submitText.textContent = window.dashboardI18n?.translate(label) ?? label;
         }
     }
 
