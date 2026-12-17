@@ -1,0 +1,59 @@
+/* The legend and chart take their colours from the same element. */
+.support-distribution .chart-box {
+    position:relative;
+    height:10rem;
+    margin-block:.75rem .25rem;
+}
+.support-distribution [data-series="0"] {--series-color:var(--tone-muted)}
+.support-distribution [data-series="1"] {--series-color:var(--tone-class)}
+.support-distribution [data-series="2"] {--series-color:var(--tone-open)}
+.support-distribution [data-series="3"] {--series-color:var(--tone-job)}
+.support-distribution [data-series] {
+    justify-content:flex-start;
+    width:100%;
+    gap:.45rem;
+    padding-inline:.35rem;
+    color:inherit;
+    font-variant-numeric:tabular-nums;
+}
+.support-distribution [data-series]::before {
+    content:"";
+    width:.65rem;
+    height:.65rem;
+    flex:none;
+    border-radius:2px;
+    border:2px solid var(--series-color);
+    background:var(--series-color);
+}
+.support-distribution [aria-pressed="false"]::before {background:transparent}
+.support-distribution [aria-pressed="false"] {text-decoration:line-through}
+.support-distribution [data-distribution] :is(th,td) {
+    padding:.12rem .35rem;
+    white-space:normal;
+    font-size:.85rem;
+}
+.support-distribution thead th {
+    padding-block:.4rem;
+    color:var(--faint);
+}
+.support-distribution tbody tr:hover, .support-distribution tbody tr:focus-within {
+    background:var(--wash);
+}
+.career-comparison dl > div {font-variant-numeric:tabular-nums}
+.career-comparison dl > div dt {overflow-wrap:anywhere}
+.career-comparison dl dd {grid-template-columns:minmax(0,1fr) minmax(4em,max-content)}
+@media (pointer:coarse) {
+    .support-distribution [data-series] {min-height:2.75rem}
+}
+@media (width < 28rem) {
+    .support-distribution [data-distribution] :is(th,td) {
+        padding-inline:.15rem;
+        font-size:.78rem;
+        overflow-wrap:anywhere;
+    }
+    .support-distribution [data-series] {
+        min-width:4.7rem;
+        padding-inline:0;
+        font-size:.78rem;
+    }
+}

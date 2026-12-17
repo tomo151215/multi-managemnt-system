@@ -13,7 +13,7 @@
       <c:forEach var="entry" items="${recordContext}"><c:param name="${entry.key}" value="${entry.value}" /></c:forEach>
       <c:param name="year" value="${record.year}" /><c:param name="tab" value="${key}" />
     </c:url>
-    <a class="tab h-auto min-h-10 text-center font-semibold ${filters.tab == key ? 'tab-active' : ''}"
+    <a class="tab h-auto min-h-11 px-2 py-2 text-center leading-snug wrap-anywhere ${filters.tab == key ? 'tab-active font-bold text-base-content' : 'font-medium'}"
        href="<c:out value='${tabUrl}' />" aria-current="${filters.tab == key ? 'page' : 'false'}">${tabNames[idx.index]}</a>
   </c:forEach>
 </nav>

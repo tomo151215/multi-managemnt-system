@@ -83,6 +83,13 @@
 
     function update(form) {
         const fields = form.elements;
+        if (form.hasAttribute("data-master-edit")) {
+            const name = fields.namedItem("name");
+            const choice = form.querySelector("select");
+            const initial = choice?.querySelector("option[selected]") ?? choice?.options[0];
+            const dirty = name.value !== name.defaultValue || (choice && choice.value !== initial?.value);
+            form.closest("details").querySelector("[data-unsaved]").hidden = !dirty;
+        }
         if (form.hasAttribute("data-school-year")) yearDates(form);
         if (form.hasAttribute("data-term-dates") && fields.start) fields.end.min = fields.start.value || fields.start.min;
         if (form.hasAttribute("data-settings-times")) {
@@ -113,6 +120,13 @@
             const error = form.querySelector("[data-reset-error]");
             const mismatch = !!fields.confirmation.value && fields.newPassword.value !== fields.confirmation.value;
             fields.confirmation.setCustomValidity(mismatch ? error.textContent : "");
+            if (mismatch) {
+                fields.confirmation.setAttribute("aria-invalid", "true");
+                fields.confirmation.setAttribute("aria-describedby", error.id);
+            } else {
+                fields.confirmation.removeAttribute("aria-invalid");
+                fields.confirmation.removeAttribute("aria-describedby");
+            }
             error.hidden = !mismatch;
         }
     }
@@ -125,6 +139,17 @@
         page.querySelectorAll("form").forEach(update);
     }
 
+    document.addEventListener("keydown", event => {
+        if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const tab = event.target.closest(".settings-tabs a");
+        if (!tab) return;
+        const target = { ArrowLeft: tab.previousElementSibling, ArrowRight: tab.nextElementSibling,
+            Home: tab.parentElement.firstElementChild, End: tab.parentElement.lastElementChild }[event.key];
+        if (target) {
+            event.preventDefault();
+            target.focus();
+        }
+    });
     document.addEventListener("input", event => {
         const page = event.target.closest(".settings-page");
         if (!page) return;

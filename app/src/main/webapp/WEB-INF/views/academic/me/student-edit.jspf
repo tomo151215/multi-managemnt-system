@@ -12,7 +12,7 @@
       <input class="file-input min-h-11 w-full" type="file" name="photo" accept="image/jpeg,image/png" required aria-describedby="student-photo-hint">
     </label>
     <p id="student-photo-hint" class="leading-6">JPEG・PNG、5MBまで。履歴書の写真とログイン用の画像は変わりません。</p>
-    <button class="btn btn-primary min-h-11">学籍写真を保存する</button>
+    <button class="btn btn-primary min-h-11" aria-describedby="student-name">学籍写真を保存する</button>
   </form>
 </details>
 <details class="collapse collapse-arrow border border-base-300" hx-boost="false">
@@ -35,9 +35,9 @@
     <label class="grid gap-1">郵便番号<input name="postalCode" maxlength="12" class="input w-full" value="<c:out value='${p.postalCode}' />"></label>
     <label class="grid gap-1 sm:col-span-2">住所<textarea name="address" maxlength="500" rows="2" class="textarea w-full"><c:out value="${p.address}" /></textarea></label>
     <label class="grid gap-1 sm:col-span-2">住所ふりがな<textarea name="addressKana" maxlength="500" rows="2" class="textarea w-full"><c:out value="${p.addressKana}" /></textarea></label>
-    <div class="workspace-head sm:col-span-2">
-      <strong data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></strong>
-      <button type="submit" class="btn btn-primary">基本情報を保存する</button>
+    <div class="workspace-head sm:col-span-2 border-t border-base-300 pt-3">
+      <strong id="profile-target" class="wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></strong>
+      <button type="submit" class="btn btn-primary min-h-11" aria-describedby="profile-target">基本情報を保存する</button>
     </div>
   </form>
 </details>
@@ -76,11 +76,11 @@
           </select>
         </label>
         <label class="grid gap-1">卒業・退学日<input name="date" type="date" class="input w-full" required min="1000-01-01" max="9999-12-31" value="${p.exitOn}"></label>
-        <p class="sm:col-span-2 font-semibold" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
-        <label class="flex min-h-11 items-center gap-2 sm:col-span-2">
-          <input type="checkbox" name="confirmed" class="checkbox" required value="yes">対象者・区分・日付を確認しました
+        <p id="exit-target" class="sm:col-span-2 border-t border-base-300 pt-3 font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
+        <label class="flex min-h-11 cursor-pointer items-center gap-3 sm:col-span-2">
+          <input type="checkbox" name="confirmed" class="checkbox" aria-describedby="exit-target" required value="yes">対象者・区分・日付を確認しました
         </label>
-        <button class="btn w-fit" type="submit">${correctExit ? '卒業・退学を訂正する' : '卒業・退学を登録する'}</button>
+        <button class="btn min-h-11 sm:w-fit sm:col-span-2" type="submit" aria-describedby="exit-target">${correctExit ? '卒業・退学を訂正する' : '卒業・退学を登録する'}</button>
       </form>
     </details>
 </c:if>

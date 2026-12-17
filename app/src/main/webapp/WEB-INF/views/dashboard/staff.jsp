@@ -10,7 +10,12 @@
      hx-push-url="true" hx-sync="#dashboard-menu:replace">
   <header class="workspace-head home-title staff-title">
     <h1 data-page-heading tabindex="-1"><c:out value="${pageTitle}"/></h1>
-    <time datetime="${today.date}">${today.date} <span>${today.getWeekday()}曜日</span></time>
+    <time id="staff-date" datetime="${today.date}">
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/>
+      </svg>
+      ${today.date} <span>${today.getWeekday()}曜日</span>
+    </time>
     <a class="home-link home-card-link" href="#staff-actions" hx-boost="false">業務メニュー</a>
   </header>
   <div class="home-digest">
@@ -19,10 +24,11 @@
          tabindex="-1" data-animate="home-section">
       <header class="workspace-head">
         <h2 id="staff-actions-title">業務メニュー</h2>
-        <span class="quiet" data-no-translate><c:out value="${schedule.viewer}"/></span>
+        <span class="quiet min-w-0" data-no-translate><bdi><c:out value="${schedule.viewer}"/></bdi></span>
       </header>
       <ul class="menu w-full p-0">
-        <li><a href="<c:url value='/app/attendance/index'/>?tab=classes&amp;date=${today.date}">
+        <li><a class="staff-attendance" aria-describedby="staff-date"
+               href="<c:url value='/app/attendance/index'/>?tab=classes&amp;date=${today.date}">
           <ui:menuIcon menuKey="attendance"/>
           <span><strong>出欠を入力</strong><small class="quiet">授業ごとに出欠を記録・確定</small></span>
         </a></li>

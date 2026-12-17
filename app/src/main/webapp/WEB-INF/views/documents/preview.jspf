@@ -17,11 +17,11 @@
     <div class="resume-preview">
         <div class="workspace-head mb-2 text-sm leading-6">
             <p>写真と文字の位置、改行、記載内容を確認してください。画像を押すと拡大できます。</p>
-            <label class="flex min-h-11 cursor-pointer items-center gap-2">
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-field px-2 has-checked:bg-primary/10 has-checked:font-semibold motion-safe:transition-colors">
                 <input type="checkbox" id="resume-zoom" class="checkbox checkbox-sm" aria-controls="resume-sheet" aria-label="プレビューを拡大">プレビューを拡大
             </label>
         </div>
-        <div id="resume-sheet" class="overflow-auto rounded-box border border-base-300 bg-base-200" role="region" aria-label="履歴書の印刷イメージ" tabindex="0">
+        <div id="resume-sheet" class="overflow-auto rounded-box border border-base-300 bg-base-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" role="region" aria-label="履歴書の印刷イメージ" tabindex="0">
             <label for="resume-zoom" class="block cursor-zoom-in">
                 <img src="data:image/png;base64,${previewImage}" alt="保存した履歴書の印刷イメージ" class="block w-full max-w-none">
             </label>
@@ -33,7 +33,10 @@
         <input type="hidden" name="resume" value="${documents.resume.id}">
         <input type="hidden" name="version" value="${documents.resume.version}">
         <input type="hidden" name="date" value="${documents.today}">
-        <label class="flex min-h-11 items-center gap-2"><input class="checkbox checkbox-sm" type="checkbox" name="confirmed" value="1" required>内容を確認しました</label>
-        <button class="btn btn-primary">PDFをダウンロード</button>
+        <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-field px-2 has-checked:bg-primary/10 has-checked:font-semibold motion-safe:transition-colors"><input class="checkbox checkbox-sm" type="checkbox" name="confirmed" value="1" required>内容を確認しました</label>
+        <button class="btn btn-primary min-h-11">
+            <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            PDFをダウンロード
+        </button>
     </form>
 </section>

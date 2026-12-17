@@ -25,28 +25,60 @@
 .ink {color:var(--tone)}
 .tone-chip {color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,var(--color-base-100));border:none}
 .dashboard-shell :focus-visible {outline-offset:3px;outline:2px solid var(--color-primary)}
-.dashboard-shell h1 {font-size:clamp(1.3rem,2vw,1.65rem);letter-spacing:.01em;line-height:1.4}
-.dashboard-shell h2 {line-height:1.5}
-.workspace-head {display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}
+.dashboard-shell :is(h1, h2) {
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    line-height: 1.5;
+}
+.dashboard-shell h1 {
+    font-size: clamp(1.375rem, 1.1rem + .7vw, 1.75rem);
+    letter-spacing: .01em;
+    line-height: 1.35;
+}
+.workspace-title {
+    margin-block-end: clamp(1rem, 1.5vw, 1.5rem);
+    font-weight: 700;
+}
+.workspace-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .625rem 1rem;
+    flex-wrap: wrap;
+}
+.workspace-head > * { min-width: 0; max-width: 100%; }
 .workspace-head h1,.workspace-head h2 {font-weight:700}
-.workspace-head h2 {font-size:1.075rem}
+.workspace-head h2 {font-size:1.125rem}
 .workspace-head .tabs {flex-wrap:wrap}
-.workspace-head .tab {min-height:40px;font-weight:600}
-.workspace-head .tab-active {color:var(--shell-ink)}
-.quiet {font-size:.84rem; color:var(--faint);line-height:1.6}
+.workspace-head .tab {min-height:44px;height:auto;font-weight:600}
+.workspace-head .tab-active {color:var(--shell-ink);font-weight:700}
+.quiet {font-size:.875rem; color:var(--faint);line-height:1.6}
 .workspace-dialog {z-index:30;background:rgb(9 15 35 / .42);overscroll-behavior:contain}
-.workspace-dialog .modal-box {width:min(94vw,46rem);max-width:none;max-height:90dvh;overscroll-behavior:contain;padding:0;scroll-padding-block:6rem 1rem}
+.workspace-dialog .modal-box {
+    width:min(94vw,46rem);
+    max-width:none;
+    max-height:90dvh;
+    overscroll-behavior:contain;
+    padding:0;
+    scroll-padding-block:6rem 1rem;
+    border:1px solid var(--shell-line);
+    box-shadow:0 20px 56px rgb(9 15 35 / .22), 0 4px 12px rgb(9 15 35 / .12);
+}
 /* 開閉は open 属性に同期させる。閉じた時点で背景と入力欄の演出も終える。 */
 .workspace-dialog, .workspace-dialog > .modal-box {transition:none}
 .workspace-dialog > .modal-box {scale:1;opacity:1}
 @media (prefers-reduced-motion:no-preference) {
-    .workspace-dialog[open] > .modal-box {animation:workspace-open .22s cubic-bezier(.2,0,0,1)}
+    .workspace-dialog[open] > .modal-box {animation:workspace-open .22s var(--ui-ease)}
+    .workspace-dialog .dialog-head .btn-circle svg {transition:transform var(--ui-quick) var(--ui-ease)}
+    .workspace-dialog .dialog-head .btn-circle:is(:hover,:focus-visible) svg {transform:rotate(12deg)}
+    .workspace-dialog .dialog-head .btn-circle:active svg {transform:scale(.9)}
 }
 @keyframes workspace-open {
-    from {transform:translateY(10px);opacity:.75}
+    from {transform:var(--dialog-entry, translateY(12px) scale(.98));opacity:.55}
 }
 .workspace-dialog .dialog-head {position:sticky;z-index:4;top:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 22px;background:var(--color-base-100);border-bottom:1px solid var(--shell-line);}
-.dialog-head h2 {font-weight:700;font-size:1.08rem;overflow-wrap:anywhere}
+.dialog-head h2 {font-weight:700;font-size:1.08rem;overflow-wrap:anywhere;text-wrap:balance}
+.workspace-dialog .dialog-head form {flex:none}
 .workspace-dialog .dialog-body {padding:20px 22px 24px;min-width:0}
 .dashboard-shell .chart-box {position:relative;height:215px;min-width:0;margin-block:14px}
 .dashboard-shell .chart-box canvas {max-width:100%}
@@ -61,9 +93,18 @@
     .workspace-dialog .modal-box {scroll-padding-block:1rem}
 }
 @media (width < 48rem){
-    .workspace-dialog .modal-box {width:100%;max-height:94dvh;border-radius:20px 20px 0 0}
+    .workspace-dialog .modal-box {
+        --dialog-entry:translateY(28px);
+        width:100%;
+        max-height:min(94dvh, calc(100dvh - env(safe-area-inset-top)));
+        border-radius:20px 20px 0 0;
+        border-bottom:0;
+    }
     .workspace-dialog {align-items:end}
-    .workspace-dialog .dialog-head,.workspace-dialog .dialog-body {padding-inline:16px}
+    .workspace-dialog .dialog-head,.workspace-dialog .dialog-body {
+        padding-left:max(16px,env(safe-area-inset-left));
+        padding-right:max(16px,env(safe-area-inset-right));
+    }
     .workspace-dialog .dialog-body {padding-bottom:max(24px,env(safe-area-inset-bottom))}
     .dashboard-shell .dashboard-content .btn {min-height:42px}
     .workspace-head .tab {padding-inline:12px}

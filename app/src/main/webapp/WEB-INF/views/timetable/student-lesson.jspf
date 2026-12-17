@@ -11,6 +11,11 @@
         aria-haspopup="dialog" aria-controls="lesson-dialog">
   <span class="sr-only">${day.getDateLabel()} ${period}</span>
   <strong class="class-subject">
+    <c:if test="${day.date == schedule.today and not empty row.axis.start and not empty row.axis.end}">
+      <span class="lesson-phase" data-start="${day.date}T${row.axis.start}+09:00" data-end="${day.date}T${row.axis.end}+09:00">
+        <span>進行中</span><span>次の予定</span>
+      </span>
+    </c:if>
     <c:if test="${lesson.kind == 'EVENT' or lesson.kind == 'EXAM'}"><span class="class-kind">${kinds[lesson.kind]}</span></c:if>
     <c:out value="${lesson.name}"/>
   </strong>

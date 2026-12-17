@@ -20,13 +20,43 @@
 .directory-sheet .table tr { border-color: var(--seam) }
 .directory-sheet .table :is(th,td) { overflow-wrap: anywhere }
 .directory-sheet .table :is(th,td):not(.p-0) { padding-inline: clamp(6px, 1.3cqi, 16px) }
-.directory-table tr:has([data-contact-recipient]:checked) { background: var(--shell-selected) }
+.directory-table tbody tr:focus-within { background: var(--wash) }
+.directory-table tbody tr:has([data-contact-recipient]:checked) {
+    background: var(--shell-selected);
+    box-shadow: inset 3px 0 var(--color-primary);
+}
 .directory-table .link, .outlook-table .link { color: var(--shell-ink) }
 .directory-table :is(th,td):last-child { text-align: center }
 .directory-table th[scope=row] { line-height: 1.55 }
-.directory-table th[scope=row] a { max-width: 100% }
+.directory-table th[scope=row] a { width: 100%; border-radius: .25rem }
+.directory-table th[scope=row] a:is(:hover, :focus-visible) .link { text-decoration-thickness: 2px }
 .directory-table input[type=checkbox] { flex: none }
-.student-info-page [data-contact] { scroll-margin-block: 12px }
+.directory-table label:has([data-contact-recipient]) { min-width: 44px }
+.student-info-page [data-contact] { scroll-margin-block: 12px; border: 1px solid var(--seam) }
+.student-info-page [data-contact] summary:focus-visible { outline-offset: -4px }
+.student-info-page :is([data-contact-count], [data-review-count]) {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.65rem;
+    padding: .125rem .375rem;
+    border-radius: 1rem;
+    background: var(--wash);
+    font-variant-numeric: tabular-nums;
+}
+.student-info-page:has([data-contact-recipient]:checked) [data-contact-count],
+.student-info-page [data-review-count] {
+    color: var(--color-primary-content);
+    background: var(--color-primary);
+}
+.student-info-page [data-contact-names] li {
+    padding: .3rem .625rem;
+    border-radius: .4rem;
+    background: var(--wash);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .directory-filters button svg { transition: transform var(--ui-quick) var(--ui-ease) }
+    .directory-filters button:active svg { transform: scale(.88) }
+}
 .student-info-page [data-contact] :is([data-contact-status],[data-contact-names],[data-contact-individual]):empty { display: none }
 .student-info-page [data-contact-status] { font-weight: 650 }
 .outlook-table td > .quiet { display: none }

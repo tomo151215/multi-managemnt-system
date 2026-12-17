@@ -2,7 +2,9 @@
 <dialog id="schedule-dialog" aria-labelledby="schedule-title" class="modal workspace-dialog" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
     <div class="modal-box">
         <div class="dialog-head"><h2 id="schedule-title">この日の予定</h2>
-            <form method="dialog" hx-boost="false"><button class="btn btn-circle btn-ghost text-xl" aria-label="閉じる">×</button></form>
+            <form method="dialog" hx-boost="false"><button class="btn btn-circle btn-ghost" aria-label="閉じる" autofocus>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button></form>
         </div>
         <div id="schedule-detail" class="dialog-body" aria-live="polite"></div>
     </div>

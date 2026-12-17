@@ -3,7 +3,11 @@
   <header class="workspace-head">
     <div>
       <h2><span>${directory.year}年度</span> <span>${search.scope == 'mine' ? '担任クラスの生徒' : '生徒一覧'}</span></h2>
-      <p class="quiet"><span>${termLabels[search.term]}</span> ／ <span>基準日</span> <time>${directory.today}</time> ／ <span>このページの人数</span> <b>${directory.students.size()}</b></p>
+      <p class="quiet flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span>${termLabels[search.term]}</span>
+        <span><span>基準日</span> <time>${directory.today}</time></span>
+        <span><span>このページの人数</span> <b class="tabular-nums text-base-content">${directory.students.size()}</b></span>
+      </p>
     </div>
     <c:if test="${not focusedRecord or param.section=='attendance'}">
     <c:url var="outlookUrl" value="/app/academic/outlook">
@@ -83,7 +87,9 @@
         </table>
       </div>
       <c:if test="${not focusedRecord}">
-        <button type="button" class="btn" data-review-recipients hidden>選択した生徒へ連絡</button>
+        <button type="button" class="btn min-h-11" data-review-recipients hidden>
+          <span>選択した生徒へ連絡</span> <b data-review-count data-no-translate></b>
+        </button>
       </c:if>
     </c:otherwise>
   </c:choose>
@@ -91,13 +97,13 @@
     <nav aria-label="生徒一覧のページ" class="flex items-center justify-end gap-3">
       <c:forEach var="step" items="${[-1,0,1]}">
         <c:choose>
-          <c:when test="${step == 0}"><span class="text-sm">${search.page} <span>ページ</span></span></c:when>
+          <c:when test="${step == 0}"><span class="text-sm tabular-nums" aria-current="page">${search.page} <span>ページ</span></span></c:when>
           <c:when test="${step < 0 and search.page > 1 or step > 0 and directory.more}">
             <c:url var="directoryPage" value="/app/academic/students">
               <c:param name="listPage" value="${search.page + step}" />
               <%@ include file="search-params.jspf" %>
             </c:url>
-            <a class="btn btn-sm btn-outline" href="<c:out value='${directoryPage}' />">${step < 0 ? '前へ' : '次へ'}</a>
+            <a class="btn btn-sm btn-outline min-h-11 min-w-14" href="<c:out value='${directoryPage}' />">${step < 0 ? '前へ' : '次へ'}</a>
           </c:when>
         </c:choose>
       </c:forEach>

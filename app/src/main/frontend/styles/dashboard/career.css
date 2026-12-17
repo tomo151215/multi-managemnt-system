@@ -11,8 +11,15 @@
 .stages-scroll label:has(:checked) {background:var(--shell-selected)}
 [data-other-kind][hidden] {display:none}
 [data-availability]:has([data-other-kind][hidden]) label:has([name=kind]) {grid-column:1/-1}
-.career-app {display:grid;align-items:center;padding:16px .75rem;border-radius:.75rem;transition:background .2s}
-.career-app:hover {background:var(--shell-tint)}
+.company-directory-list [aria-current=true],.company-options label:has(:checked) {box-shadow:inset 3px 0 var(--tone-class)}
+.career-app {display:grid;align-items:center;padding:16px .75rem;border-radius:.75rem;transition:background-color var(--ui-quick)}
+.career-app:is(:hover,:focus-visible) {background:var(--shell-tint)}
+.career-app:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:.21em}
+.career-app:active {background:var(--shell-selected)}
+@media (prefers-reduced-motion:no-preference) {
+    .career-app .career-status [aria-hidden] {transition:transform var(--ui-quick) var(--ui-ease)}
+    .career-app:is(:hover,:focus-visible) .career-status [aria-hidden] {transform:translateX(3px)}
+}
 .week-slots {max-height:min(58dvh,40rem);overflow:auto;overscroll-behavior:contain;scroll-padding:5rem .5rem .5rem 68px;border:1px solid var(--shell-line);border-radius:14px}
 .week-slots table {width:100%;min-width:730px;table-layout:fixed;background:var(--color-base-100);border-collapse:separate;border-spacing:0}
 .week-slots th,.week-slots td {padding:4px;border-inline-end:1px solid var(--shell-line);border-bottom:1px solid var(--shell-line)}
@@ -115,9 +122,13 @@
 :is(.student-career,.staff-career) .btn:not(.btn-circle) {min-height:44px}
 :is(.student-career,.staff-career) :is(.input, .select) {min-height:44px;max-width:100%}
 .career-stats {scroll-margin-top:1rem}
-.job-filters {display:grid;grid-template-columns:minmax(8rem,2fr) repeat(3,minmax(7rem,1fr)) auto auto}
+.job-filters {display:grid;grid-template-columns:minmax(8rem,2fr) repeat(3,minmax(7rem,1fr)) auto}
 .job-filters label {min-width:0;font-weight:600}
-.job-filters .select {width:100%}
+.job-filters :is(.select,.input) {min-width:0}
+.job-filters .select:has(option:checked:not([value=""])) {border-color:var(--tone-class)}
+.career-history li {display:flex;align-items:center;flex-wrap:wrap;gap:.35rem 1rem;min-height:2.25rem;border-top:1px solid var(--seam)}
+.career-history li time {min-width:9rem;color:var(--faint)}
+.career-history li span {font-weight:600}
 .job-overview .career-app {gap:1rem;grid-template-columns:minmax(10rem,1fr) minmax(0,2fr) minmax(6.75rem,auto)}
 html[lang=en] .job-overview .career-app {grid-template-columns:minmax(10rem,1fr) minmax(0,2fr) 8.5rem}
 .job-overview .career-app strong {font-size:1.04rem;color:var(--tone-class)}
@@ -185,7 +196,8 @@ html[lang=en] .job-overview .career-app {grid-template-columns:minmax(10rem,1fr)
     font-weight:700;
 }
 .selection-records > li {padding:1.2rem 0;margin-top:1rem;border-top:1px solid var(--seam);scroll-margin-top:1rem}
-.selection-records > li:target h4 {color:var(--tone)}
+.selection-records > li:target {border-color:var(--tone);background:linear-gradient(var(--soft),transparent 7rem)}
+.selection-records > li:target h4 {color:var(--tone);text-decoration:underline;text-underline-offset:.25em}
 .selection-time {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.35rem 1rem;line-height:1.7;overflow-wrap:anywhere}
 .selection-time dt {color:var(--faint)}
 .selection-time time {white-space:nowrap}
@@ -216,14 +228,14 @@ html[lang=en] .job-overview .career-app {grid-template-columns:minmax(10rem,1fr)
 .resume-preview:has(#resume-zoom:checked) #resume-sheet {max-height:65dvh}
 .resume-preview:has(#resume-zoom:checked) img {width:auto;cursor:zoom-out}
 @media (width < 74rem) {
-    .job-filters {grid-template-columns:repeat(4,minmax(0,1fr))}
-    .job-filters label:first-child {grid-column:span 2}
+    .job-filters {grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr))}
+    .job-filters > div {grid-column:-3/-1;justify-self:end}
     .career-comparison {gap:.95rem}
     .career-comparison dl > div {grid-template-columns:3.6rem minmax(0,1fr)}
 }
 @media (width < 55rem) {
     .job-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
-    .job-filters label:first-child {grid-column:auto}
+    .job-filters > div {justify-self:stretch}
     .document-desks,.career-comparison {grid-template-columns:minmax(0,1fr)}
     .job-overview .career-app,html[lang=en] .job-overview .career-app {grid-template-columns:minmax(0,1fr) auto;gap:.5rem;padding-inline:0}
     .job-overview :is(.stage-track,.career-empty-track) {grid-row:2;grid-column:1/-1}

@@ -33,7 +33,9 @@
         const group = selected.closest("details");
         const hidden = group && (!group.open || mobile.matches || shell.classList.contains("is-collapsed"));
         const visible = hidden ? group.previousElementSibling : selected;
-        menu.querySelectorAll("[aria-current]").forEach(link => link.removeAttribute("aria-current"));
+        menu.querySelectorAll("[aria-current]").forEach(link => {
+            if (link !== visible) link.removeAttribute("aria-current");
+        });
         visible.setAttribute("aria-current", "page");
     }
 
@@ -58,10 +60,29 @@
     menu.addEventListener("toggle", markVisiblePage, true);
     menu.addEventListener("campus:pagechange", markVisiblePage);
     menu.addEventListener("keydown", event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const link = event.target.closest("[data-index]");
+        if (mobile.matches && link && ["ArrowLeft", "ArrowRight"].includes(event.key)) {
+            const links = Array.from(menu.querySelectorAll("[data-index]"));
+            const step = event.key === "ArrowRight" ? 1 : -1;
+            event.preventDefault();
+            links[(links.indexOf(link) + step + links.length) % links.length].focus();
+            return;
+        }
+        if (event.key === "ArrowRight" && link?.nextElementSibling?.matches("details")
+                && !mobile.matches && !shell.classList.contains("is-collapsed")) {
+            event.preventDefault();
+            const group = link.nextElementSibling;
+            group.open = true;
+            (group.querySelector("[data-selected-page]") ?? group.querySelector("a"))?.focus();
+            return;
+        }
         const group = event.target.closest("details");
-        if (event.key !== "Escape" || !group?.open) return;
+        if (!group?.open || !["Escape", "ArrowLeft"].includes(event.key)) return;
+        event.preventDefault();
         group.open = false;
-        group.querySelector("summary").focus();
+        const target = event.key === "Escape" ? group.querySelector("summary") : group.previousElementSibling;
+        target.focus();
     });
     window.addEventListener("campus:languagechange", updateToggleLabel);
     mobile.addEventListener("change", restore);

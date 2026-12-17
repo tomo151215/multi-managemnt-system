@@ -1,7 +1,5 @@
 .login-page {
-    --login-accent: #205c9f;
-    --color-primary: var(--login-accent);
-    --color-primary-content: var(--color-base-100);
+    --login-accent: var(--color-primary);
     display: grid;
     place-items: center;
     min-height: 100svh;
@@ -11,14 +9,13 @@
 }
 
 [data-theme="dark"] .login-page {
-    --login-accent: #96caff;
     background: radial-gradient(ellipse at 15% 20%, #1a3655, transparent 60%), #0e1623;
 }
 
 .login-panel.card {
     display: grid;
-    grid-template-columns: 1.17fr 1fr;
-    width: min(100%, 68rem);
+    grid-template-columns: 1.32fr minmax(26rem, 1fr);
+    width: min(100%, 72rem);
     background: var(--color-base-100);
     border-radius: 16px;
     overflow: hidden;
@@ -29,6 +26,7 @@
     display: grid;
     place-items: center;
     min-width: 0;
+    overflow: hidden;
     background: var(--color-base-100);
     border-radius: 0;
 }
@@ -40,6 +38,23 @@
     margin: auto;
 }
 
+@media (width >= 58rem) {
+    .login-poster :is(img, canvas) {
+        width: 109%;
+        max-width: none;
+        justify-self: center;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .login-panel:not(:has(.alert)) .login-poster {
+        animation: campus-arrival 900ms cubic-bezier(.16, 1, .3, 1);
+    }
+    @keyframes campus-arrival {
+        from { opacity: .48; transform: scale(1.045); }
+    }
+}
+
 #forgot-password-modal .modal-box {
     background: var(--color-base-100);
     color: var(--color-base-content);
@@ -48,6 +63,8 @@
 .login-content {
     min-width: 0;
     padding: clamp(32px, 4.3vw, 60px);
+    padding-inline-start: clamp(26px, 3vw, 44px);
+    align-self: center;
 }
 
 .login-toolbar, .login-theme {
@@ -57,17 +74,19 @@
 
 .login-toolbar {
     justify-content: space-between;
-    margin-bottom: 2.5rem;
+    flex-wrap: wrap;
+    gap: .5rem;
+    margin-bottom: 2rem;
 }
 
 .login-toolbar .brand-wordmark {
-    font-size: clamp(1.12rem, 1.8vw, 1.45rem);
+    font-size: clamp(1.15rem, 2.1vw, 1.7rem);
     color: var(--login-accent);
 }
 
 .login-theme {
     gap: .45rem;
-    min-height: 40px;
+    min-height: 44px;
     cursor: pointer;
     color: var(--login-accent);
 }
@@ -79,24 +98,51 @@
 
 .login-content header { margin-bottom: 1.75rem; }
 
-@media (width < 64rem) {
+#login-form .input {
+    font-size: 1rem;
+    padding-inline-start: 1rem;
+    caret-color: var(--login-accent);
+}
+
+#login-form .input::placeholder {
+    color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
+    opacity: 1;
+}
+
+#login-form #schoolEmail:user-invalid + .validator-hint { display: block; }
+
+#open-forgot-password-modal {
+    text-underline-offset: .24em;
+}
+
+#login-submit-btn svg {
+    transition: transform var(--ui-quick) var(--ui-ease);
+}
+
+#login-submit-btn[aria-busy="true"] svg { display: none; }
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    #login-submit-btn:enabled:hover svg { transform: translateX(.25rem); }
+}
+
+@media (width < 58rem) {
     .login-panel.card {
         grid-template-columns: minmax(0, 1fr);
         max-width: 28rem;
     }
-    .login-panel .login-poster { padding-top: 1rem; }
-    .login-poster :is(img, canvas) { max-width: min(100%, 30svh); }
+    .login-poster :is(img, canvas) { max-width: min(100%, 35svh); }
     .login-content { padding: 22px clamp(16px, 6vw, 32px) 30px; }
     .login-toolbar, .login-content header { margin-bottom: 1.25rem; }
 }
 
 @media (width < 48rem) {
     .login-page { padding: 16px; }
-    .login-toolbar { gap: 10px; }
-    .login-poster :is(img, canvas) { max-width: min(100%, 26svh); }
+    #login-title { font-size: 1.6rem; }
+    .login-toolbar, .login-content header { margin-bottom: 1rem; }
+    .login-poster :is(img, canvas) { max-width: min(100%, 30svh); }
 }
 
-@media (width < 64rem) and (max-height: 660px) {
+@media (width < 58rem) and (max-height: 660px) {
     .login-panel .login-poster { display: none; }
 }
 

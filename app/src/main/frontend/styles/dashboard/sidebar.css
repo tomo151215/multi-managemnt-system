@@ -33,7 +33,7 @@
     width: 48px;
     height: 32px;
     fill: currentColor;
-    transition: transform 180ms ease;
+    transition: transform var(--ui-quick) var(--ui-ease);
 }
 
 .dashboard-menu-logo-core { fill: var(--color-primary); }
@@ -47,7 +47,7 @@
 
 .dashboard-menu-icon > * {
     transform-origin: center;
-    transition: opacity 160ms ease, transform 200ms ease;
+    transition: opacity var(--ui-quick), transform var(--ui-quick) var(--ui-ease);
 }
 
 .dashboard-menu-trigger[aria-expanded="true"] .dashboard-menu-logo-group,
@@ -69,9 +69,21 @@
 
 @media (prefers-reduced-motion: no-preference) {
     .dashboard-menu-trigger:is(:hover, :focus-visible) .dashboard-menu-icon { transform: scale(1.08); }
-    .dashboard-menu details[open] > .dashboard-submenu {
-        animation: submenu-open 160ms cubic-bezier(.2, 0, 0, 1);
+    .dashboard-menu a > svg, .sidebar-logout-button > svg {
+        transition: scale var(--ui-quick) var(--ui-ease);
     }
+    .dashboard-menu a:active > svg, .sidebar-logout-button:active > svg {
+        scale: .88;
+    }
+    .dashboard-menu details[open] > .dashboard-submenu {
+        animation: submenu-open 160ms var(--ui-ease);
+    }
+    .dashboard-menu a[aria-current="page"]::before {
+        animation: menu-select 180ms var(--ui-ease);
+    }
+}
+@keyframes menu-select {
+    from { transform: scale(.45); opacity: .25; }
 }
 @keyframes submenu-open {
     from { transform: translateY(-4px); opacity: .65; }
@@ -83,6 +95,10 @@
     overflow: hidden auto;
     padding: 12px 5px;
     overflow-anchor: none;
+    overscroll-behavior-y: contain;
+    scroll-padding-block: .75rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--shell-line) transparent;
 }
 
 .dashboard-menu > ul {
@@ -103,7 +119,7 @@
     font-size: .875rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 160ms, color 160ms;
+    transition: background-color var(--ui-quick), color var(--ui-quick);
 }
 
 .dashboard-menu > ul > li {position:relative}
@@ -117,15 +133,25 @@
     cursor:pointer;
     list-style:none;
     border-radius:10px;
+    transition: background-color var(--ui-quick);
 }
 .dashboard-menu summary::-webkit-details-marker { display: none; }
 .dashboard-menu :is(a, summary):hover { background: var(--color-base-100); }
 
 .dashboard-menu a[aria-current="page"] {
+    position: relative;
     --icon-face: var(--shell-selected);
     box-shadow: none;
     color: var(--shell-ink);
     background: var(--shell-selected);
+}
+
+.dashboard-menu a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    border-radius: 1rem;
+    background: var(--color-primary);
+    pointer-events: none;
 }
 
 .dashboard-menu summary::after {
@@ -137,7 +163,7 @@
     border: solid currentColor;
     border-width: 0 1.5px 1.5px 0;
     transform: rotate(45deg);
-    transition: transform 180ms;
+    transition: transform var(--ui-quick) var(--ui-ease);
 }
 
 .dashboard-menu details[open] > summary::after {
@@ -160,9 +186,9 @@
 }
 
 .dashboard-submenu.menu li a {
-    min-height: 40px;
+    min-height: 44px;
     line-height: 1.5;
-    padding: 6px 8px;
+    padding: 6px 10px;
     white-space: normal;
     overflow-wrap: anywhere;
     font-size: .85rem;
@@ -198,7 +224,7 @@
 .dashboard-menu [data-index] {white-space:normal;overflow-wrap:anywhere}
 .is-collapsed .dashboard-menu [data-index] {justify-content:center}
 
-/* 本文の状態色と対応するアクセント。選択中は輪郭と太字も使う。 */
+/* 本文の状態色と対応するアクセント。現在地の帯とフォーカスの輪郭を区別する。 */
 .dashboard-shell .dashboard-menu [data-index] { --menu-accent: #95bcff; }
 .dashboard-shell .dashboard-menu [data-index][data-menu-key="attendance"] { --menu-accent: #58e0be; }
 .dashboard-shell .dashboard-menu [data-index][data-menu-key="career"] { --menu-accent: #ffbd75; }
@@ -230,14 +256,29 @@
         background: var(--shell-selected);
         color:#fff;
         font-weight:700;
-        box-shadow: inset 0 0 0 1px #70dfcf;
+    }
+    .dashboard-menu a[aria-current="page"]::before {
+        inset: 25% auto 25% 0;
+        width: 4px;
+    }
+    .dashboard-menu > ul > li:has(details[open] [aria-current]) > [data-index] {
+        color: #fff;
+        font-weight: 700;
+    }
+    .dashboard-menu details[open] > summary {
+        color: var(--color-primary);
+    }
+    .dashboard-menu details:has([aria-current]) .dashboard-submenu {
+        border-inline-start-color: var(--color-primary);
     }
     .dashboard-shell .dashboard-submenu.menu {color:#d7e4ff}
-    .dashboard-shell .dashboard-submenu.menu li a {min-height:44px}
     .dashboard-shell .sidebar-logout-form {margin-inline:10px}
     .dashboard-shell .sidebar-logout-button {color:#ffb8bd; padding-inline:11px}
     .dashboard-shell .sidebar-logout-button:is(:hover,:focus-visible) {color:#fff}
-    .dashboard-shell .dashboard-sidebar :is(button,a,summary):focus-visible {outline-offset:-3px}
+    .dashboard-shell .dashboard-sidebar :is(button,a,summary):focus-visible {
+        outline: 2px solid #fff;
+        outline-offset: -3px;
+    }
 }
 @media (width < 64rem) {
     .dashboard-sidebar {
@@ -250,7 +291,10 @@
     }
     .dashboard-sidebar-top, .sidebar-logout-form, .dashboard-menu details,
     .dashboard-menu .dashboard-menu-label { display:none; }
-    .dashboard-menu { padding:4px max(3px,env(safe-area-inset-right)); overflow:clip; }
+    .dashboard-menu {
+        padding: 4px max(3px, env(safe-area-inset-right)) 4px max(3px, env(safe-area-inset-left));
+        overflow: clip;
+    }
     .dashboard-menu > ul { max-width:48rem; margin:auto; grid-template-columns:repeat(6,minmax(0,1fr)); gap:0; }
     .dashboard-menu [data-index] {
         flex-direction:column;
@@ -262,11 +306,13 @@
         line-height:1.25;
     }
     .dashboard-menu .dock-label { display:block; }
-    .dashboard-menu li:has([aria-current=page]) [data-index], .dashboard-menu [data-index][aria-current=page] {
-        background:var(--shell-selected);color:var(--shell-ink);
-    }
     .dashboard-shell .dashboard-menu li:has([aria-current]) [data-index] {
-        box-shadow: inset 0 0 0 1.5px var(--color-primary);
+        background: var(--shell-selected);
+        color: var(--shell-ink);
         font-weight: 700;
+    }
+    .dashboard-menu a[aria-current="page"]::before {
+        inset: 0 28% auto;
+        height: 3px;
     }
 }

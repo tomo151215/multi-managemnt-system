@@ -9,13 +9,13 @@
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
       <input type="hidden" name="operation" value="review">
       <input type="hidden" name="scope" value="${schedule.scope}">
-      <p class="quiet">1日だけ変更する場合は終了日を空欄にします。期間を指定すると、土日・祝日を含むすべての日に反映します。</p>
+      <p id="calendar-range-help" class="text-sm leading-6 text-base-content/85">1日だけ変更する場合は終了日を空欄にします。期間を指定すると、土日・祝日を含むすべての日に反映します。</p>
       <div class="grid gap-3 text-sm font-medium sm:grid-cols-3">
         <label class="grid min-w-0 gap-1">開始日
           <input class="input h-11 w-full" name="first" type="date" min="1000-04-01" max="9999-03-31" value="${schedule.date}" required>
         </label>
         <label class="grid min-w-0 gap-1">終了日（任意）
-          <input class="input h-11 w-full" name="last" type="date" min="1000-04-01" max="9999-03-31">
+          <input class="input h-11 w-full" name="last" type="date" min="1000-04-01" max="9999-03-31" aria-describedby="calendar-range-help">
         </label>
         <label class="grid min-w-0 gap-1">開校状態
           <select class="select h-11 w-full" name="kind">
@@ -39,28 +39,28 @@
           </label>
         </div>
       </fieldset>
-      <button class="btn btn-primary" type="submit">変更内容を確認</button>
+      <button class="btn btn-primary min-h-11 max-sm:w-full" type="submit">変更内容を確認</button>
     </form>
     <c:set var="hasItems" value="${false}"/>
     <c:forEach var="day" items="${schedule.days}">
       <c:forEach var="item" items="${day.items}">
         <c:if test="${not hasItems}"><h3 class="border-t border-base-300 pt-4 font-semibold">この月の登録済み予定を修正</h3></c:if>
         <c:set var="hasItems" value="${true}"/>
-        <form method="post" action="${editorUrl}" class="grid items-end gap-3 text-sm sm:grid-cols-[auto_10rem_1fr_auto]">
+        <form method="post" action="${editorUrl}" class="grid items-end gap-3 rounded-field border border-base-300 p-3 text-sm focus-within:border-primary motion-safe:transition-colors motion-safe:duration-150 md:grid-cols-[auto_10rem_minmax(0,1fr)_auto]">
           <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
           <input type="hidden" name="operation" value="edit">
           <input type="hidden" name="scope" value="${schedule.scope}">
           <input type="hidden" name="first" value="${day.date}">
           <input type="hidden" name="item" value="${item.id}">
           <input type="hidden" name="version" value="${item.version}">
-          <time datetime="${day.date}" class="font-semibold sm:pb-2">${day.date}</time>
+          <time datetime="${day.date}" class="font-semibold tabular-nums md:pb-2">${day.date}</time>
           <label class="min-w-0">予定種別
             <input name="itemKind" class="input mt-1 block w-full" maxlength="80" required value="<c:out value='${item.kind}'/>">
           </label>
           <label class="min-w-0">予定名
             <input name="name" class="input mt-1 block w-full" maxlength="180" required value="<c:out value='${item.name}'/>">
           </label>
-          <button class="btn" type="submit">更新<span class="sr-only">${day.date} <c:out value="${item.name}"/></span></button>
+          <button class="btn min-h-11" type="submit">更新<span class="sr-only">${day.date} <c:out value="${item.name}"/></span></button>
         </form>
       </c:forEach>
     </c:forEach>

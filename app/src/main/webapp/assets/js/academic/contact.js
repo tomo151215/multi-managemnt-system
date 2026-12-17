@@ -31,7 +31,9 @@ function update(panel) {
             item.textContent = field.dataset.recipientName;
             return item;
         }));
-        document.querySelector("[data-review-recipients]").hidden = fields.length === 0;
+        const review = panel.closest(".student-info-page").querySelector("[data-review-recipients]");
+        review.hidden = fields.length === 0;
+        review.querySelector("[data-review-count]").textContent = fields.length;
     }
     panel.querySelector("[data-contact-bcc]").hidden = fields.length < 2;
     const list = fields.map(field => field.value.trim());
@@ -78,8 +80,8 @@ if (typeof document !== "undefined") {
         if (event.target.matches("#contact-subject, #contact-body")) clearFeedback(event.target.closest("[data-contact]"));
     });
     document.addEventListener("click", async event => {
-        if (event.target.matches("[data-review-recipients]")) {
-            const panel = document.querySelector("[data-contact]");
+        if (event.target.closest("[data-review-recipients]")) {
+            const panel = event.target.closest(".student-info-page").querySelector("[data-contact]");
             panel.open = true;
             panel.scrollIntoView({block: "start"});
             panel.querySelector("#contact-subject").focus({preventScroll:true});

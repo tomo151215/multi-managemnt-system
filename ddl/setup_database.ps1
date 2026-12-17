@@ -22,13 +22,14 @@ if ($Database -in @('mysql','sys','information_schema','performance_schema','ndb
 $client = (Get-Command mysql.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 $utf8 = [Text.UTF8Encoding]::new($false,$true)
 
-# Resolve the repository manifests before connecting. Feeding a single batch makes
+# Resolve the schema manifest before connecting. Feeding a single batch makes
 # errors inside included files fatal, including client versions that continue on SOURCE.
-function Read-InstallBatch([string]$Manifest) {
+function Read-SchemaBatch {
+    $Manifest = 'schema/install.sql'
     $lines = [IO.File]::ReadAllLines((Join-Path $PSScriptRoot $Manifest),$utf8)
     $includes = @{}
     $batch = foreach ($line in $lines) {
-        if ($line -match '^SOURCE ((?:schema/(?:tables/)?|seed/|verify/)[a-z0-9_]+\.sql)$') {
+        if ($line -match '^SOURCE (schema/(?:tables/)?[a-z0-9_]+\.sql)$') {
             $name = $Matches[1]
             if ($includes.ContainsKey($name)) { throw "Duplicate SOURCE in ${Manifest}: $name" }
             $includes[$name] = $true
@@ -48,11 +49,7 @@ function Read-InstallBatch([string]$Manifest) {
             throw "Missing SOURCE in ${Manifest}: $relative"
         }
     }
-    $sql = $batch -join [Environment]::NewLine
-    if ($sql -match '(?im)^\s*(SOURCE\b|USE\s|(?:DROP|CREATE)\s+(?:DATABASE|SCHEMA)\b)') {
-        throw "Unexpected database or include command in $Manifest"
-    }
-    return $sql
+    return $batch -join [Environment]::NewLine
 }
 
 function Invoke-LocalMySql([string]$Sql) {
@@ -112,11 +109,17 @@ SELECT CONCAT_WS('|',@@server_uuid,@@port,@@read_only,
     return $fields
 }
 
-$schema = Read-InstallBatch 'schema/install.sql'
-$seed = Read-InstallBatch 'seed/install.sql'
+$schema = Read-SchemaBatch
+$staff = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'initial_staff.sql'),$utf8)
+$initial = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'verify/initial.sql'),$utf8)
 $acceptance = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'verify/acceptance.sql'),$utf8)
-if ($schema -notmatch 'CREATE TABLE' -or $seed -notmatch 'AS checks_passed' -or $seed -notmatch '(?m)^COMMIT;') {
-    throw 'Incomplete install manifests.'
+if ($schema -notmatch 'CREATE TABLE' -or $staff -notmatch 'INSERT INTO staff' -or
+    $initial -notmatch 'initial_ok' -or $acceptance -notmatch 'acceptance_ok') {
+    throw 'Incomplete installation SQL.'
+}
+$install = "$schema`nSTART TRANSACTION;`n$staff`n$initial`nCOMMIT;"
+if ("$install`n$acceptance" -match '(?im)^\s*(SOURCE\b|USE\s|(?:DROP|CREATE)\s+(?:DATABASE|SCHEMA)\b)') {
+    throw 'Unexpected database or include command in installation SQL.'
 }
 Write-Host "MySQL client: $client"
 if ($ResetDatabase) {
@@ -149,12 +152,14 @@ DEALLOCATE PREPARE preflight;
 
 if ($CheckOnly -or ($ResetDatabase -and $exists)) {
     $trial = 'mms_setup_' + [guid]::NewGuid().ToString('N')
-    Write-Host 'Checking the schema, fixtures and acceptance tests in an isolated database...'
+    Write-Host 'Checking the schema, initial staff and first registrations in an isolated database...'
     Invoke-LocalMySql "$guard`nCREATE DATABASE $trial $charset;" | Out-Null
     try {
-        $report = Invoke-LocalMySql "$guard`nUSE $trial;`n$schema`n$seed`n$acceptance"
-        if (!$report.Contains('acceptance_ok')) { throw 'Acceptance tests did not finish.' }
-        Write-Host ('Preflight passed. ' + [regex]::Match($report,'checks_passed=\d+').Value)
+        $report = Invoke-LocalMySql "$guard`nUSE $trial;`n$install`n$acceptance"
+        if (!$report.Contains('initial_ok') -or !$report.Contains('acceptance_ok')) {
+            throw 'Preflight tests did not finish.'
+        }
+        Write-Host 'Preflight passed.'
     } finally {
         Invoke-LocalMySql "$guard`nDROP DATABASE $trial;" | Out-Null
     }
@@ -181,9 +186,8 @@ CREATE DATABASE ``$Database`` $charset;
 } else {
     $prepare = ''
 }
-Write-Host "Installing 52 tables, business rules and demo data in $Database..."
-$report = Invoke-LocalMySql "$guard`n$prepare`nUSE ``$Database``;`n$schema`n$seed"
-if ($report -notmatch 'checks_passed=\d+') { throw 'The seed checks did not report success.' }
-Write-Host 'school_year  lessons  attendance_rows'
+Write-Host "Installing the schema and one staff account in $Database..."
+$report = Invoke-LocalMySql "$guard`n$prepare`nUSE ``$Database``;`n$install"
+if (!$report.Contains('initial_ok')) { throw 'Initial state verification did not finish.' }
 Write-Host $report
-Write-Host "Installed $Database. Students 60 / staff 10." -ForegroundColor Green
+Write-Host "Installed $Database. Students 0 / staff 1." -ForegroundColor Green

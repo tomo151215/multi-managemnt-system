@@ -4,6 +4,7 @@
 <div class="student-id">
   <button id="student-card" class="id-card" type="button" aria-pressed="false" aria-label="学生証の表裏を切り替える" aria-describedby="id-front" data-student-card data-active="${p.active}">
     <span class="id-face" id="id-front">
+      <span class="id-glint" aria-hidden="true"></span>
       <span class="id-line"><strong>学生証</strong><span>${record.year}年度</span><span class="badge badge-sm id-valid">${p.active?'有効':'無効'}</span></span>
       <span class="id-person">
         <c:choose>

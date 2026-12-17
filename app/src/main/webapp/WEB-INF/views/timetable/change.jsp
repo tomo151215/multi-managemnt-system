@@ -16,7 +16,7 @@
       <label class="grid min-w-0 gap-2 text-sm font-semibold max-sm:flex-1">対象日
         <input class="input h-11 w-full sm:w-44" type="date" name="date" value="${plan.date}" min="1000-04-01" max="9999-03-31" required data-change-date>
       </label>
-      <button class="btn" type="submit">日付変更</button>
+      <button class="btn min-h-11" type="submit">日付変更</button>
     </form>
     <c:if test="${plan.dayKind == 'OPEN' and not empty plan.courses}">
       <form action="${changesUrl}" method="get" class="flex min-w-0 flex-1 flex-wrap items-end gap-2 max-sm:basis-full" data-change-course>
@@ -30,7 +30,7 @@
             </c:forEach>
           </select>
         </label>
-        <button class="btn btn-primary" type="submit">表示</button>
+        <button class="btn btn-primary min-h-11" type="submit">表示</button>
       </form>
     </c:if>
     <p class="quiet basis-full" data-filter-help role="status" hidden>変更した条件で表示してから授業を編集してください。</p>
@@ -43,7 +43,7 @@
     <c:when test="${empty plan.placements or empty plan.slots}"><p>時限または週時間割の配置が未設定です。</p></c:when>
     <c:otherwise>
       <div class="space-y-2">
-        <h2 class="break-words text-lg font-bold" data-change-title>${plan.date}　<c:out value="${selectedCourse.label}"/></h2>
+        <h2 class="break-words text-lg font-bold" data-change-title><time datetime="${plan.date}" class="whitespace-nowrap text-primary tabular-nums">${plan.date}</time>　<c:out value="${selectedCourse.label}"/></h2>
         <c:if test="${not selectedCourse.ready}"><p class="quiet">履修または週時間割の設定が未完了です。</p></c:if>
         <p class="quiet">対象日の授業だけを変更します。振替・追加には同じ学期課程の週時間割から配置を選びます。試験・行事に変更する場合も、採用した配置の教員・教室・履修者が引き継がれます。</p>
       </div>
@@ -68,8 +68,8 @@
             <c:choose>
               <c:when test="${slot.locked}"><p class="text-sm font-semibold">出欠記録があるため変更できません。</p></c:when>
               <c:otherwise>
-                <details class="collapse collapse-arrow border border-base-300">
-                  <summary class="collapse-title min-h-11 py-3 text-sm font-semibold text-primary"
+                <details class="collapse collapse-arrow border border-base-300 open:border-primary/60 focus-within:border-primary motion-safe:transition-colors motion-safe:duration-150">
+                  <summary class="collapse-title min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary hover:bg-base-200"
                            aria-describedby="change-slot-${index.index}">${blank ? '授業を追加' : 'この配置を変更'}</summary>
                   <form method="post" action="${changesUrl}" hx-boost="false" class="collapse-content space-y-4" data-change-slot data-original="${slot.original}">
                     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
@@ -107,7 +107,7 @@
                         <input class="input mt-1 block w-full" type="text" name="eventName" maxlength="180">
                       </label>
                     </div>
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap gap-3 border-t border-base-300 pt-4 [&>button]:min-h-11 max-sm:[&>button]:w-full">
                       <button type="submit" class="btn btn-primary" name="action" value="SAVE">${blank ? '追加する' : '変更を保存'}</button>
                       <c:if test="${slot.changeId != 0}">
                         <button type="submit" class="btn btn-outline" name="action" value="RESTORE" formnovalidate>${slot.original == 0 ? '追加を取り消す' : '週時間割に戻す'}</button>
@@ -123,18 +123,18 @@
           </section>
         </c:forEach>
       </div>
-      <dialog id="change-review" class="modal workspace-dialog" aria-labelledby="change-review-title" hx-boost="false">
+      <dialog id="change-review" class="modal workspace-dialog" aria-labelledby="change-review-title" aria-describedby="change-review-target" hx-boost="false">
         <form method="dialog" class="modal-box">
           <header class="dialog-head"><h2 id="change-review-title">日別変更の確認</h2></header>
           <div class="dialog-body space-y-4 break-words">
-            <p class="font-semibold" data-review-target></p>
-            <dl class="space-y-2">
-              <dt class="quiet">変更前</dt><dd data-review-before></dd>
-              <dt class="quiet">変更後</dt><dd class="font-semibold" data-review-after></dd>
+            <p id="change-review-target" class="font-semibold tabular-nums" data-review-target></p>
+            <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-field bg-base-200 p-4 text-sm leading-6">
+              <dt class="font-medium">変更前</dt><dd data-review-before></dd>
+              <dt class="font-bold text-primary">変更後</dt><dd class="font-bold" data-review-after></dd>
             </dl>
             <div class="modal-action flex-wrap gap-2">
-              <button class="btn" value="back" autofocus>戻る</button>
-              <button class="btn btn-primary" value="confirm" data-review-action></button>
+              <button class="btn min-h-11" value="back" autofocus>戻る</button>
+              <button class="btn btn-primary min-h-11" value="confirm" data-review-action></button>
             </div>
           </div>
         </form>

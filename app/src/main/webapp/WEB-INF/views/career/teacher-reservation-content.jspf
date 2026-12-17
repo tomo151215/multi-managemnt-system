@@ -11,14 +11,14 @@
 <section class="space-y-4 workspace-panel">
   <div class="workspace-head">
     <h2>${staffView ? '校内会場の代理予約' : '校内会場予約'}</h2>
-    <nav class="join" aria-label="予約週の移動">
+    <nav class="join tabular-nums" aria-label="予約週の移動">
       <c:if test="${monday.year>1000}"><a class="join-item btn text-lg" aria-label="前の週" href="${careerUrl}?tab=${bookingTab}&amp;date=${monday.minusWeeks(1)}&amp;room=${bookingWeek.selected}${bookingSelection>0?'&amp;selection=':''}${bookingSelection>0?bookingSelection:''}">‹</a></c:if>
       <span class="join-item btn pointer-events-none">${monday} 〜 ${monday.plusDays(4).monthValue}/${monday.plusDays(4).dayOfMonth}</span>
       <c:if test="${monday.year<9999}"><a class="join-item btn text-lg" aria-label="次の週" href="${careerUrl}?tab=${bookingTab}&amp;date=${monday.plusWeeks(1)}&amp;room=${bookingWeek.selected}${bookingSelection>0?'&amp;selection=':''}${bookingSelection>0?bookingSelection:''}">›</a></c:if>
     </nav>
   </div>
   <c:if test="${staffView and bookingSelection>0}">
-    <div class="workspace-head text-sm">
+    <div class="workspace-head rounded-field border-s-4 border-primary bg-primary/5 p-3 text-sm">
       <c:choose>
         <c:when test="${not empty selectedStage}">
           <div class="min-w-0 wrap-anywhere">
@@ -61,7 +61,7 @@
                 <input type="hidden" name="selection" value="${b.selection}"><input type="hidden" name="version" value="${b.version}">
                 <input type="hidden" name="day" value="${b.date}">
                 <p>予定中の選考は日時を残して会場を「未定」に戻します。実施済みの選考記録はそのままです。</p>
-                <label><input type="checkbox" name="confirm" value="1" required class="checkbox"> この予約を取り消す</label>
+                <label class="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" name="confirm" value="1" required class="checkbox checkbox-error"> この予約を取り消す</label>
                 <button class="btn btn-error btn-soft">予約を取り消す</button>
               </form>
             </ui:panel>
@@ -93,7 +93,7 @@
   </c:choose>
   <c:set var="hours" value="${bookingWeek.getHours()}"/>
   <c:if test="${not empty bookingWeek.days}">
-    <div class="slot-agenda">
+    <div class="slot-agenda tabular-nums">
       <c:forEach var="d" items="${bookingWeek.days}" varStatus="i">
         <section>
           <h3>${d.day.monthValue}/${d.day.dayOfMonth}（${['月','火','水','木','金'][i.index]}）</h3>
@@ -118,7 +118,7 @@
         </section>
       </c:forEach>
     </div>
-    <div class="week-slots" role="region" aria-label="会場の週間予定" tabindex="0">
+    <div class="week-slots tabular-nums" role="region" aria-label="会場の週間予定" tabindex="0">
       <table>
         <caption class="sr-only">利用時間を選ぶと、選考を指定して予約できます。</caption>
         <thead><tr><th scope="col">時刻</th>

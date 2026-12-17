@@ -10,7 +10,7 @@
           </c:if>
         </svg>
       </c:if>
-      <span><span>${metric[2]}</span><c:choose>
+      <span><span class="plot-label">${metric[2]}</span><c:choose>
         <c:when test="${metric[3]!=null}"><strong><fmt:formatNumber value="${metric[3]}" minFractionDigits="2" maxFractionDigits="2"/><small>${metric[4]}</small></strong></c:when>
         <c:otherwise><b class="block">${metric[0]=='attendance'?'実績なし':'公開成績なし'}</b></c:otherwise>
       </c:choose></span>

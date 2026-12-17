@@ -6,7 +6,7 @@
          data-active-tab="<c:out value='${empty activeTab ? param.tab : activeTab}' />"
          data-page-title="<c:out value='${pageTitle}' />">
     <c:if test="${not customPageHeading}">
-        <h1 tabindex="-1" data-page-heading class="mb-5 text-2xl font-bold tracking-tight">
+        <h1 tabindex="-1" data-page-heading class="workspace-title">
             <c:out value="${pageTitle}" />
         </h1>
     </c:if>

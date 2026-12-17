@@ -94,9 +94,29 @@
 </c:if>
 </div>
 <c:if test="${staffView and empty stats and not empty support}">
-    <div>
-        <h3 class="font-bold"><span>${supportFiltered?'絞り込み後の在籍生徒':'在籍生徒の就活状況'}</span>　${fn:length(support)} <span>人</span></h3>
+    <div class="support-distribution min-w-0">
+        <h3 class="flex flex-wrap items-baseline justify-between gap-2 font-bold">
+            <span>${supportFiltered?'絞り込み後の在籍生徒':'在籍生徒の就活状況'}</span>
+            <span class="tabular-nums text-sm"><b class="text-xl">${fn:length(support)}</b> <span>人</span></span>
+        </h3>
         <div class="chart-box"><canvas data-chart="support" aria-label="支援対象者の応募・現在の内定・累計内定の人数分布" role="img"></canvas></div>
+        <%-- グラフと同じ集計値を、色やホバーに依存せず読める凡例として表示。 --%>
+        <table class="table table-sm tabular-nums text-right" data-distribution data-no-translate hidden>
+            <caption class="sr-only"></caption>
+            <thead>
+                <tr><th scope="col" class="text-left"></th><th scope="col"></th><th scope="col"></th><th scope="col"></th></tr>
+            </thead>
+            <tbody>
+                <c:forEach var="groupIndex" begin="0" end="3">
+                    <tr>
+                        <th scope="row" class="text-left">
+                            <button class="btn btn-ghost btn-sm" type="button" data-series="${groupIndex}" disabled></button>
+                        </th>
+                        <td></td><td></td><td></td>
+                    </tr>
+                </c:forEach>
+            </tbody>
+        </table>
     </div>
 </c:if>
 </div>

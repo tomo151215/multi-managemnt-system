@@ -14,9 +14,12 @@
     gap:10px 16px;border-bottom:1px solid var(--seam);padding-block:15px;
 }
 .roll-lessons li:last-child {border-bottom:none;padding-bottom:0}
+.roll-lessons li:focus-within h4 {color:var(--tone-class)}
+.staff-attendance .progress {color:var(--tone-class)}
 .roll-time span:last-child {display:block}
 .roll-action {display:flex;align-items:center;gap:10px 20px;justify-content:space-between;flex-wrap:wrap}
-.roll-action .btn {width:8rem}
+.roll-action .btn {min-width:8rem;max-width:100%;height:auto;padding-block:8px}
+.roll-action:has([data-kind=UNCONFIRMED]) .btn {border-color:var(--tone-class);color:var(--tone-class)}
 .roll-check {display:flex;align-items:center;gap:10px;min-height:44px;font-size:.9rem;cursor:pointer}
 .roll-check input {flex:none}
 .roll-periods,.roll-unseated {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));gap:12px}
@@ -26,7 +29,9 @@
     display:flex;flex-wrap:wrap;gap:6px 22px;margin-block:14px;padding-block:12px;
     border-block:1px solid var(--seam);
 }
-.roll-totals>span {white-space:nowrap}
+.roll-totals>span {display:inline-flex;align-items:baseline;gap:.45rem;white-space:nowrap}
+.roll-totals b {font-size:1rem}
+.roll-totals [data-count="UNCONFIRMED"],[data-roll-unsaved] strong {color:var(--tone-job)}
 .roll-table {border-spacing:6px}
 .roll-table.table td,.roll-unseated li {
     text-align:center;border-radius:10px;border:1px solid var(--seam);background:var(--wash);
@@ -34,8 +39,20 @@
 }
 .roll-table.table td:not(:has([data-attendance-pupil])) {background:transparent;color:var(--faint);border-style:dashed}
 [data-attendance-pupil] {display:grid;align-items:center;gap:4px;min-width:0;font-size:.9rem}
-[data-attendance-pupil]:has(select:enabled) {cursor:pointer}
-[data-attendance-pupil] .btn {min-width:0;padding-inline:3px}
+[data-attendance-pupil] .btn {min-width:0;height:auto;padding:6px 3px;white-space:normal}
+[data-attendance-pupil] :is(.btn,.select) {scroll-margin-block:6rem}
+[data-attendance-pupil]:focus-within .roll-number {color:var(--tone-class);font-weight:700}
+[data-attendance-pupil]:has([data-changed]:not([hidden])) .select {
+    border-inline-start:4px solid var(--tone-job);
+}
+[data-attendance-pupil] .select:user-invalid:not(:focus) {outline:2px solid var(--color-error);outline-offset:2px}
+.roll-periods label:has(option:checked:not([value=""])) {color:var(--tone-class);font-weight:700}
+@media (prefers-reduced-motion:no-preference) {
+    [data-cycle-attendance]:enabled {transition:scale var(--ui-quick) var(--ui-ease)}
+    [data-cycle-attendance]:enabled:active {scale:.97}
+    [data-changed]:not([hidden]) {animation:roll-change var(--ui-quick) var(--ui-ease)}
+    @keyframes roll-change {from {opacity:.4}}
+}
 [data-attendance-pupil] .btn:disabled {color:var(--color-base-content);background:transparent}
 [data-attendance-pupil] .select {font-weight:700}
 [data-attendance-pupil] option {color:var(--color-base-content)}

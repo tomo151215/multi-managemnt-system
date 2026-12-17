@@ -7,8 +7,8 @@
     </div>
     <c:if test="${fn:length(a.subjects) gt 1}">
       <div class="subject-tools">
-        <input type="search" class="input" data-subject-query aria-label="科目名で検索" placeholder="科目名で検索">
-        <select class="select" data-subject-order aria-label="並べ替え">
+        <input type="search" class="input" data-subject-query aria-label="科目名で検索" placeholder="科目名で検索" aria-controls="subject-plots">
+        <select class="select" data-subject-order aria-label="並べ替え" aria-controls="subject-plots">
           <option value="name">科目名順</option>
           <option value="rate">出席率の低い順</option>
           <option value="absence">欠席の多い順</option>
@@ -32,7 +32,7 @@
       <button type="button" class="btn btn-outline" data-subject-reset>絞り込みを解除</button>
     </div>
   </c:if>
-  <div class="subject-plots">
+  <div class="subject-plots" id="subject-plots">
     <c:forEach var="subject" items="${a.subjects}" varStatus="order">
       <c:set var="total" value="${subject.getEstimatedTotal()}"/>
       <c:set var="needed" value="${subject.getStillRequired()}"/>
@@ -42,7 +42,7 @@
       <c:set var="shortfall" value="${needed gt subject.remaining}"/>
       <c:set var="warning" value="${subject.isProjectionBelowTarget()}"/>
       <c:set var="outlookTone" value="${not forecast?'UNSET':shortfall?'ABSENT':warning?'LATE':subject.total==0?'EXCUSED':'PRESENT'}"/>
-      <article class="workspace-panel" data-kind="${outlookTone}" data-animate="attendance-subject"
+      <article class="workspace-panel" aria-labelledby="attendance-course-${order.index}" data-kind="${outlookTone}" data-animate="attendance-subject"
                data-position="${order.index}" data-rate="${subject.total gt 0 ? subject.credited / subject.total : ''}" data-absence="${subject.absent}">
         <header>
           <h3 id="attendance-course-${order.index}" data-no-translate><c:out value="${subject.name}"/></h3>
@@ -70,7 +70,17 @@
               </figcaption>
               <svg class="attendance-bullet" viewBox="0 0 100 34" preserveAspectRatio="none" aria-hidden="true">
                 <rect class="plot-track" y="10" width="100" height="14" rx="1.1"/>
-                <rect class="plot-room" x="${earned}" y="10" width="${remainingWidth}" height="14"/>
+                <c:if test="${subject.remaining gt 0}">
+                  <defs>
+                    <pattern id="room-hatch-${order.index}" patternUnits="userSpaceOnUse" width="3" height="8">
+                      <path d="M0 8 3 0" stroke="currentColor" stroke-opacity=".55" vector-effect="non-scaling-stroke"/>
+                    </pattern>
+                  </defs>
+                  <g class="plot-room">
+                    <rect x="${earned}" y="10" width="${remainingWidth}" height="14"/>
+                    <rect x="${earned}" y="10" width="${remainingWidth}" height="14" fill="url(#room-hatch-${order.index})"/>
+                  </g>
+                </c:if>
                 <rect class="plot-earned" y="10" width="${earned}" height="14"/>
                 <line class="plot-threshold" x1="${target}" y1="4" x2="${target}" y2="30" vector-effect="non-scaling-stroke"/>
                 <c:if test="${subject.total gt 0 and subject.remaining gt 0}">

@@ -105,6 +105,7 @@
 .school-day .school-term {margin-inline-start: auto}
 .week-scroll-hint {display: none}
 .schedule-current {font-weight: 700; color: var(--color-primary); font-size: .8rem}
+.schedule-page :is(.schedule-period, .class-hours, .lesson-controls, .month-grid, .annual-grid) {font-variant-numeric: tabular-nums}
 .school-day .schedule-current {margin-inline-end: .25rem}
 .schedule-badge {
     height: auto;
@@ -181,7 +182,12 @@
 .class-grid.day .schedule-badge {justify-self: center}
 .class-grid.day svg {grid-column: -2; color: var(--schedule-ink)}
 .class-grid.week {min-width: 44rem}
-.class-scroll:has(.week) {border-radius: 12px}
+.class-scroll:has(.week) {
+    border-radius: 12px;
+    overscroll-behavior-inline: contain;
+    scrollbar-color: var(--schedule-ink) var(--wash);
+}
+.schedule-page .class-scroll:focus-visible {outline-offset: 2px}
 .class-grid.week tr > * + * {border-left: 1px solid var(--seam)}
 .class-grid.week .class-rest {width: 4rem}
 .class-grid.week tr > th:first-child {
@@ -220,6 +226,25 @@
 .class-grid.day td {height: 1px}
 .class-grid .class-slot:only-of-type {height: 100%}
 .class-grid.week tbody td[data-kind=OPEN] {background: var(--paper)}
+.class-grid.week tbody td.class-today {background: color-mix(in srgb, var(--color-primary) 7%, var(--paper))}
+.lesson-phase, .lesson-phase > span {display: none}
+.lesson-phase[data-phase] {
+    display: inline-block;
+    margin-inline-end: .5rem;
+    color: var(--schedule-ink);
+    font-size: .78rem;
+    font-weight: 700;
+}
+.lesson-phase[data-phase=current] {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    padding: .08rem .35rem;
+    border-radius: 4px;
+}
+.lesson-phase[data-phase=current] > :first-child,
+.lesson-phase[data-phase=next] > :last-child {display: inline}
+.class-grid.week .lesson-phase[data-phase] {display: block; width: fit-content; margin: 0 auto .15rem}
+.class-grid .class-slot:has([data-phase=current]) {background: color-mix(in srgb,var(--color-primary) 12%,var(--paper))}
 .class-grid.week .class-slot {
     grid-template-columns: minmax(0, 1fr);
     min-height: 5.8rem;
@@ -248,6 +273,14 @@
 .class-grid.week th a:hover {box-shadow: inset 0 0 0 2px var(--schedule-ink)}
 .schedule-page .class-grid.week th a:focus-visible {outline-color: currentColor; outline-offset: -4px}
 .schedule-page .class-slot:focus-visible {outline-offset: -2px}
+.class-grid tr:focus-within > th[scope=row] {background: var(--wash)}
+@media (prefers-reduced-motion: no-preference) {
+    .schedule-page :is(.class-slot, .schedule-period .btn, .lesson-controls .btn) svg {
+        transition: transform var(--ui-quick) var(--ui-ease);
+    }
+    .schedule-page :is(.class-slot, #schedule-next, [data-lesson-next]):is(:focus-visible, :hover):not(:disabled) svg {transform: translateX(2px)}
+    .schedule-page :is(#schedule-prev, [data-lesson-prev]):is(:focus-visible, :hover):not(:disabled) svg {transform: translateX(-2px)}
+}
 .schedule-empty {padding: 2rem 1rem; text-align: center; color: var(--faint); text-wrap: balance}
 .schedule-notes {
     display: flex;
@@ -296,6 +329,9 @@
 .schedule-page .month-cell .tone-chip {background: var(--tone); color: var(--paper); font-weight: 600; white-space: normal; overflow-wrap: anywhere}
 .schedule-page .annual-grid section > a {min-height: 44px}
 .schedule-page .annual-month button {position: relative; min-height: 38px; padding-block-end: 4px; scroll-margin-block: .5rem}
+@media (pointer: coarse) {
+    .schedule-page .annual-month button {min-height: 44px}
+}
 .schedule-page .annual-month button i {
     position: absolute;
     inset: auto 0 4px;

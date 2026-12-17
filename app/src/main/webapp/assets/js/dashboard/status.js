@@ -100,6 +100,8 @@ function render() {
     const label = mode < 2
         ? renderTime(now, language)
         : renderWeather(content, weather.value, now, mode === 3, en);
+    if (mode >= 2 && (loading || weather.expired)) status.setAttribute("aria-busy", "true");
+    else if (status.hasAttribute("aria-busy")) status.removeAttribute("aria-busy");
     const next = en ? ["Time", "Today's weather", "3-day forecast", "Date"]
         : ["時刻", "今日の天気", "3日間の天気", "日付"];
     status.title = (en ? "Show " : "次の表示　") + next[mode];

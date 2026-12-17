@@ -1,10 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
-<form method="get" action="${directoryUrl}" aria-label="生徒の検索条件"
+<form method="get" action="${directoryUrl}" role="search" aria-label="生徒の検索条件"
       class="workspace-panel directory-filters grid grid-cols-2 items-end gap-3 text-sm md:grid-cols-4 xl:grid-cols-6">
   <c:if test="${not empty param.section}"><input type="hidden" name="section" value="<c:out value='${param.section}'/>"></c:if>
   <label class="col-span-2 grid gap-1.5 font-medium">
     学籍番号・氏名・所属
-    <input type="search" class="input w-full font-normal" name="q" maxlength="201"
+    <input type="search" class="input w-full font-normal" name="q" maxlength="201" enterkeyhint="search"
            value="<c:out value='${search.query}' />" placeholder="ふりがな・学科・コース・クラス">
   </label>
   <label class="grid gap-1.5 font-medium">
@@ -39,8 +39,13 @@
     </select>
   </label>
   <div class="col-span-2 flex items-center gap-2 md:justify-end xl:col-span-6">
-    <button type="submit" class="btn btn-primary flex-1 md:flex-none">生徒を検索</button>
+    <button type="submit" class="btn btn-primary min-h-11 flex-1 md:flex-none">
+      <svg aria-hidden="true" class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/>
+      </svg>
+      <span>生徒を検索</span>
+    </button>
     <c:url var="resetDirectory" value="/app/academic/students"><c:if test="${focusedRecord}"><c:param name="section" value="${param.section}"/></c:if></c:url>
-    <a href="<c:out value='${resetDirectory}'/>" class="btn btn-ghost">条件を解除</a>
+    <a href="<c:out value='${resetDirectory}'/>" class="btn btn-ghost min-h-11">条件を解除</a>
   </div>
 </form>

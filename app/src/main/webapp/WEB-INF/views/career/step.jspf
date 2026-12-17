@@ -50,15 +50,18 @@
         <c:if test="${not empty step.room}">
             <p class="quiet md:col-span-2">予約中の教室　<strong data-current-name><c:out value="${step.roomName}"/></strong>。会場を学校以外に変更するか、日時を未定にして保存すると、今の予約を取り消します。</p>
         </c:if>
-        <fieldset data-room-chooser class="room-chooser md:col-span-2" hidden>
-            <legend>校内会場予約</legend>
-            <button class="btn btn-sm btn-ghost" type="button" data-refresh-rooms>空きを再確認</button>
-            <p role="status"></p>
+        <fieldset data-room-chooser class="room-chooser group/rooms min-w-0 md:col-span-2" hidden>
+            <legend class="font-semibold">校内会場予約</legend>
+            <button class="btn btn-ghost min-h-11" type="button" data-refresh-rooms>
+                <span aria-hidden="true" class="loading loading-spinner loading-xs hidden group-has-[.htmx-request]/rooms:inline-block motion-reduce:invisible"></span>
+                <span>空きを再確認</span>
+            </button>
+            <p role="status" aria-atomic="true" class="min-h-6 tabular-nums group-data-error/rooms:font-semibold group-data-error/rooms:text-error"></p>
             <div class="room-options" hx-get="<c:url value='/app/career/availability'/>"
                  hx-trigger="rooms" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace"
                  hx-include="closest form" hx-params="step,starts,ends" hx-push-url="false"></div>
         </fieldset>
-        <p role="alert" data-step-error class="text-error md:col-span-2" hidden></p>
+        <p role="alert" data-step-error class="alert alert-soft alert-error md:col-span-2" hidden></p>
         <button class="btn btn-primary md:col-span-2" name="operation" value="step">予定を保存</button>
     </form>
 </ui:panel>

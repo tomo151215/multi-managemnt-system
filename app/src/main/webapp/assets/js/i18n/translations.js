@@ -1042,6 +1042,7 @@
         "WEBテスト":"Online test", "筆記試験":"Written test", "最終面接":"Final interview",
         "1次面接":"First interview", "2次面接":"Second interview", "3次面接":"Third interview", "4次面接":"Fourth interview",
         "授業詳細":"Class details", "前の授業":"Previous class", "次の授業":"Next class",
+        "進行中":"Now", "次の予定":"Next",
         "教室":"Room", "担当教員":"Instructor", "クラス":"Class", "通常授業":"Class",
         "朝HR":"AM HR", "ホームルーム":"Homeroom", "試験":"Exam", "行事":"Event", "教室未定":"Room TBD",
         "担当未定":"Instructor TBD", "時間未設定":"Time TBD", "未確定":"Pending",

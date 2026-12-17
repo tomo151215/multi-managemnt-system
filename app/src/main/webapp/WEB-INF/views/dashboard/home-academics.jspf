@@ -21,7 +21,10 @@
           <div>
             <span class="tone-chip">${subject.getOutlook()}</span>
             <c:if test="${subject.ready and not subject.yearClosed and subject.getEstimatedTotal() gt 0}">
-              <span class="quiet"><span>残り見込み</span> ${subject.remaining} · <span>あと必要</span> ${needed} <span>コマ</span></span>
+              <span class="quiet home-remaining">
+                <span><span>残り見込み</span> ${subject.remaining}</span>
+                <span><span>あと必要</span> <strong>${needed}</strong> <span>コマ</span></span>
+              </span>
             </c:if>
           </div>
           <c:if test="${signal=='LATE'}"><p class="ink">今のペースでは必要数に届きません。</p></c:if>

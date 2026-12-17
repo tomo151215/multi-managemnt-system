@@ -30,7 +30,10 @@
               <c:if test="${entry.key != 'student'}"><c:param name="${entry.key}" value="${entry.value}" /></c:if>
             </c:forEach>
           </c:url>
-          <a class="link inline-flex items-center min-h-11 underline-offset-4" hx-target="#dashboard-page" href="<c:out value='${backToDirectory}' />">生徒一覧に戻る</a>
+          <a class="link inline-flex items-center gap-2 min-h-11 underline-offset-4" hx-target="#dashboard-page" href="<c:out value='${backToDirectory}' />">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+            生徒一覧に戻る
+          </a>
         </c:if>
       </header>
       <c:if test="${fullRecord}"><%@ include file="me/profile.jspf" %></c:if>
@@ -38,7 +41,7 @@
         <form method="get" action="${meUrl}" id="student-year-form" hx-target="#student-year" hx-get="${meUrl}" hx-trigger="change, submit" class="flex flex-wrap items-center gap-2">
           <%@ include file="me/record-context.jspf" %>
           <label for="record-year" class="text-sm font-semibold">表示年度</label>
-          <select id="record-year" name="year" class="select w-auto">
+          <select id="record-year" name="year" class="select min-h-11 w-auto font-semibold tabular-nums" aria-controls="student-year">
             <c:forEach var="y" items="${record.years}">
               <option value="${y}" ${y == record.year ? 'selected' : ''}>${y}年度</option>
             </c:forEach>

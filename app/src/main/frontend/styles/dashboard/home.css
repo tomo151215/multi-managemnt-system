@@ -65,6 +65,12 @@
 .home-agenda [data-time-phase=past] .agenda-time {color:var(--faint)}
 .home-agenda [data-time-phase=next] [data-time-state] {color:var(--tone);font-weight:700}
 .home-agenda [data-time-phase=next] .agenda-pin {background:var(--tone)}
+.home-agenda [data-time-phase=current] {
+    background:color-mix(in srgb,var(--tone) 7%,var(--paper));
+    border-radius:10px;box-shadow:0 0 0 6px color-mix(in srgb,var(--tone) 7%,var(--paper));
+}
+.home-agenda li[data-time-phase=current] .agenda-detail,
+.home-agenda li[data-time-phase=current]+li .agenda-detail {border-top-color:transparent}
 .home-agenda [data-time-phase=current] .agenda-pin {background:var(--tone);box-shadow:0 0 0 5px color-mix(in srgb,var(--tone) 16%,var(--paper))}
 .home-agenda [data-time-phase=current] .agenda-time time {color:var(--tone)}
 .home-agenda [data-time-phase=current] [data-time-state] {background:var(--tone);color:var(--paper);padding:2px 8px;border-radius:6px;font-weight:700}
@@ -120,7 +126,11 @@
     display:grid;grid-template-columns:minmax(0,1fr);align-content:space-between;gap:16px;padding:clamp(16px,5cqi,28px);
     background:linear-gradient(124deg,#17294a,#184572 68%,#09596b);color:#fff;border-radius:inherit;
     box-shadow:0 8px 20px -12px #12325c73;font-size:.93rem;
-    backface-visibility:hidden;transition:transform .42s cubic-bezier(.24,.8,.26,1)
+    backface-visibility:hidden;
+}
+.id-glint {
+    position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:0;
+    background:linear-gradient(112deg,transparent 30%,#c1fff72e 46%,#f8fffe44 48%,transparent 64%);
 }
 .id-face::before,.id-face::after {
     position:absolute;content:"";z-index:-1;width:142%;height:108%;left:16%;bottom:-52%;
@@ -153,6 +163,14 @@
 .id-reverse>span:not(.id-line) b {margin-top:4px;font-size:1rem}
 .id-card[aria-pressed=true] #id-front {transform:rotateY(180deg)}
 .id-card[aria-pressed=true] #id-back {transform:rotateY(0)}
+@media (prefers-reduced-motion:no-preference) {
+    .id-card:not([data-concealed]) .id-face {transition:transform .33s cubic-bezier(.4,.06,.2,1)}
+    .id-flip::before,.home-day .home-link::after,.agenda-job::after {transition:transform var(--ui-quick) var(--ui-ease)}
+    .id-card:is(:hover,:focus-visible) .id-flip::before {transform:rotate(45deg)}
+    .home-day .home-link:is(:hover,:focus-visible)::after,.agenda-job:is(:hover,:focus-visible)::after {
+        transform:translateX(3px) rotate(45deg)
+    }
+}
 @container (width < 29rem) {
     .id-facts {grid-template-columns:fit-content(36%) minmax(0,1fr);gap:5px 14px}
     .id-face {gap:12px;font-size:.9rem}
@@ -166,12 +184,23 @@
     .id-line strong {font-size:1.04rem}
     .id-line:lang(en)>span:not(.id-valid) {order:3;flex-basis:100%;font-size:.8rem}
 }
-.home-plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;container-type:inline-size}
-.home-plots>a {display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;min-height:44px;font-size:.86rem;color:var(--faint)}
-.home-plots>a+a {border-left:1px solid var(--seam)}
-.home-plots svg {width:clamp(42px,15cqi,74px);flex:none;stroke:var(--seam);fill:none;stroke-width:7;transform:rotate(-90deg)}
+.portal-home .home-plots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;padding:6px;container-type:inline-size}
+.home-plots>a {
+    position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(6px,2.5cqi,12px);
+    min-width:0;min-height:72px;padding:10px 6px;font-size:.86rem;border-radius:10px;
+    transition:background-color var(--ui-quick) var(--ui-ease);
+}
+.home-plots>a+a::before {content:"";position:absolute;inset:15% auto 15% -1px;border-left:1px solid var(--seam)}
+.portal-home .home-plots>a:is(:hover,:focus-visible) {background:color-mix(in srgb,var(--tone) 7%,var(--paper));text-decoration:none}
+.home-plots .plot-label {font-weight:600;text-wrap:balance}
+.home-plots .plot-label::after {
+    content:"";display:inline-block;width:.48em;height:.48em;vertical-align:.15em;
+    margin-inline:.45em .2em;border:solid var(--tone);border-width:2px 2px 0 0;transform:rotate(45deg);
+}
+.home-plots svg {width:clamp(42px,14cqi,68px);flex:none;stroke:var(--seam);fill:none;stroke-width:7;transform:rotate(-90deg)}
 .home-plots .plot-arc {stroke:var(--tone)}
-.home-plots strong {display:block;font-size:clamp(1.22rem,5cqi,1.56rem);color:var(--tone);line-height:1.25}
+.home-plots strong {display:block;font-size:clamp(1.22rem,5.5cqi,1.65rem);color:var(--tone);line-height:1.25;white-space:nowrap}
+.home-plots b {margin-top:3px;font-size:.85rem;color:var(--faint)}
 .home-plots small {font-size:.82rem;margin-left:2px}
 @container (width < 22rem) {
     .home-plots>a {flex-direction:column;text-align:center;gap:6px}
@@ -192,7 +221,7 @@
     background:color-mix(in srgb,var(--tone-job) 8%,var(--paper));color:var(--tone-job);
     padding:12px 15px;border-radius:11px;min-height:44px;font-size:.9rem;
 }
-.home-next strong {flex:1 1 12rem;color:var(--color-base-content)}
+.home-next strong {flex:1 1 12rem;color:var(--color-base-content);min-width:0}
 .home-cohort {margin-top:18px;border-top:1px solid var(--seam);padding-top:18px;text-wrap:balance}
 .home-career .career-comparison {margin-block:12px 0}
 .home-career .career-comparison dl>div {grid-template-columns:5em minmax(0,1fr)}
@@ -202,7 +231,8 @@
     display:grid;align-items:center;grid-template-columns:minmax(8rem,.46fr) minmax(0,1fr) auto;
     gap:10px 20px;padding:16px 4px;border-top:1px solid var(--seam);
 }
-.home-company:is(:hover,:focus-visible) {background:var(--wash)}
+.portal-home .home-company:is(:hover,:focus-visible) {background:var(--wash);text-decoration:none}
+.home-company:is(:hover,:focus-visible) .home-employer strong {text-decoration:underline;text-underline-offset:4px}
 .home-company .stage-track {grid-area:1 / 2}
 .home-company .tone-chip {justify-self:end;max-width:10rem}
 .home-company small {display:block;font-size:.82rem;color:var(--faint)}
@@ -214,18 +244,29 @@
 .home-attendance li:last-child {padding-bottom:0}
 .home-attendance li>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 12px}
 .home-attendance li>div+div {margin-top:6px}
+.home-remaining {display:flex;flex-wrap:wrap;gap:2px 14px}
+.home-remaining strong {color:var(--color-base-content)}
+.home-attendance li:is([data-kind="LATE"],[data-kind="ABSENT"]) .home-remaining strong {color:var(--tone)}
 .home-attendance li p {font-size:.82rem;font-weight:600;margin-top:5px}
 .home-marks {width:100%;table-layout:fixed}
 .home-marks thead {background:var(--wash);color:var(--faint)}
 .home-marks :is(th,td) {text-align:center;white-space:normal;padding:11px 6px}
 .home-marks th:first-child {text-align:start;width:34%}
+.home-marks tbody td:last-child {background:color-mix(in srgb,var(--tone-class) 4%,var(--paper))}
+.home-marks td strong {white-space:nowrap}
+@media (hover:hover) {
+    .home-marks tbody tr:hover {background:var(--wash)}
+}
 .home-marks .home-term {display:none}
 .home-marks .tone-chip {padding:2px 5px}
 .home-awards ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:12px;margin-top:10px}
 .home-awards a:not(.home-link) {
     display:grid;grid-template-columns:58px minmax(0,1fr);height:100%;gap:12px;align-items:center;
     padding:12px;border-radius:12px;background:var(--wash);border:1px solid var(--seam);
+    transition:border-color var(--ui-quick) var(--ui-ease),background-color var(--ui-quick) var(--ui-ease);
 }
+.home-awards a:not(.home-link):is(:hover,:focus-visible) {background:var(--paper);border-color:var(--tone-class);text-decoration:none}
+.home-awards a:is(:hover,:focus-visible) strong {text-decoration:underline;text-underline-offset:4px}
 .home-awards .cert-seal {width:100%}
 .home-awards small {display:block;color:var(--faint);margin-top:3px;font-size:.82rem}
 @container (width < 44rem) {
@@ -240,6 +281,8 @@
     .home-marks tr:last-child {padding-bottom:0}
     .home-marks th:first-child {grid-column:1 / -1;width:auto;font-size:.97rem;padding:0}
     .home-marks td {text-align:start;padding:2px 0}
+    .home-marks tbody td:last-child {background:none}
+    .home-marks td:last-child .home-term {font-weight:700;color:var(--tone-class)}
     .home-marks .home-term {display:block;color:var(--faint);font-size:.78rem;margin-bottom:3px}
     .home-marks .quiet {font-size:.79rem}
 }

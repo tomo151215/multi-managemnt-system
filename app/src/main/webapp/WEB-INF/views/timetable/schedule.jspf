@@ -117,12 +117,12 @@
       </header>
       <div id="lesson-detail" aria-live="polite" aria-atomic="true"></div>
       <footer class="lesson-controls">
-        <button type="button" class="btn btn-ghost" data-lesson-prev>
+        <button type="button" class="btn btn-ghost" data-lesson-prev aria-keyshortcuts="ArrowLeft" aria-controls="lesson-detail">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
           <span>前の授業</span>
         </button>
         <span class="quiet" data-lesson-position></span>
-        <button type="button" class="btn btn-ghost" data-lesson-next>
+        <button type="button" class="btn btn-ghost" data-lesson-next aria-keyshortcuts="ArrowRight" aria-controls="lesson-detail">
           <span>次の授業</span>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
         </button>

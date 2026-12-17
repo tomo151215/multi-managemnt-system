@@ -1,0 +1,32 @@
+.staff-title time {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.staff-title time svg { margin-inline-end: .5rem; color: var(--tone-class); }
+.staff-actions .menu a {
+    padding-inline: .75rem;
+    border-radius: var(--radius-field);
+    transition: background-color var(--ui-quick) var(--ui-ease);
+}
+.staff-actions .menu a.staff-attendance {
+    --icon-face: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+    margin-block: .5rem;
+}
+.staff-actions .staff-attendance :is(svg, small),
+.staff-actions .staff-attendance::after { color: inherit; }
+.staff-actions .menu li:has(.staff-attendance) + li { border-top: 0; }
+.staff-actions .menu a:is(:hover, :focus-visible) { text-decoration: none; }
+.staff-actions .menu a:is(:hover, :focus-visible) strong {
+    text-decoration: underline;
+    text-underline-offset: .25em;
+}
+.staff-actions .menu .staff-attendance:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--color-primary) 92%, var(--color-base-content));
+}
+@media (prefers-reduced-motion: no-preference) {
+    .staff-actions .menu a::after { transition: translate var(--ui-quick) var(--ui-ease); }
+    .staff-actions .menu a:is(:hover, :focus-visible)::after { translate: 3px 0; }
+}

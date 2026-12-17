@@ -5,13 +5,13 @@
 <div id="student-year" class="workspace-stack">
 <c:if test="${fullRecord}">
 <article class="workspace-panel space-y-3">
-    <div class="workspace-head"><h2><span>${record.year}年度</span> <span>所属</span></h2>
+    <div class="workspace-head"><h2 class="text-lg font-bold"><span class="tabular-nums">${record.year}年度</span> <span>所属</span></h2>
       <span class="badge tone-chip" data-kind="${record.status == '在籍' ? 'PRESENT' : record.status == '休学' ? 'LATE' : 'UNSET'}"><c:out value="${record.status}" /></span>
     </div>
     <c:set var="m" value="${record.affiliation}" />
     <c:choose>
       <c:when test="${not empty m}">
-        <dl class="grid grid-cols-2 gap-3 text-sm wrap-anywhere md:grid-cols-4">
+        <dl class="grid grid-cols-2 gap-3 border-y border-base-300 py-3 text-sm wrap-anywhere md:grid-cols-4">
           <div><dt class="text-xs text-base-content/70">学科</dt><dd class="mt-1 font-medium"><c:out value="${m.department}" /></dd></div>
           <div><dt class="text-xs text-base-content/70">コース</dt><dd class="mt-1 font-medium"><c:out value="${m.course}" /></dd></div>
           <div><dt class="text-xs text-base-content/70">学年・クラス</dt><dd class="mt-1 font-medium"><c:out value="${m.getClassLabel()}" /></dd></div>

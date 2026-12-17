@@ -47,15 +47,14 @@
         passwordInput.value = "";
     });
 
-    toggleButton.addEventListener("click", function () {
+    toggleButton.addEventListener("click", function (event) {
+        const { selectionStart, selectionEnd, selectionDirection } = passwordInput;
         showPassword(passwordInput.type !== "text");
-        passwordInput.focus({ preventScroll: true });
-        const length = passwordInput.value.length;
-        try {
-            passwordInput.setSelectionRange(length, length);
-        } catch (error) {
-            // ブラウザ実装によっては無視します。
+        // キーボード操作ではボタンにとどまり、次のTabで送信へ進める。
+        if (event.detail > 0) {
+            passwordInput.focus({ preventScroll: true });
         }
+        passwordInput.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
     });
 })();
 

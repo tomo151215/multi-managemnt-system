@@ -9,8 +9,8 @@
         </div>
     </summary>
 
-    <div class="dropdown-content account-panel mt-3 rounded-box border border-base-300 bg-base-100 p-5 shadow-xl">
-        <div class="flex items-center gap-4" data-no-translate>
+    <div class="dropdown-content account-panel mt-2 rounded-box border border-base-300 bg-base-100 p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center gap-3" data-no-translate>
             <div class="avatar shrink-0">
                 <div class="size-14 rounded-full">
                     <img src="<c:out value='${profileImageUrl}' />" alt="">
@@ -36,12 +36,25 @@
             </div>
         </fieldset>
 
-        <div class="mt-5 space-y-2 border-t border-base-300 pt-4" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+        <div class="account-actions mt-5 space-y-1 border-t border-base-300 pt-3" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
             <c:if test="${account.accountType == 'STAFF'}">
-                    <a href="<c:url value='/app/academic/students'/>" class="btn btn-block">生徒要録</a>
-                    <a href="<c:url value='/app/settings/index'/>" class="btn btn-block">学校設定</a>
-                </c:if>
-            <button type="button" data-dialog="change-password" aria-haspopup="dialog" class="btn btn-block">
+                <a href="<c:url value='/app/academic/students'/>" class="btn btn-block btn-ghost">
+                    <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="3" width="16" height="18" rx="2" />
+                        <circle cx="12" cy="9" r="2.5" />
+                        <path d="M8 17a4 4 0 0 1 8 0M2 8h3M2 16h3" />
+                    </svg>
+                    生徒要録
+                </a>
+                <a href="<c:url value='/app/settings/index'/>" class="btn btn-block btn-ghost">
+                    <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 7h9m6 0h3M3 17h3m6 0h9" />
+                        <circle cx="15" cy="7" r="3" /><circle cx="9" cy="17" r="3" />
+                    </svg>
+                    学校設定
+                </a>
+            </c:if>
+            <button type="button" data-dialog="change-password" aria-haspopup="dialog" class="btn btn-block btn-ghost">
                 <svg class="size-5" viewBox="0 0 24 24" aria-hidden="true">
                     <rect x="5" y="10" width="14" height="11" rx="2" />
                     <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />

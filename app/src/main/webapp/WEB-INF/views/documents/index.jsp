@@ -54,7 +54,10 @@
             <section class="workspace-panel @container" aria-labelledby="resume-list-title">
                 <div class="workspace-head mb-4">
                     <h2 id="resume-list-title">履歴書</h2>
-                    <a href="<c:out value='${documentList}' />&amp;resume=new" class="btn btn-primary">新しく作成</a>
+                    <a href="<c:out value='${documentList}' />&amp;resume=new" class="btn btn-primary min-h-11">
+                        <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M12 5v14"/></svg>
+                        新しく作成
+                    </a>
                 </div>
                 <c:if test="${resumeSaved}">
                     <p class="alert alert-soft alert-success mb-4" role="status">履歴書を保存しました。</p>
@@ -72,7 +75,7 @@
                             <option value="title" ${param.sort == 'title' ? 'selected' : ''}>タイトル順</option>
                         </select>
                     </label>
-                    <button class="btn">検索</button>
+                    <button class="btn min-h-11">検索</button>
                 </form>
                 <c:if test="${not empty param.q}">
                     <a class="link mb-3 inline-flex min-h-11 items-center text-sm" href="<c:out value='${documentList}' />">すべての履歴書を表示</a>
@@ -86,15 +89,15 @@
                     <c:otherwise>
                         <ul class="divide-y divide-base-300 border-t border-base-300">
                             <c:forEach var="item" items="${documents.resumes}">
-                                <li class="grid items-center gap-3 py-4 last:pb-0 @sm:grid-cols-[minmax(0,1fr)_auto]">
+                                <li class="grid items-center gap-3 px-2 py-4 focus-within:bg-primary/5 hover:bg-primary/5 motion-safe:transition-colors @md:grid-cols-[minmax(0,1fr)_auto]">
                                     <div class="min-w-0 wrap-anywhere">
                                         <p id="resume-title-${item.id}" class="font-semibold" data-no-translate><c:out value="${item.title}" /></p>
                                         <p class="mt-1 text-sm text-base-content/80">記載日　<span class="tabular-nums"><c:out value="${item.writtenOn}" default="未入力" /></span></p>
                                     </div>
-                                    <div class="grid grid-cols-2 gap-2 @sm:flex">
-                                        <a href="<c:out value='${documentList}' />&amp;resume=${item.id}" class="btn"
+                                    <div class="grid grid-cols-2 gap-2 @md:flex">
+                                        <a href="<c:out value='${documentList}' />&amp;resume=${item.id}" class="btn min-h-11"
                                            aria-describedby="resume-title-${item.id}">編集</a>
-                                        <a href="<c:out value='${documentList}' />&amp;resume=${item.id}&amp;preview=1" class="btn"
+                                        <a href="<c:out value='${documentList}' />&amp;resume=${item.id}&amp;preview=1" class="btn btn-outline min-h-11"
                                            aria-describedby="resume-title-${item.id}">プレビュー</a>
                                     </div>
                                 </li>
@@ -109,7 +112,7 @@
                     <p class="text-sm leading-6">成績証明書・卒業見込み証明書を申請できます。文面を確認し、Gmailで担当者に送信してください。</p>
                     <c:choose>
                         <c:when test="${empty certificateBlock}">
-                            <button class="btn w-full" type="button" data-dialog="apply-certificate" aria-haspopup="dialog">証明書を申請</button>
+                            <button class="btn min-h-11 w-full" type="button" data-dialog="apply-certificate" aria-haspopup="dialog">証明書を申請</button>
                         </c:when>
                         <c:otherwise>
                             <p class="alert alert-soft alert-warning" role="status"><c:out value="${certificateBlock}" /></p>

@@ -7,10 +7,12 @@
         <c:if test="${amount gt ceiling}"><c:set var="ceiling" value="${amount}"/></c:if>
     </c:forEach>
 </c:forEach>
-<div class="career-comparison">
+<div class="career-comparison tabular-nums">
     <c:forEach var="pair" items="${comparisons}">
         <section>
-            <h3>${pair[0]} <c:if test="${pair[1].attention}"><span class="badge badge-warning">要注意</span></c:if></h3>
+            <h3><span>${pair[0]}</span> <small class="text-sm font-normal">(<span>件</span>)</small>
+                <c:if test="${pair[1].attention}"><span class="badge badge-warning">要注意</span></c:if>
+            </h3>
             <dl>
                 <c:forEach var="metric" items="${[[staffView ? '生徒' : '本人',pair[1].value],['平均',pair[1].average],['中央値',pair[1].median]]}">
                     <div>

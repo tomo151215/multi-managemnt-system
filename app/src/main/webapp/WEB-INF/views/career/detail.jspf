@@ -16,13 +16,13 @@
     </div>
     <span class="career-status" data-state="${app.state}"><span class="badge badge-soft badge-primary">${progress[app.state]}</span></span>
 </header>
-<details class="mt-2 text-sm">
+<details class="career-history mt-2 text-sm">
     <summary class="cursor-pointer py-3 font-semibold">応募の進捗履歴</summary>
-    <ol class="space-y-2">
-        <li><time>${app.opened}</time>　<span>検討開始</span></li>
+    <ol class="mb-3 tabular-nums">
+        <li><time>${app.opened}</time><span>検討開始</span></li>
         <c:forEach var="record" items="${detail.history}">
-            <li><time datetime="${record.recordedAt}">${fn:replace(fn:substring(record.recordedAt,0,16),'T',' ')}</time>　<span>${progress[record.state]}</span>
-                <c:if test="${not empty record.selection}"><a class="link" href="#selection-${record.selection}" hx-boost="false">該当の選考</a></c:if>
+            <li><time datetime="${record.recordedAt}">${fn:replace(fn:substring(record.recordedAt,0,16),'T',' ')}</time><span>${progress[record.state]}</span>
+                <c:if test="${not empty record.selection}"><a class="link inline-flex min-h-11 items-center" href="#selection-${record.selection}" hx-boost="false">該当の選考</a></c:if>
             </li>
         </c:forEach>
     </ol>
@@ -54,9 +54,11 @@
                     <c:if test="${app.state!='OFFER'}"><button class="btn" name="operation" value="offer">内定を登録</button></c:if>
                     <details class="w-full">
                         <summary class="cursor-pointer py-2 text-sm font-semibold">辞退・中止を記録する</summary>
-                        <p class="mb-3 text-sm">未実施の選考と対応する予約は削除されます。案件は再開できません。</p>
-                        <button class="btn btn-error btn-soft" name="operation" value="withdraw">本人の辞退を確定</button>
-                        <button class="btn btn-error btn-soft" name="operation" value="cancel">企業による中止を確定</button>
+                        <p id="career-close-warning" class="mb-3 text-sm font-semibold">未実施の選考と対応する予約は削除されます。案件は再開できません。</p>
+                        <div class="flex flex-wrap gap-3">
+                            <button class="btn btn-error btn-soft" name="operation" value="withdraw" aria-describedby="career-close-warning">本人の辞退を確定</button>
+                            <button class="btn btn-error btn-soft" name="operation" value="cancel" aria-describedby="career-close-warning">企業による中止を確定</button>
+                        </div>
                     </details>
                 </c:otherwise>
             </c:choose>

@@ -8,7 +8,7 @@
     <section class="login-panel card" aria-labelledby="login-title">
         <figure class="login-poster" data-theme="light">
             <img src="<c:url value='/assets/images/login/miyazaki-campus-day.png' />"
-                 width="1152" height="864" alt="宮崎マルチメディア専門学校の校舎の水彩画">
+                 width="1152" height="864" fetchpriority="high" alt="宮崎マルチメディア専門学校の校舎の水彩画">
         </figure>
         <div class="login-content">
             <div class="login-toolbar">
@@ -21,8 +21,8 @@
                 </label>
             </div>
             <header>
-                <h1 id="login-title" class="text-2xl font-bold tracking-tight">ログイン</h1>
-                <p class="mt-2 text-sm text-base-content/70">宮崎マルチメディア専門学校</p>
+                <h1 id="login-title" class="text-3xl font-bold tracking-tight">ログイン</h1>
+                <p class="mt-2 text-sm text-base-content/80">宮崎マルチメディア専門学校</p>
             </header>
             <%@ include file="login-form.jspf" %>
         </div>
@@ -31,5 +31,9 @@
 </main>
 <script src="<c:url value='/assets/js/auth/login.js' />" defer></script>
 <script src="<c:url value='/assets/js/auth/campus-art.js' />" defer></script>
+<c:if test="${empty errorMessage and empty noticeMessage}">
+    <script src="<c:url value='/assets/vendor/gsap.min.js' />" defer></script>
+    <script src="<c:url value='/assets/js/auth/brand.js' />" defer></script>
+</c:if>
 </body>
 </html>

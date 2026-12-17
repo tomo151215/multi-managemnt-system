@@ -53,7 +53,10 @@
             <details>
                 <summary class="cursor-pointer py-4 text-sm wrap-anywhere">
                     <span class="float-right pl-2 ${empty row.readOnlyReason ? 'text-primary' : 'text-base-content/80'}">${empty row.readOnlyReason ? '編集' : '参照のみ'}</span>
-                    <strong class="text-base" data-no-translate><c:out value="${row.name}" /></strong>
+                    <strong class="text-base" id="master-name-${row.id}" data-no-translate><c:out value="${row.name}" /></strong>
+                    <c:if test="${empty row.readOnlyReason}">
+                        <span role="status"><span class="settings-warning ms-2 font-semibold" data-unsaved hidden>未保存</span></span>
+                    </c:if>
                     <span class="ml-2 text-base-content/80"><c:out value="${row.detail}" /></span>
                 </summary>
                 <c:choose>
@@ -64,7 +67,7 @@
                         <c:if test="${not empty row.fixedValueReason}">
                             <p class="mb-3 text-sm leading-6"><c:out value="${row.fixedValueReason}" /></p>
                         </c:if>
-                        <form action="${url}" method="post" class="mb-5 flex flex-wrap items-end gap-4 text-sm">
+                        <form action="${url}" method="post" class="mb-5 flex flex-wrap items-end gap-4 text-sm" aria-labelledby="master-name-${row.id}" data-master-edit>
                             <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                             <input type="hidden" name="kind" value="${key}">
                             <input type="hidden" name="id" value="${row.id}">
@@ -97,7 +100,7 @@
                                     </label>
                                 </c:when>
                             </c:choose>
-                            <button class="btn btn-primary min-h-11">変更を保存する</button>
+                            <button class="btn btn-primary min-h-11" aria-describedby="master-name-${row.id}">変更を保存する</button>
                         </form>
                     </c:otherwise>
                 </c:choose>

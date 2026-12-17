@@ -47,7 +47,10 @@
   <section class="grade-year" aria-labelledby="grades-${selection.key}">
     <header class="grade-year-heading">
       <h2 id="grades-${selection.key}">${selection.key}年度</h2>
-      <span><span>表示件数</span> <b>${fn:length(selection.value)}</b> · <span>公開済み</span> <b>${publishedCount}</b></span>
+      <div class="grade-counts">
+        <span><span>表示件数</span> <b>${fn:length(selection.value)}</b></span>
+        <span><span>公開済み</span> <b>${publishedCount}</b></span>
+      </div>
       <c:if test="${warningCount gt 0}">
         <a class="link ink" data-kind="ABSENT" hx-boost="false" href="#grade-${selection.key}-3-${firstWarning}">
           <span>年間評価D・要注意</span> (${warningCount})
@@ -127,7 +130,11 @@
                             <line class="grade-average" x1="50%" y1="0" x2="50%" y2="20"/>
                             <circle class="grade-point" cx="${position}%" cy="10" r="5"/>
                           </svg>
-                          <div><span>${50-spread}</span><b>50</b><span>${50+spread}</span></div>
+                          <div>
+                            <span><fmt:formatNumber value="${50-spread}" maxFractionDigits="2"/></span>
+                            <b>50</b>
+                            <span><fmt:formatNumber value="${50+spread}" maxFractionDigits="2"/></span>
+                          </div>
                         </div>
                       </c:when>
                       <c:otherwise>

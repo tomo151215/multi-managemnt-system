@@ -30,7 +30,7 @@
     </div>
     <a class="link ink text-sm font-semibold underline-offset-4" href="<c:url value='/app/academic/students'/>?section=grades">生徒別の履修・成績</a>
   </nav>
-  <c:if test="${saved}"><p role="status" class="ink font-semibold" data-kind="OPEN">評価点と公開状況を保存しました。</p></c:if>
+  <c:if test="${saved}"><p role="status" class="ink rounded-field border-s-4 border-current bg-success/10 px-3 py-2 font-semibold" data-kind="OPEN">評価点と公開状況を保存しました。</p></c:if>
   <%@ include file="filters.jspf" %>
   <div>
   <header class="mb-3 space-y-1">
@@ -39,7 +39,7 @@
       <p class="quiet"><span>このページの件数</span> <b>${fn:length(results.rows)}</b></p>
     </div>
     <c:if test="${not empty results.rows}">
-      <p class="quiet">${editing ? '1行ずつ保存してください。公開すると、訂正した点数もすぐに本人に表示されます。' : '科目平均・順位・偏差値は、同じ年度・期間・科目の非公開を含む保存済みの点数で計算します。'}</p>
+      <p class="${editing ? 'border-s-4 border-warning ps-3 text-sm font-medium' : 'quiet'}">${editing ? '1行ずつ保存してください。公開すると、訂正した点数もすぐに本人に表示されます。' : '科目平均・順位・偏差値は、同じ年度・期間・科目の非公開を含む保存済みの点数で計算します。'}</p>
     </c:if>
   </header>
   <c:choose>
@@ -56,7 +56,7 @@
     <nav aria-label="成績一覧のページ" class="flex items-center justify-end gap-3">
       <c:forEach var="step" items="${[-1,0,1]}">
         <c:choose>
-          <c:when test="${step == 0}"><span class="text-sm">${filters.page} <span>ページ</span></span></c:when>
+          <c:when test="${step == 0}"><span class="text-sm tabular-nums" aria-current="page">${filters.page} <span>ページ</span></span></c:when>
           <c:when test="${step < 0 and filters.page > 1 or step > 0 and results.more}">
             <c:url var="destination" value="/app/grades/index">
               <c:param name="page" value="${filters.page + step}" />

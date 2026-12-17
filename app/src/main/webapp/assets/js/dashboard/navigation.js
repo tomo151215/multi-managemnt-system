@@ -32,12 +32,20 @@
                 currentRequest = null;
                 busy(false);
             }
-            pending.delete(xhr);
-            if (pending.size) return;
+            if (!pending.delete(xhr) || pending.size) return;
             clearTimeout(delay);
             loading.hidden = true;
         }, { once: true });
     });
+
+    // 復元後に古い通信のエラーや遅延表示が現れないようにする。
+    function resetRequests() {
+        currentRequest = null;
+        pending.clear();
+        clearTimeout(delay);
+        loading.hidden = true;
+        busy(false);
+    }
 
     function isMenu(event) {
         const element = event.detail.elt;
@@ -153,8 +161,9 @@
         }
     });
     document.body.addEventListener("htmx:historyRestore", function () {
-        clearError(); busy(false); sync(false);
+        clearError(); resetRequests(); sync(false);
     });
+    window.addEventListener("pagehide", resetRequests);
     window.addEventListener("pageshow", function () { busy(false); sync(false); });
     sync(false);
 })();

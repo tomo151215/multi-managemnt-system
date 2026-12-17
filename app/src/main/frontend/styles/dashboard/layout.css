@@ -7,6 +7,7 @@ html:has(.dashboard-shell) {
     --rail-width: 64px;
     --sidebar-width: 232px;
     --navbar-height: 64px;
+    --page-inset: clamp(1.5rem, 2vw, 2rem);
     --shell-line: color-mix(in srgb, var(--color-base-content) 16%, transparent);
     --shell-tint: color-mix(in srgb, var(--color-primary) 5%, var(--color-base-100));
     --shell-selected: color-mix(in srgb, var(--color-primary) 13%, var(--color-base-100));
@@ -29,26 +30,36 @@ html:has(.dashboard-shell) {
     grid-area: 2 / 2;
     min-width: 0;
     min-height: 0;
-    padding: clamp(16px, 2vw, 28px);
+    padding: var(--page-inset);
     overflow: auto;
     overflow-anchor: none;
+    scroll-padding: 1rem;
     scrollbar-gutter: stable;
     isolation: isolate;
 }
 
+/* スキップ先のフォーカス枠は、スクロール領域の外で欠けないよう内側に描く。 */
+.dashboard-shell .dashboard-content:focus-visible {
+    outline-offset: -3px;
+}
+
 #dashboard-page,
 #navigation-error {
-    width: min(100%, 1120px);
+    width: min(100%, clamp(70rem, 78vw, 80rem));
     margin-inline: auto;
 }
 
-.dashboard-skip {
+.dashboard-shell .btn.dashboard-skip {
     position: absolute;
-    z-index: 20;
-    inset: 8px auto auto 8px;
-    transform: translateY(-150%);
+    z-index: 40;
+    top: max(.5rem, env(safe-area-inset-top));
+    left: max(.5rem, env(safe-area-inset-left));
+    min-height: 44px;
+    background: var(--paper);
+    color: var(--shell-ink);
+    transition: none;
 }
-.dashboard-skip:focus { transform: none; }
+.dashboard-skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 
 [data-theme="light"] .dashboard-shell {
     --color-base-content: #13213e;
@@ -60,8 +71,7 @@ html:has(.dashboard-shell) {
     padding: var(--report-pad);
     background: var(--paper);
     border: 1px solid var(--seam);
-    border-radius: 16px;
-    box-shadow: 0 3px 10px rgb(20 44 96 / .035);
+    border-radius: 14px;
 }
 .workspace-stack {display: grid; grid-template-columns: minmax(0,1fr); gap: var(--block-gap)}
 
@@ -72,14 +82,13 @@ html:has(.dashboard-shell) {
     pointer-events: none;
     display: flex;
     align-items: center;
-    gap: .75rem;
-    padding: .75rem 1rem;
-    margin-top: .75rem;
-    border-radius: 14px;
+    gap: .5rem;
+    padding: .5rem .875rem;
+    margin-top: .5rem;
+    border-radius: 10px;
     background: var(--paper);
     color: var(--shell-ink);
-    border: 1px solid var(--seam);
-    box-shadow: 0 6px 24px rgb(15 32 70 / .15);
+    box-shadow: 0 4px 18px rgb(15 32 70 / .18);
     font-size: .875rem;
     font-weight: 700;
 }
@@ -88,14 +97,23 @@ html:has(.dashboard-shell) {
 @media (width < 64rem) {
     .dashboard-shell, .dashboard-shell.is-collapsed {
         --navbar-height: 60px;
+        --page-inset: 1.25rem;
         grid-template-columns: minmax(0,1fr);
         grid-template-rows:var(--navbar-height) minmax(0,1fr) calc(63px + env(safe-area-inset-bottom));
     }
-    .dashboard-content { grid-area:2/1;scrollbar-gutter:auto; padding-inline: max(20px,env(safe-area-inset-left)); }
+    .dashboard-content {
+        grid-area: 2 / 1;
+        scrollbar-gutter: auto;
+        padding-left: max(var(--page-inset), env(safe-area-inset-left));
+        padding-right: max(var(--page-inset), env(safe-area-inset-right));
+    }
 }
 @media (width < 48rem) {
-    .dashboard-shell { --navbar-height:56px; }
-    .dashboard-content { padding:16px max(12px,env(safe-area-inset-left)) 26px; }
+    .dashboard-shell, .dashboard-shell.is-collapsed {
+        --navbar-height: 56px;
+        --page-inset: clamp(.75rem, 3.5vw, 1rem);
+    }
+    .dashboard-content { padding-block: 1rem 1.5rem; }
 }
 
 /* 表の軸や操作位置を保ち、切り替わった見出しと処理結果を短く示す。 */

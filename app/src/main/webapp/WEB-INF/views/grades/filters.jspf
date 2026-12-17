@@ -1,8 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
 <form action="${gradeUrl}" method="get" aria-label="成績の検索条件"
-      class="workspace-panel staff-grade-filters grade-filters flex flex-wrap items-center justify-between gap-2 text-sm">
+      class="workspace-panel staff-grade-filters grade-filters flex flex-wrap items-center justify-between gap-2 text-sm
+             [&_label]:flex! [&_label]:min-w-0 [&_label]:flex-col! [&_label]:items-stretch! [&_label]:gap-1.5
+             [&_select]:w-full! [&_input]:w-full!">
   <input type="hidden" name="tab" value="${filters.tab}">
-  <div class="grid w-full grid-cols-2 items-end gap-3 md:grid-cols-6">
+  <div class="grid w-full grid-cols-2 items-end gap-3 md:grid-cols-4 xl:grid-cols-6">
     <label>年度<select class="select" name="year">
       <c:forEach var="y" items="${results.years}"><option value="${y}" ${filters.year == y ? 'selected' : ''}>${y}</option></c:forEach>
     </select></label>
@@ -10,10 +12,10 @@
       <c:forEach var="i" begin="0" end="${editing ? 2 : 3}"><option value="${i}" ${filters.term == i ? 'selected' : ''}>${periods[i]}</option></c:forEach>
     </select></label>
     <label class="col-span-2">生徒名・ふりがな・学籍番号
-      <input type="search" class="input" name="q" maxlength="201" value="<c:out value='${filters.student}' />">
+      <input type="search" class="input" name="q" maxlength="201" enterkeyhint="search" value="<c:out value='${filters.student}' />">
     </label>
-    <label>科目名<input type="search" class="input" name="subject" maxlength="150" value="<c:out value='${filters.subject}' />"></label>
-    <label>公開・入力状況<select class="select" name="state">
+    <label class="md:col-span-2 xl:col-span-1">科目名<input type="search" class="input" name="subject" maxlength="150" enterkeyhint="search" value="<c:out value='${filters.subject}' />"></label>
+    <label class="md:col-span-2 xl:col-span-1">公開・入力状況<select class="select" name="state">
       <option value="all">すべて</option>
       <c:forEach var="key" items="${['PUBLIC','PRIVATE','MISSING','INCOMPLETE','UNAVAILABLE']}">
         <c:if test="${!editing or (key != 'INCOMPLETE' and key != 'UNAVAILABLE')}">
@@ -23,8 +25,8 @@
     </select></label>
   </div>
   <details class="metric-help open:w-full" ${filters.scope != 'all' or filters.min != null or filters.max != null or filters.band != 'all' or filters.sort != 'number' ? 'open' : ''}>
-    <summary>詳細・並び順</summary>
-    <div class="grid grid-cols-2 items-end gap-3 md:grid-cols-6">
+    <summary class="cursor-pointer rounded-field py-3 font-semibold">詳細・並び順</summary>
+    <div class="grid grid-cols-2 items-end gap-3 md:grid-cols-4 xl:grid-cols-6">
       <label>週時間割の担当<select class="select" name="scope">
         <option value="all">全科目</option><option value="mine" ${filters.scope == 'mine' ? 'selected' : ''}>担当科目</option>
       </select></label>
@@ -41,8 +43,8 @@
       </select></label>
     </div>
   </details>
-  <div class="ml-auto flex items-center gap-1">
-    <button type="submit" class="btn btn-primary">検索</button>
-    <a href="${gradeUrl}?tab=${filters.tab}" class="btn btn-ghost">解除</a>
+  <div class="ml-auto flex items-center gap-2">
+    <button type="submit" class="btn btn-primary min-h-11">検索</button>
+    <a href="${gradeUrl}?tab=${filters.tab}" class="btn btn-ghost min-h-11">解除</a>
   </div>
 </form>

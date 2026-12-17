@@ -14,10 +14,25 @@
     text-align: center;
     white-space: normal;
     line-height: 1.45;
+    transition: background-color var(--ui-quick) var(--ui-ease);
+}
+.settings-tabs .tab:is(:hover, :focus-visible) {
+    background-color: var(--wash);
 }
 .settings-tabs .tab-active {
+    background-color: color-mix(in srgb, var(--shell-ink) 9%, transparent);
     color: var(--shell-ink);
     font-weight: 700;
+}
+.settings-page details:has(> [data-master-edit]) {
+    padding-inline: .75rem;
+    border-inline-start: 3px solid transparent;
+    transition: border-color var(--ui-quick) var(--ui-ease);
+}
+.settings-page details[open]:has(> [data-master-edit]) {
+    border-inline-start-color: var(--shell-ink);
+    background-color: var(--wash);
+    padding-block-end: 1px;
 }
 .settings-page :is(label, form, details, summary, .btn, .input, .select) {
     min-inline-size: 0;

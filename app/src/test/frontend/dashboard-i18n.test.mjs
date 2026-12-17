@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const i18n = readFileSync(new URL("../../main/webapp/assets/js/i18n/i18n.js", import.meta.url), "utf8");
+const translations = readFileSync(new URL("../../main/webapp/assets/js/i18n/translations.js", import.meta.url), "utf8");
 
 test("言語選択後は開閉ボタンへ戻り、部分更新と履歴復元では言語変更イベントを再送しない", () => {
     const listeners = {};
@@ -32,10 +33,10 @@ test("言語選択後は開閉ボタンへ戻り、部分更新と履歴復元�
         querySelectorAll: () => [en]
     };
     const window = {
-        dashboardTranslations: { english: { "写真": "Photo", "記載日": "Resume date" }, japanese: {}, placeholders: {} },
         dispatchEvent(event) { events.push(event.type); },
         addEventListener() {}
     };
+    vm.runInNewContext(translations, { window });
     vm.runInNewContext(i18n, {
         window, document, NodeFilter: { SHOW_TEXT: 4 },
         CustomEvent: class { constructor(type) { this.type = type; } },
@@ -58,6 +59,8 @@ test("言語選択後は開閉ボタンへ戻り、部分更新と履歴復元�
     assert.equal(document.documentElement.lang, "en");
     assert.equal(roots.at(-1), fragment);
     const translate = window.dashboardI18n.translate;
+    assert.equal(translate("進行中"), "Now");
+    assert.equal(translate("次の予定"), "Next");
     assert.equal(translate("PDF出力には写真・記載日を入力して保存してください。"),
         "Complete and save the following fields before exporting the PDF. Photo, Resume date");
     assert.equal(translate("constructor"), "constructor");

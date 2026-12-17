@@ -40,29 +40,42 @@ function temperature(value, previous, kind, en) {
 export function renderWeather(container, forecast, now, allDays, en) {
     const city = en ? "Miyazaki" : "宮崎市";
     const unavailable = en ? "Forecast unavailable" : "予報なし";
-    if (!forecast) {
-        container.textContent = city + " · " + (en ? "Loading…" : "読み込み中…");
-        return container.textContent;
+    const days = forecast && forecastDays(forecast.days, now);
+    const visibleDays = days?.slice(0, allDays ? 3 : 1);
+    if (!visibleDays?.some(day => day.telop || Number.isFinite(day.high) || Number.isFinite(day.low))) {
+        const message = document.createElement("span");
+        message.className = "forecast-message";
+        message.textContent = forecast ? unavailable : (en ? "Loading…" : "読み込み中…");
+        if (!forecast) {
+            const spinner = document.createElement("span");
+            spinner.className = "loading loading-spinner loading-xs";
+            spinner.setAttribute("aria-hidden", "true");
+            message.prepend(spinner);
+        }
+        container.replaceChildren(message);
+        return city + " · " + message.textContent;
     }
-    const days = forecastDays(forecast.days, now);
     const labels = en ? ["Today", "Tomorrow", "In two days"] : ["今日", "明日", "明後日"];
     const summary = [city];
     const fragments = document.createDocumentFragment();
     if (!allDays) {
         const location = document.createElement("span");
+        location.className = "forecast-city";
         location.textContent = city;
         fragments.append(location);
     }
-    if (forecast.stale || !forecast.days.length) {
-        const notice = forecast.days.length ? (en ? "Previous forecast" : "前回予報") : unavailable;
+    if (forecast.stale) {
+        const notice = en ? "Previous forecast" : "前回予報";
         summary.push(notice);
         const warning = document.createElement("span");
-        warning.textContent = allDays ? "!" : notice;
+        const detail = document.createElement("span");
+        detail.textContent = notice;
+        warning.append(detail);
         warning.className = "forecast-stale";
         warning.title = notice;
         fragments.append(warning);
     }
-    days.slice(0, allDays ? 3 : 1).forEach((day, index) => {
+    visibleDays.forEach((day, index) => {
         const type = weatherType(day.telop);
         const description = en ? englishWeather[type] : day.telop || unavailable;
         const block = document.createElement("span");

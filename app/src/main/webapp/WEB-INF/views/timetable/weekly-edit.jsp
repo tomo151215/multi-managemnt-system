@@ -19,23 +19,23 @@
     <c:when test="${not empty review}">
         <section class="workspace-panel max-w-3xl space-y-4">
             <h2 class="text-lg font-bold">週時間割の変更内容を確認</h2>
-            <p><c:out value="${term.name}"/>　${review.start} 〜 ${review.end}</p>
+            <p class="flex flex-wrap items-baseline gap-x-4 gap-y-1"><strong><c:out value="${term.name}"/></strong><span class="text-sm tabular-nums">${review.start} 〜 ${review.end}</span></p>
             <p class="break-words text-sm leading-6"><c:out value="${review.description}"/></p>
-            <table class="table tabular-nums max-sm:table-sm">
-                <caption class="text-left font-semibold">変更する授業と名簿</caption>
+            <table class="table tabular-nums max-sm:table-sm [&_td]:text-right [&_th:not(:first-child)]:text-right">
+                <caption class="pb-2 text-left font-semibold">変更する授業と名簿</caption>
                 <thead class="text-base-content"><tr><th scope="col">対象</th><th scope="col">授業</th><th scope="col">名簿（延べ）</th></tr></thead>
                 <tbody>
                     <tr><th scope="row">現在</th><td>${review.oldLessons} 件</td><td>${review.oldPeople} 人</td></tr>
-                    <tr><th scope="row">変更後</th><td>${review.newLessons} 件</td><td>${review.newPeople} 人</td></tr>
+                    <tr class="bg-base-200 font-bold"><th scope="row">変更後</th><td>${review.newLessons} 件</td><td>${review.newPeople} 人</td></tr>
                 </tbody>
             </table>
-            <p class="text-sm leading-6">対象の未確定授業と名簿を取り除き、変更後の配置と履修に合わせて開校日分を作成します。出欠記録のある授業は変更できません。</p>
-            <form action="${weeklyUrl}" method="post" class="flex flex-wrap items-center gap-3">
+            <p id="weekly-impact" class="text-sm leading-6">対象の未確定授業と名簿を取り除き、変更後の配置と履修に合わせて開校日分を作成します。出欠記録のある授業は変更できません。</p>
+            <form action="${weeklyUrl}" method="post" class="flex flex-wrap items-center gap-3 border-t border-base-300 pt-4 max-sm:grid">
                 <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
                 <input type="hidden" name="term" value="${term.id}">
                 <input type="hidden" name="template" value="${version.id}">
                 <input type="hidden" name="revision" value="${review.revision}">
-                <button class="btn btn-primary min-h-11" name="operation" value="confirm">変更を確定する</button>
+                <button class="btn btn-primary min-h-11" name="operation" value="confirm" aria-describedby="weekly-impact">変更を確定する</button>
                 <a class="btn min-h-11" href="${weeklyUrl}?term=${term.id}&amp;template=${version.id}">保存せず戻る</a>
             </form>
         </section>
@@ -123,7 +123,7 @@
                                 <thead class="text-base-content"><tr><th scope="col">曜日</th><th scope="col">時限</th><th scope="col">科目</th><th scope="col">教員</th><th scope="col">教室</th><th scope="col">座席表</th><c:if test="${editable}"><th scope="col">操作</th></c:if></tr></thead>
                                 <tbody>
                                     <c:forEach var="slot" items="${weekly.slots}">
-                                        <tr class="${editing.id == slot.id ? 'bg-base-200' : ''}"><th scope="row">${slot.day}</th>
+                                        <tr class="focus-within:bg-base-200 hover:bg-base-200 motion-safe:transition-colors motion-safe:duration-150 ${editing.id == slot.id ? 'bg-base-200 font-semibold' : ''}"><th scope="row">${slot.day}</th>
                                             <c:forEach var="field" items="${[slot.period,slot.subject,slot.teacher,slot.room,slot.layout]}">
                                                 <td><c:out value="${field}" default="未設定" /></td>
                                             </c:forEach>
@@ -131,10 +131,10 @@
                                                 <td>
                                                     <form action="${weeklyUrl}" method="post" class="flex items-center gap-2">
                                                         ${formFields}
-                                                        <a class="btn btn-sm min-h-10" href="${weeklyUrl}?term=${term.id}&amp;template=${version.id}&amp;placement=${slot.id}#weekly-placement">編集<span class="sr-only">${slot.day} <c:out value="${slot.period}"/> <c:out value="${slot.subject}"/></span></a>
+                                                        <a class="btn btn-sm min-h-11" href="${weeklyUrl}?term=${term.id}&amp;template=${version.id}&amp;placement=${slot.id}#weekly-placement">編集<span class="sr-only">${slot.day} <c:out value="${slot.period}"/> <c:out value="${slot.subject}"/></span></a>
                                                         <input type="hidden" name="template" value="${version.id}">
                                                         <input type="hidden" name="remove" value="${slot.id}">
-                                                        <button name="operation" value="remove" class="btn btn-ghost min-h-10 text-error">配置を外す<span class="sr-only">${slot.day} <c:out value="${slot.period}"/> <c:out value="${slot.subject}"/></span></button>
+                                                        <button name="operation" value="remove" class="btn btn-ghost min-h-11 text-error">配置を外す<span class="sr-only">${slot.day} <c:out value="${slot.period}"/> <c:out value="${slot.subject}"/></span></button>
                                                     </form>
                                                 </td>
                                             </c:if>
@@ -187,7 +187,7 @@
                         <input type="hidden" name="template" value="${version.id}">
                         <div class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 xl:grid-cols-3">
                             <c:forEach var="week" items="${weekly.weeks}">
-                                <label class="flex min-h-11 items-center gap-3">
+                                <label class="flex min-h-11 items-center gap-3 rounded-field border border-base-300 px-3 tabular-nums has-checked:bg-base-200 has-disabled:cursor-not-allowed has-enabled:cursor-pointer motion-safe:transition-colors motion-safe:duration-150">
                                     <input type="checkbox" name="holiday" class="checkbox checkbox-sm" value="${week.monday}"
                                         ${week.teaching!=null and !week.teaching?'checked':''} ${week.monday.isBefore(weekly.tomorrow)?'disabled':''}>
                                     ${week.monday} 〜　${week.teaching==null?'未設定':week.teaching?'授業週':'非授業週'}

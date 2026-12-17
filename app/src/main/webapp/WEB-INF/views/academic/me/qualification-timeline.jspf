@@ -57,7 +57,7 @@
           <p>条件に合う受験履歴はありません。</p>
         </div>
         <ol class="timeline timeline-vertical cert-timeline" id="exam-history">
-          <c:forEach var="q" items="${record.qualifications}">
+          <c:forEach var="q" items="${record.qualifications}" varStatus="exam">
             <li data-exam="${q.result}" data-name="<c:out value='${q.name}'/>" data-kind="${resultTones[q.result]}">
               <hr aria-hidden="true">
               <div class="timeline-start cert-exam-date">
@@ -66,10 +66,11 @@
                 <span class="cert-attempt"><span>受験回</span> <b>${q.attempt}</b></span>
               </div>
               <span class="timeline-middle cert-pin" aria-hidden="true"></span>
-              <article class="timeline-end workspace-panel cert-record" data-animate="qualification">
+              <article class="timeline-end workspace-panel cert-record" data-animate="qualification"
+                       aria-labelledby="exam-name-${exam.index} exam-result-${exam.index}">
                 <header>
-                  <h3 data-no-translate><c:out value="${q.name}"/></h3>
-                  <span class="badge tone-chip cert-result">
+                  <h3 id="exam-name-${exam.index}" data-no-translate><c:out value="${q.name}"/></h3>
+                  <span class="badge tone-chip cert-result" id="exam-result-${exam.index}">
                     <%@ include file="qualification-seal.jspf" %>
                     <span>${resultLabels[q.result]}</span>
                   </span>

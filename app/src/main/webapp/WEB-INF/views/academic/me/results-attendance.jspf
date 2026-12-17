@@ -1,15 +1,15 @@
 <%@ page pageEncoding="UTF-8" %>
-    <div class="flex flex-wrap items-center gap-2 text-sm" aria-label="学期内の確定件数">
+    <div class="flex flex-wrap items-center gap-2 text-sm tabular-nums" role="group" aria-label="学期内の確定件数">
       <span class="quiet"><span>${periods[filters.term]}</span> <span>確定件数</span></span>
       <c:forEach var="code" items="${['PRESENT','EXCUSED','LATE','EARLY','ABSENT']}"><span class="badge tone-chip" data-kind="${code}"><span>${statusLabels[code]}</span> ${a.counts[code] == null ? 0 : a.counts[code]}</span></c:forEach>
     </div>
     <c:choose>
       <c:when test="${not empty a.history}">
         <div class="mt-3 overflow-x-auto" tabindex="0" role="region" aria-label="出欠履歴">
-          <table class="table table-sm"><caption class="sr-only">本人の授業日別の出欠と認定コマ</caption>
+          <table class="table table-sm tabular-nums"><caption class="sr-only">本人の授業日別の出欠と認定コマ</caption>
             <thead><tr><th scope="col">授業日</th><th scope="col">時限</th><th scope="col">科目・行事</th><th scope="col">出欠</th><th scope="col">認定コマ</th></tr></thead>
             <tbody><c:forEach var="lesson" items="${a.history}">
-              <tr><td class="whitespace-nowrap">${lesson.date}</td><td class="whitespace-nowrap"><c:out value="${lesson.period}" /></td>
+              <tr class="hover:bg-base-200/60"><th scope="row" class="whitespace-nowrap font-medium">${lesson.date}</th><td class="whitespace-nowrap"><c:out value="${lesson.period}" /></td>
                 <td><strong><c:out value="${empty lesson.event ? lesson.subject : lesson.event}" /></strong>
                   <c:if test="${not empty lesson.event}"><div class="text-xs">算入先　<c:out value="${lesson.subject}" /></div></c:if>
                   <c:if test="${lesson.kind == 'EXAM'}"><span class="badge badge-sm">試験</span></c:if>

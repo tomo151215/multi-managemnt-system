@@ -22,7 +22,7 @@
   </div>
 </c:if>
 <c:if test="${tab == 'week' or not empty matrix}">
-  <div class="class-scroll">
+  <div class="class-scroll" <c:if test="${tab == 'week'}">tabindex="0" role="region" aria-label="${schedule.getPeriodLabel()}"</c:if>>
   <table class="table class-grid ${tab}" aria-label="${schedule.getPeriodLabel()}の授業">
     <colgroup>
       <col class="class-axis">
@@ -93,7 +93,7 @@
           <th scope="row">${period}<small class="class-hours">${hours}</small></th>
           <c:forEach var="cell" items="${row.cells}" varStatus="col">
             <c:set var="day" value="${schedule.days[col.index]}"/>
-            <td data-kind="${day.kind}">
+            <td data-kind="${day.kind}" class="${day.date == schedule.today ? 'class-today' : ''}">
               <c:forEach var="lesson" items="${cell}">
                 <%@ include file="student-lesson.jspf" %>
               </c:forEach>
