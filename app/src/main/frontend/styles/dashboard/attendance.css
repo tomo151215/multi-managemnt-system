@@ -1,7 +1,5 @@
 /* 出欠の対象と操作は揃えて表示し、横スクロールは座席表だけに限定する。 */
 .staff-attendance {overflow-wrap:anywhere}
-.staff-attendance .roll-nav {row-gap:0}
-.roll-nav .link {display:inline-flex;align-items:center;min-height:44px;color:var(--tone-class)}
 .staff-attendance .tab {height:auto;min-height:44px;line-height:1.4;text-align:center}
 .staff-attendance .tab[aria-pressed=true] {background:var(--paper);color:var(--tone-class);font-weight:700}
 .roll-filters {display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:14px}
@@ -24,7 +22,6 @@
 .roll-check input {flex:none}
 .roll-periods,.roll-unseated {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,9rem),1fr));gap:12px}
 .roll-periods label {min-width:0}
-.roll-delete summary {cursor:pointer;width:fit-content;padding-block:12px;font-size:.875rem;color:var(--tone-holiday)}
 .roll-totals {
     display:flex;flex-wrap:wrap;gap:6px 22px;margin-block:14px;padding-block:12px;
     border-block:1px solid var(--seam);
@@ -77,8 +74,6 @@ html[lang=en] .roll-periods,html[lang=en] .roll-unseated {grid-template-columns:
 }
 [data-view=list] [data-cycle-attendance] {justify-content:start;text-align:start}
 @media (width < 48rem) {
-    .roll-nav .tabs {display:grid;grid-template-columns:1fr 1fr 1.3fr;width:100%}
-    .roll-nav .tabs .tab {font-size:.83rem;padding-inline:3px;white-space:normal}
     .roll-filters {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .roll-filters> :is(label,div),.roll-filters label.roll-query {max-width:none}
     .roll-filters label.roll-query {grid-column:1/-1}

@@ -5,6 +5,7 @@
          data-active-menu="<c:out value='${activeMenu}' />"
          data-active-tab="<c:out value='${empty activeTab ? param.tab : activeTab}' />"
          data-page-title="<c:out value='${pageTitle}' />">
+    <%@ include file="../shared/breadcrumbs.jspf" %>
     <c:if test="${not customPageHeading}">
         <h1 tabindex="-1" data-page-heading class="workspace-title">
             <c:out value="${pageTitle}" />

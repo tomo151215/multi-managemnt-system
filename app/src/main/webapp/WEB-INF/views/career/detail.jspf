@@ -16,8 +16,8 @@
     </div>
     <span class="career-status" data-state="${app.state}"><span class="badge badge-soft badge-primary">${progress[app.state]}</span></span>
 </header>
-<details class="career-history mt-2 text-sm">
-    <summary class="cursor-pointer py-3 font-semibold">応募の進捗履歴</summary>
+<section class="career-history mt-2 text-sm" aria-labelledby="application-history">
+    <h3 id="application-history" class="py-3 font-semibold">応募の進捗履歴</h3>
     <ol class="mb-3 tabular-nums">
         <li><time>${app.opened}</time><span>検討開始</span></li>
         <c:forEach var="record" items="${detail.history}">
@@ -26,13 +26,33 @@
             </li>
         </c:forEach>
     </ol>
-</details>
+</section>
 <c:choose>
     <c:when test="${editable}">
         <div class="mt-1 flex flex-wrap items-center gap-2">
-        <button type="button" data-dialog="progress-update" class="btn ${app.state=='CONSIDERING'?'btn-primary':''}">${app.state=='CONSIDERING'?'実際の応募を登録':'内定・辞退・中止を記録'}</button>
-        <button type="button" data-dialog="memo-edit" class="btn">応募メモ${empty app.memo?'を追加':'を確認・編集'}</button>
-        <a class="btn btn-ghost" href="${careerUrl}?tab=${bookingTab}">校内会場予約</a>
+            <c:if test="${app.state!='OFFER'}">
+                <button type="button" data-dialog="progress-update" aria-controls="progress-update" aria-haspopup="dialog"
+                        class="btn ${app.state=='CONSIDERING'?'btn-primary':''}">${app.state=='CONSIDERING'?'実際の応募を登録':app.state=='INFORMAL_OFFER'?'内定を記録':'内々定・内定を記録'}</button>
+            </c:if>
+            <button type="button" data-dialog="memo-edit" aria-controls="memo-edit" aria-haspopup="dialog"
+                    class="btn">${empty app.memo?'応募メモを追加':'応募メモを確認・編集'}</button>
+            <c:if test="${app.state!='CONSIDERING'}">
+                <ui:taskPanel id="career-close" title="辞退・中止を記録する" buttonClass="btn-ghost btn-error">
+                    <p class="wrap-anywhere font-semibold" data-no-translate><c:out value="${app.company}"/></p>
+                    <form method="post" action="${saveUrl}" class="mt-4 grid gap-4 text-sm">
+                        <%@ include file="identity.jspf" %>
+                        <p class="alert alert-warning alert-soft" id="career-close-warning">未実施の選考と対応する予約は削除されます。案件は再開できません。</p>
+                        <label class="flex min-h-11 items-center gap-3">
+                            <input type="checkbox" required class="checkbox checkbox-error" aria-describedby="career-close-warning">
+                            内容を確認しました
+                        </label>
+                        <div class="flex flex-wrap gap-3">
+                            <button class="btn btn-error btn-soft" name="operation" value="withdraw" aria-describedby="career-close-warning">本人の辞退を確定</button>
+                            <button class="btn btn-error btn-soft" name="operation" value="cancel" aria-describedby="career-close-warning">企業による中止を確定</button>
+                        </div>
+                    </form>
+                </ui:taskPanel>
+            </c:if>
         </div>
         <c:if test="${app.state=='CONSIDERING'}"><p class="quiet mt-3">実際に応募したら応募を登録してください。説明会の予定は応募前にも追加できます。</p></c:if>
         <ui:panel id="memo-edit" title="応募メモ">
@@ -42,6 +62,7 @@
             <button class="btn justify-self-start" name="operation" value="memo">メモを保存</button>
         </form>
         </ui:panel>
+        <c:if test="${app.state!='OFFER'}">
         <ui:panel id="progress-update" title="進捗を記録">
         <p class="wrap-anywhere font-semibold" data-no-translate><c:out value="${app.company}"/></p>
         <c:if test="${app.state=='CONSIDERING'}"><p class="quiet mt-2">この企業への応募を1件として集計します。</p></c:if>
@@ -51,19 +72,12 @@
                 <c:when test="${app.state=='CONSIDERING'}"><button class="btn btn-primary" name="operation" value="apply">実際の応募を登録</button></c:when>
                 <c:otherwise>
                     <c:if test="${app.state=='APPLIED' or app.state=='SELECTING'}"><button class="btn" name="operation" value="informal">内々定を登録</button></c:if>
-                    <c:if test="${app.state!='OFFER'}"><button class="btn" name="operation" value="offer">内定を登録</button></c:if>
-                    <details class="w-full">
-                        <summary class="cursor-pointer py-2 text-sm font-semibold">辞退・中止を記録する</summary>
-                        <p id="career-close-warning" class="mb-3 text-sm font-semibold">未実施の選考と対応する予約は削除されます。案件は再開できません。</p>
-                        <div class="flex flex-wrap gap-3">
-                            <button class="btn btn-error btn-soft" name="operation" value="withdraw" aria-describedby="career-close-warning">本人の辞退を確定</button>
-                            <button class="btn btn-error btn-soft" name="operation" value="cancel" aria-describedby="career-close-warning">企業による中止を確定</button>
-                        </div>
-                    </details>
+                    <button class="btn" name="operation" value="offer">内定を登録</button>
                 </c:otherwise>
             </c:choose>
         </form>
         </ui:panel>
+        </c:if>
     </c:when>
     <c:otherwise>
         <c:if test="${not staffView}"><p class="quiet mt-1">この応募は終了しています。再応募する場合は、応募一覧から同じ企業を新たに登録してください。</p></c:if>

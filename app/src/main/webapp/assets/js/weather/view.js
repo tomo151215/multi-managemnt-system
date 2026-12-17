@@ -1,8 +1,9 @@
 import { forecastDays, trend, weatherType } from "./forecast.js";
 
-const englishWeather = {
-    sun: "Sunny", cloud: "Cloudy", partlyCloudy: "Partly cloudy", sunRain: "Sun and rain",
-    rain: "Rain", snow: "Snow", storm: "Thunderstorms", fog: "Fog", unknown: "Unavailable"
+const translate = text => window.dashboardI18n?.translate(text) ?? text;
+const types = {
+    sun: "晴れ", cloud: "曇り", partlyCloudy: "晴れ時々曇り", sunRain: "晴れ時々雨",
+    rain: "雨", snow: "雪", storm: "雷雨", fog: "霧", unknown: "予報なし"
 };
 
 const sun = '<g class="weather-sun"><circle cx="16" cy="16" r="7" fill="currentColor" stroke="none"/>' +
@@ -22,30 +23,41 @@ const icons = {
     unknown: '<path d="M10 16h12"/>'
 };
 
-function temperature(value, previous, kind, en) {
-    const high = kind === "high";
-    const label = en ? (high ? "High" : "Low") : (high ? "最高" : "最低");
+// 同じ線分を正方形の中心で回転する。フォントや書字方向で軸・線幅を変えない。
+export function temperature(value, previous, kind) {
+    const label = translate(kind === "high" ? "最高" : "最低");
     const number = Number.isFinite(value) ? value + "°" : "—";
     const arrow = trend(value, previous);
-    const difference = { "↑": en ? "higher" : "前日より上昇", "↓": en ? "lower" : "前日より下降",
-        "→": en ? "unchanged" : "前日と同じ" }[arrow];
+    const difference = { "↑": "前日より上昇", "↓": "前日より下降", "→": "前日と同じ" }[arrow];
     const element = document.createElement("span");
     element.className = "temperature temperature-" + kind;
-    element.textContent = number + arrow;
-    const title = label + " " + number + (difference ? " " + difference : "");
+    element.dir = "ltr";
+    element.textContent = number;
+    if (arrow) {
+        const degrees = { "↑": -90, "↓": 90, "→": 0 }[arrow];
+        const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        icon.setAttribute("viewBox", "0 0 16 16");
+        icon.setAttribute("aria-hidden", "true");
+        const path = document.createElementNS(icon.namespaceURI, "path");
+        path.setAttribute("d", "M2 8h12M9 3l5 5-5 5");
+        path.setAttribute("transform", "rotate(" + degrees + " 8 8)");
+        icon.append(path);
+        element.append(icon);
+    }
+    const title = label + " " + number + (difference ? " " + translate(difference) : "");
     element.title = title;
     return element;
 }
 
-export function renderWeather(container, forecast, now, allDays, en) {
-    const city = en ? "Miyazaki" : "宮崎市";
-    const unavailable = en ? "Forecast unavailable" : "予報なし";
+export function renderWeather(container, forecast, now, allDays, language) {
+    const city = translate("宮崎市");
+    const unavailable = translate("予報なし");
     const days = forecast && forecastDays(forecast.days, now);
     const visibleDays = days?.slice(0, allDays ? 3 : 1);
     if (!visibleDays?.some(day => day.telop || Number.isFinite(day.high) || Number.isFinite(day.low))) {
         const message = document.createElement("span");
         message.className = "forecast-message";
-        message.textContent = forecast ? unavailable : (en ? "Loading…" : "読み込み中…");
+        message.textContent = forecast ? unavailable : translate("読み込み中…");
         if (!forecast) {
             const spinner = document.createElement("span");
             spinner.className = "loading loading-spinner loading-xs";
@@ -55,7 +67,7 @@ export function renderWeather(container, forecast, now, allDays, en) {
         container.replaceChildren(message);
         return city + " · " + message.textContent;
     }
-    const labels = en ? ["Today", "Tomorrow", "In two days"] : ["今日", "明日", "明後日"];
+    const labels = ["今日", "明日", "明後日"].map(translate);
     const summary = [city];
     const fragments = document.createDocumentFragment();
     if (!allDays) {
@@ -65,7 +77,7 @@ export function renderWeather(container, forecast, now, allDays, en) {
         fragments.append(location);
     }
     if (forecast.stale) {
-        const notice = en ? "Previous forecast" : "前回予報";
+        const notice = translate("前回予報");
         summary.push(notice);
         const warning = document.createElement("span");
         const detail = document.createElement("span");
@@ -77,14 +89,14 @@ export function renderWeather(container, forecast, now, allDays, en) {
     }
     visibleDays.forEach((day, index) => {
         const type = weatherType(day.telop);
-        const description = en ? englishWeather[type] : day.telop || unavailable;
+        const description = language === "ja" ? day.telop || unavailable : translate(types[type]);
         const block = document.createElement("span");
         block.className = "forecast-day";
         if (index === 0) block.dataset.today = "true";
         const label = document.createElement("span");
         label.className = "forecast-label";
-        label.textContent = en && index > 0
-            ? new Date(day.date + "T12:00:00+09:00").toLocaleDateString("en-US", { weekday: "short", timeZone: "Asia/Tokyo" })
+        label.textContent = language !== "ja" && (index > 0 || allDays)
+            ? new Date(day.date + "T12:00:00+09:00").toLocaleDateString(language, { weekday: "short", timeZone: "Asia/Tokyo" })
             : labels[index];
 
         const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -92,11 +104,17 @@ export function renderWeather(container, forecast, now, allDays, en) {
         icon.setAttribute("class", "forecast-icon weather-" + type);
         icon.setAttribute("aria-hidden", "true");
         icon.innerHTML = icons[type]; // 固定の SVG パスのみ。外部 API の文字列は挿入しない。
-        const previous = days[index - 1];
-        const high = temperature(day.high, previous?.high, "high", en);
-        const low = temperature(day.low, previous?.low, "low", en);
+        const previous = index > 0 ? days[index - 1] : forecast.days.find(item =>
+            item.date === new Date(Date.parse(day.date) - 86400000).toISOString().slice(0, 10));
+        const high = temperature(day.high, previous?.high, "high");
+        const low = temperature(day.low, previous?.low, "low");
         block.title = labels[index] + " · " + description;
-        block.append(label, icon, high, low);
+        // 短い曜日でも画面幅を超える言語があるので、狭い端末では日付の数字に替える。
+        const date = document.createElement("span");
+        date.className = "forecast-short-date";
+        date.textContent = new Date(day.date + "T12:00:00+09:00")
+            .toLocaleDateString(language, { day: "numeric", timeZone: "Asia/Tokyo" });
+        block.append(label, date, icon, high, low);
         fragments.append(block);
         summary.push(block.title, high.title, low.title);
     });

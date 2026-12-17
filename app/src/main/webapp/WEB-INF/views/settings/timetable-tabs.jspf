@@ -1,0 +1,13 @@
+<%@ page pageEncoding="UTF-8" %>
+<nav class="tabs tabs-box flex-wrap mb-4" aria-label="時間割の設定"
+     hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-sync="#dashboard-menu:replace">
+    <a class="tab min-h-11 ${empty weekly ? 'tab-active' : ''}" aria-current="${empty weekly ? 'page' : 'false'}"
+       href="${settingsUrl}?tab=timetable">時限と適用開始日</a>
+    <a class="tab min-h-11 ${empty weekly ? '' : 'tab-active'}" aria-current="${empty weekly ? 'false' : 'page'}"
+       href="${weeklySettingsUrl}">週時間割の設定</a>
+    <c:if test="${not empty weekly.term}">
+        <a class="tab min-h-11" href="${setupUrl}?year=${weekly.term.start.minusMonths(3).year}">
+            <span>${weekly.term.start.minusMonths(3).year}年度</span>　<span>設定状況</span>
+        </a>
+    </c:if>
+</nav>

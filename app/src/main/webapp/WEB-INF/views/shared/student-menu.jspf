@@ -1,8 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <ui:menuItem url="/app/dashboard/student" menuKey="home" label="ホーム" />
 <%@ include file="timetable-menu.jspf" %>
-<ui:menuItem url="/app/career/applications" menuKey="career" label="就職活動" shortLabel="就活"
-             items="${[['overview','応募・選考'],['documents','履歴書・証明書','/app/documents/index']]}" />
+<ui:menuItem url="/app/career/applications" menuKey="career" label="就職活動" shortLabel="就活" />
 <ui:menuItem url="/app/academic/me" menuKey="attendance" label="出欠情報" shortLabel="出欠" />
 <ui:menuItem url="/app/academic/me?tab=grades" menuKey="grades" label="履修・成績情報" shortLabel="成績"/>
 <ui:menuItem url="/app/academic/me?tab=qualifications" menuKey="qualifications" label="資格情報" shortLabel="資格"/>

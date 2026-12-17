@@ -33,7 +33,6 @@
     stroke-linejoin: round;
     transition: transform var(--ui-quick) var(--ui-ease);
 }
-.date-number { font: 700 10.5px "Space Grotesk", sans-serif; }
 .date-leaf { transform-origin: 12px 10px; }
 
 .status-steps {
@@ -100,6 +99,7 @@
     padding-inline-start: .6rem;
 }
 
+.forecast-short-date { display: none; }
 .forecast-label {
     font-size: .75rem;
     align-self: start;
@@ -141,7 +141,24 @@
     #dashboard-status[data-mode="today"] .forecast-stale::before {display:none;}
 }
 
-.temperature { justify-self: start; }
+.temperature {
+    display: inline-flex;
+    align-items: center;
+    justify-content: end;
+    gap: 2px;
+    justify-self: stretch;
+    font-variant-numeric: tabular-nums;
+}
+.temperature svg {
+    width: 1em;
+    height: 1em;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
 .temperature-high { color: var(--tone-holiday); }
 .temperature-low { color: var(--tone-vacation); }
 
@@ -193,7 +210,7 @@ g.weather-sun { color: var(--tone-job); transform-origin:center; }
 
 
 @media (width < 48rem) {
-    #dashboard-status { max-width:36vw; min-width:0; border:0; gap:0; padding:0; font-size:clamp(.75rem, 3.25vw, .875rem); }
+    #dashboard-status { justify-self:center; max-width:min(100%,36vw); min-width:0; border:0; gap:0; padding:0; font-size:clamp(.75rem, 3.25vw, .875rem); }
     #dashboard-status[data-mode="time"] time {font-size:.95rem}
     .status-steps { display:none; }
     .status-content {gap:.25rem;}
@@ -205,5 +222,21 @@ g.weather-sun { color: var(--tone-job); transform-origin:center; }
     .forecast-icon {width:20px;height:20px}
     #dashboard-status .forecast-city {display:none;}
     #dashboard-status[data-mode="forecast"] .forecast-label {font-size:.6875rem;}
+    html:not([lang=ja]) #dashboard-status[data-mode="date"] svg { display: none; }
     #dashboard-status .status-content { font-size:inherit; overflow:hidden; }
+}
+
+@media (width < 26rem) {
+    #dashboard-status[data-mode="forecast"] .forecast-label { display: none; }
+    #dashboard-status[data-mode="forecast"] .forecast-short-date { display: block; }
+    #dashboard-status .status-content { min-width: 0; max-width: 100%; gap: .1875rem; }
+    #dashboard-status[data-mode="forecast"] .forecast-day { min-width: 0; }
+}
+@media (width < 24rem) {
+    #dashboard-status[data-mode="date"] svg { display: none; }
+}
+@media (48rem <= width < 72rem) {
+    #dashboard-status[data-mode="forecast"] { padding-inline:.5rem; gap:.5rem; }
+    .forecast-day { column-gap: 3px; font-size: .8125rem; }
+    .forecast-day + .forecast-day { padding-inline-start:.35rem; }
 }

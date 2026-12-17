@@ -86,7 +86,6 @@
 .dashboard-shell .btn.btn-sm {min-height:36px}
 .workspace-dialog .dialog-head .btn-circle {width:44px;height:44px}
 .dashboard-shell .btn.btn-square {min-height:40px; width:40px;}
-.dashboard-shell .btn.dashboard-menu-trigger {width:44px}
 /* 横向きやソフトキーボード表示時は、見出しの下にも入力欄の高さを確保する。 */
 @media (height < 24rem) {
     .workspace-dialog .dialog-head {position:static}

@@ -3,7 +3,7 @@
     grid-area: 1 / 2;
     z-index: 10;
     display:grid;
-    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);
     gap:8px;
     min-width: 0;
     min-height: 0;
@@ -13,7 +13,7 @@
 }
 
 .dashboard-navbar .brand-wordmark {
-    margin-right: auto;
+    justify-self: start;
     font-size: clamp(1.45rem, 2.1vw, 2rem);
     color: var(--shell-ink);
     user-select: none;
@@ -34,14 +34,7 @@
     background: var(--shell-line);
 }
 
-.dashboard-navbar summary {
-    list-style: none;
-    cursor: pointer;
-}
-
-.dashboard-navbar summary::-webkit-details-marker { display: none; }
-
-.navbar-icon-button svg, .navbar-account svg {
+.navbar-icon-button svg, .account-panel svg {
     fill: none;
     stroke: currentColor;
     stroke-width: 1.8;
@@ -49,7 +42,35 @@
     stroke-linejoin: round;
 }
 
-.dashboard-navbar .brand-wordmark span { display: inline-block; }
+/* PANOPTICON は常に左から右へ組む。静止時と同じ字幅でスライスと残像を重ねる。 */
+[data-animate="wordmark"] {
+    position: relative;
+    width: max-content;
+    isolation: isolate;
+    font-kerning: none;
+    font-variant-ligatures: none;
+    padding-block: .3em;
+}
+.mark-cell { position: relative; display: inline-block; pointer-events: none; }
+.mark-top { display: block; clip-path: polygon(0 0, 100% 0, 100% 44%, 0 56%); }
+.mark-base, .mark-echo {
+    position: absolute;
+    inset: 0;
+}
+.mark-base::before, .mark-echo::before { content: attr(data-glyph); }
+.mark-base { clip-path: polygon(0 54%, 100% 42%, 100% 100%, 0 100%); }
+.mark-echo {
+    color: var(--tone-vacation, var(--color-info));
+    opacity: 0;
+    z-index: -1;
+}
+.mark-sweep, .mark-focus {
+    position: absolute;
+    background: var(--tone-open, var(--color-success));
+    pointer-events: none;
+}
+.mark-sweep { bottom: .125em; inset-inline: 0; height: max(2px,.07em); transform: scaleX(0); }
+.mark-focus { width: .16em; height: .16em; top: 43%; left: 36%; border-radius: 50%; transform: scale(0); }
 
 .dashboard-navbar .account-menu-trigger::before {
     content: "";
@@ -61,20 +82,8 @@
     border-block-color: var(--color-primary);
     transition: transform var(--ui-quick) var(--ui-ease);
 }
-.navbar-account[open] > summary::before,
 .dashboard-navbar .account-menu-trigger:is(:hover, :focus-visible)::before {
     transform: rotate(90deg);
-}
-
-.dashboard-navbar .dropdown[open] > summary {
-    color: var(--shell-ink);
-    background: var(--shell-selected);
-}
-
-.navbar-account.dropdown {
-    display: flex;
-    align-items: center;
-    margin-right: 4px;
 }
 
 .account-menu-trigger {
@@ -101,16 +110,11 @@
     color: var(--tone-class);
 }
 
-.account-panel {
-    width: min(24rem, calc(100vw - 2rem));
-    top: 100%;
-    max-height: calc(100dvh - 76px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scroll-padding-block: .75rem;
-}
+#navbar-account .modal-box { width: min(100%, 26rem); }
+#navbar-account .join-item { height: auto; min-height: 44px; white-space: normal; }
+#navbar-account .btn[data-theme-choice] > svg { flex: none; }
 
-.dashboard-navbar-actions :is(summary, a, button):focus-visible {
+.dashboard-navbar-actions :is(a, button):focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
     z-index: 2;
@@ -125,31 +129,14 @@
 }
 .account-actions .btn > svg { flex: none; }
 .account-actions .account-logout { margin-top: .75rem; }
-.account-actions a::after {
-    content: "";
-    width: .45rem;
-    height: .45rem;
-    margin-inline-start: auto;
-    border: solid currentColor;
-    border-width: 1.5px 1.5px 0 0;
-    transform: rotate(45deg);
-    transition: transform var(--ui-quick) var(--ui-ease);
-}
-.account-actions a:is(:hover, :focus-visible)::after {
-    transform: translateX(3px) rotate(45deg);
-}
-
-.dashboard-navbar [aria-pressed="true"] {
+.account-panel [aria-pressed="true"] {
     background: var(--shell-selected);
     color: var(--shell-ink);
     font-weight: 700;
-}
-
-.navbar-account [aria-pressed="true"] {
     border-color: var(--color-primary);
     z-index: 1;
 }
-.dashboard-navbar-actions [aria-pressed]::after {
+.account-panel [aria-pressed]::after {
     content: "";
     width: .38rem;
     height: .7rem;
@@ -160,42 +147,22 @@
     opacity: 0;
     transition: transform var(--ui-quick) var(--ui-ease), opacity var(--ui-quick);
 }
-.dashboard-navbar-actions [aria-pressed="true"]::after {
+.account-panel [aria-pressed="true"]::after {
     opacity: 1;
     transform: rotate(45deg) scale(1);
 }
-.language-switcher .menu button {
-    display: flex;
-    min-height: 44px;
-    justify-content: flex-start;
-    gap: .5rem;
-    padding: .5rem;
-}
-.language-switcher .menu button::after { margin-inline-start: auto; }
-
-@media (prefers-reduced-motion: no-preference) {
-    .dashboard-navbar-actions details[open] > .dropdown-content {
-        transform-origin: top right;
-        animation: navbar-reveal 170ms var(--ui-ease);
-    }
-    @keyframes navbar-reveal {
-        from { opacity: 0; transform: translateY(-5px) scale(.985); }
-    }
-}
-
 @media (width < 64rem) {
     .dashboard-navbar.navbar { grid-area:1/1;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }
     .dashboard-navbar .brand-wordmark { font-size:1.35rem; }
 }
 @media (width < 48rem) {
-    .dashboard-navbar.navbar { gap:4px;padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); }
+    .dashboard-navbar.navbar { grid-template-columns:auto minmax(0,1fr) auto; gap:4px;padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); }
     .dashboard-navbar .brand-wordmark { font-size:clamp(.695rem,3.3vw,1.3rem);letter-spacing:0; }
     .dashboard-navbar-actions {gap:0}
     .navbar-separator { display:none; }
     .dashboard-navbar .navbar-icon-button.btn {background:transparent; border-color:transparent}
     .navbar-icon-button svg { width:18px; }
-    .account-menu-trigger > div { width:30px;height:30px; }
-    .navbar-account.dropdown { margin:0; }
+    .account-menu-trigger > span { width:30px;height:30px; }
 }
 @media (width < 23rem) {
     .dashboard-navbar .brand-wordmark {font-size: 3.1vw;}

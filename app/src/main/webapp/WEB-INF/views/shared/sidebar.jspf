@@ -2,26 +2,21 @@
 <%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <aside id="dashboard-sidebar" class="dashboard-sidebar">
     <div class="dashboard-sidebar-top">
-        <button id="dashboard-menu-toggle" type="button" class="btn btn-ghost btn-square dashboard-menu-trigger"
-                aria-label="メニューを折りたたむ" aria-expanded="true" aria-controls="dashboard-menu">
-            <svg class="dashboard-menu-icon" viewBox="0 0 120 80" aria-hidden="true">
-                <g class="dashboard-menu-logo-group">
-                    <path
-                        class="dashboard-menu-logo-frame dashboard-menu-logo-left"
-                        fill-rule="evenodd"
-                        d="M60 12 72 18 64.5 21.75 60 19.5 48.5 25.25 48.5 54.75 51 56 43.5 59.75 24 50C16 46 16 34 24 30Z M41 29 27.5 35.75C24 37.5 24 42.5 27.5 44.25L41 51Z"></path>
-                    <path
-                        class="dashboard-menu-logo-frame dashboard-menu-logo-right"
-                        fill-rule="evenodd"
-                        d="M60 68 48 62 55.5 58.25 60 60.5 71.5 54.75 71.5 25.25 69 24 76.5 20.25 96 30C104 34 104 46 96 50Z M79 51 92.5 44.25C96 42.5 96 37.5 92.5 35.75L79 29Z"></path>
-                    <polygon
-                        class="dashboard-menu-logo-core"
-                        points="60,26.5 68,30.5 68,49.5 60,53.5 52,49.5 52,30.5"></polygon>
-                </g>
-                <path class="dashboard-menu-bars" d="M34 26H86 M34 40H86 M34 54H86" />
-                <path class="dashboard-menu-close" d="M36 18V62 M75 21L55 40L75 59" />
-            </svg>
-        </button>
+        <svg class="dashboard-menu-icon" viewBox="0 0 120 80" aria-hidden="true">
+            <g class="dashboard-menu-logo-group">
+                <path
+                    class="dashboard-menu-logo-frame dashboard-menu-logo-left"
+                    fill-rule="evenodd"
+                    d="M60 12 72 18 64.5 21.75 60 19.5 48.5 25.25 48.5 54.75 51 56 43.5 59.75 24 50C16 46 16 34 24 30Z M41 29 27.5 35.75C24 37.5 24 42.5 27.5 44.25L41 51Z"></path>
+                <path
+                    class="dashboard-menu-logo-frame dashboard-menu-logo-right"
+                    fill-rule="evenodd"
+                    d="M60 68 48 62 55.5 58.25 60 60.5 71.5 54.75 71.5 25.25 69 24 76.5 20.25 96 30C104 34 104 46 96 50Z M79 51 92.5 44.25C96 42.5 96 37.5 92.5 35.75L79 29Z"></path>
+                <polygon
+                    class="dashboard-menu-logo-core"
+                    points="60,26.5 68,30.5 68,49.5 60,53.5 52,49.5 52,30.5"></polygon>
+            </g>
+        </svg>
         <span class="dashboard-menu-label">${sessionScope.loginUser.accountType == 'STUDENT' ? '生徒用メニュー' : '教職員用メニュー'}</span>
     </div>
     <nav id="dashboard-menu" class="dashboard-menu" aria-label="メインメニュー"

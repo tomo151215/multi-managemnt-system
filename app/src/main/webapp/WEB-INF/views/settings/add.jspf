@@ -1,6 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
-<details class="mt-2 border-b border-base-300" ${empty settings.table.rows ? 'open' : ''}>
-    <summary class="cursor-pointer py-3 font-semibold text-primary">${currentTab=='classroom'?'教室を登録':currentTab=='certificate'?'資格名を登録':'年度と前後期を登録'}</summary>
+<section class="mt-2 border-b border-base-300">
+    <h3 class="py-3 font-semibold text-primary">${currentTab=='classroom'?'教室を登録':currentTab=='certificate'?'資格名を登録':'年度と前後期を登録'}</h3>
     <form method="post" ${currentTab == 'index' ? 'data-school-year' : ''} action="<c:url value='/app/settings/master' />" class="mb-4 flex flex-wrap items-end gap-4 text-sm">
         <input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
         <input type="hidden" name="tab" value="${currentTab}">
@@ -30,4 +30,4 @@
         </c:choose>
         <button class="btn">${currentTab=='classroom'?'教室を登録する':currentTab=='certificate'?'資格名を登録する':'年度を登録してカレンダーを作成'}</button>
     </form>
-</details>
+</section>

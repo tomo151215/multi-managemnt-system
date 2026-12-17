@@ -114,8 +114,9 @@
 .subject-tools :is(.input,.select) {min-width:0;flex:1 1 9rem;min-height:44px}
 .subject-tools .input::placeholder {color:var(--faint);opacity:1}
 .subject-empty .btn {min-height:44px}
-.metric-help {font-size:.84rem;color:var(--faint);margin:3px 0 8px}
-.metric-help summary {cursor:pointer;color:var(--tone-class);font-weight:600;min-height:44px;padding:11px 0}
+.metric-help {font-size:.9375rem;color:var(--color-base-content)}
+.metric-action.btn {height:auto;padding-block:.5rem;overflow-wrap:anywhere;color:var(--shell-ink)}
+.metric-action.btn:is(:hover,:focus-visible) {text-decoration:underline;text-underline-offset:.2em}
 .metric-help p {margin:.36rem 0;max-width:72ch;line-height:1.75}
 .subject-plots {display:grid;grid-template-columns:repeat(var(--subject-cols),minmax(0,1fr));gap:var(--block-gap)}
 .subject-plots article:not([hidden]) {
@@ -157,7 +158,7 @@
 .attendance-need div:first-child dt {color:var(--color-base-content);font-size:.94rem;font-weight:650}
 .attendance-need div:first-child dd {font-size:1.3rem}
 .attendance-notice {font-size:.88rem;color:var(--tone)}
-.subject-plots .metric-help {margin:auto 0 -6px;border-top:1px solid var(--seam)}
+.subject-plots .metric-action {margin-block-start:auto;align-self:start}
 .attendance-math div {padding:7px 0;border-top:1px solid var(--seam)}
 .attendance-math dd {font-weight:400}
 @container (width < 19rem) {
@@ -179,7 +180,6 @@
 html[lang=en] .learning .workspace-head .grade-filters {grid-template-columns:12rem 9rem 10rem}
 .grade-guide,.grade-year-heading {display:flex;flex-wrap:wrap;align-items:center;gap:0 14px;color:var(--faint);font-size:.85rem}
 .grade-guide {justify-content:space-between;align-items:flex-start;margin-block:calc(-.5 * var(--block-gap))}
-.grade-guide .metric-help {margin:0}
 .grade-guide .btn {min-height:44px;color:var(--tone-class)}
 .grade-year {min-width:0}
 .grade-year-heading {margin-bottom:10px;row-gap:4px;font-variant-numeric:tabular-nums}

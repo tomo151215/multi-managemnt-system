@@ -4,7 +4,7 @@
     <c:if test="${qualificationSaved}"><p role="status" class="alert alert-success mb-3">受験記録を保存しました。</p></c:if>
     <c:choose>
       <c:when test="${empty record.qualificationNames}">
-        <p class="mb-3">資格名称が登録されていません。 <a class="link" hx-target="#dashboard-page" href="<c:url value='/app/settings/index'/>?tab=certificate">資格マスター</a></p>
+        <p class="mb-3">資格名称が登録されていません。</p>
       </c:when>
       <c:otherwise>
         <c:set var="creating" value="${true}" />

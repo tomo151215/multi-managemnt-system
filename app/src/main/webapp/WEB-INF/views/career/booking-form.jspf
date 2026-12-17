@@ -8,7 +8,7 @@
     <div class="grid gap-3 sm:grid-cols-2" data-rebook-fields hidden>
       <label class="grid gap-2">利用日<input type="date" class="input w-full" name="day" required></label>
       <label class="grid gap-2">教室<select class="select w-full" name="room" required>
-        <c:forEach var="r" items="${bookingWeek.rooms}"><option value="${r.room}" ${r.room==bookingWeek.selected?'selected':''}><c:out value="${r.roomName}"/></option></c:forEach>
+        <c:forEach var="r" items="${bookingWeek.rooms}"><option data-no-translate value="${r.room}" ${r.room==bookingWeek.selected?'selected':''}><c:out value="${r.roomName}"/></option></c:forEach>
       </select></label>
     </div>
     <strong data-slot-summary class="wrap-anywhere text-base tabular-nums empty:hidden"></strong>
@@ -26,7 +26,11 @@
         <option value="">選考を選択</option>
         <c:forEach var="choice" items="${rooms.choices}">
           <c:if test="${not choice.ended}">
-            <option value="${choice.selection}" data-version="${choice.version}" data-from="${choice.start}" data-until="${choice.end}"
+            <option data-no-translate data-student="<c:out value='${staffView?choice.student:""}'/>"
+                    data-company="<c:out value='${choice.company}'/>"
+                    data-kind-label="<c:out value='${choice.kind=="OTHER"?choice.other:kinds[choice.kind]}'/>"
+                    ${choice.kind=='OTHER'?'data-free-text':''}
+                    value="${choice.selection}" data-version="${choice.version}" data-from="${choice.start}" data-until="${choice.end}"
                     data-original="<c:out value='${choice.roomName}'/> ${choice.date} ${choice.bookedStart} ${choice.bookedEnd}"
                     ${choice.selection==bookingSelection?'selected':''}>
               <c:if test="${staffView}"><c:out value="${choice.student}"/>　</c:if><c:out value="${choice.company}"/>　<c:out value="${choice.kind=='OTHER'?choice.other:kinds[choice.kind]}"/>　${fn:replace(choice.start,'T',' ')} ${empty choice.date?'':'予約変更'}

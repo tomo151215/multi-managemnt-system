@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <fmt:setLocale value="ja_JP" />
@@ -12,24 +13,7 @@
 <c:set var="scorePattern" value="(?:0?[0-9]{1,2}(?:[.][0-9]{1,30})?|100(?:[.]0{1,30})?)" />
 <c:set var="scoreHint" value="0〜100の数値を入力してください。小数は30桁までです。" />
 <section class="workspace-stack staff-grades" hx-boost="true" hx-target="#dashboard-page" hx-push-url="true" hx-swap="outerHTML show:none">
-  <nav class="workspace-head" aria-label="成績管理">
-    <div class="tabs tabs-border">
-    <c:forEach var="tab" items="${['index','registration']}">
-      <c:url var="tabUrl" value="/app/grades/index">
-        <c:param name="tab" value="${tab}" />
-        <c:forEach var="entry" items="${gradeContext}">
-          <c:if test="${entry.key != 'tab' and entry.key != 'page' and !(entry.key == 'term' and filters.term == 3)
-                and !(entry.key == 'state' and (filters.state == 'UNAVAILABLE' or filters.state == 'INCOMPLETE'))}">
-            <c:param name="${entry.key}" value="${entry.value}" />
-          </c:if>
-        </c:forEach>
-      </c:url>
-      <a href="<c:out value='${tabUrl}' />" class="tab font-semibold ${tab == filters.tab ? 'tab-active' : ''}"
-         aria-current="${tab == filters.tab ? 'page' : 'false'}">${tab == 'index' ? '成績一覧' : '成績登録・訂正'}</a>
-    </c:forEach>
-    </div>
-    <a class="link ink text-sm font-semibold underline-offset-4" href="<c:url value='/app/academic/students'/>?section=grades">生徒別の履修・成績</a>
-  </nav>
+  <ui:recordTabs area="grades" current="${filters.tab}"/>
   <c:if test="${saved}"><p role="status" class="ink rounded-field border-s-4 border-current bg-success/10 px-3 py-2 font-semibold" data-kind="OPEN">評価点と公開状況を保存しました。</p></c:if>
   <%@ include file="filters.jspf" %>
   <div>

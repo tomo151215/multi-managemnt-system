@@ -23,6 +23,8 @@
     stroke-width: 2;
     flex: none;
 }
+.schedule-tabs.tabs-box {display:flex;flex-wrap:wrap;max-width:100%}
+.schedule-tabs.tabs-box .tab {flex:1 0 auto; min-height:44px; height:auto; line-height:1.3; padding-block:.5rem; text-align:center; max-width:100%}
 .schedule-page .tab {min-height: 44px; padding-inline: clamp(.7rem, 1.6vw, 1.5rem)}
 .schedule-page .tabs-box .tab-active {background: var(--color-primary); color: var(--color-primary-content)}
 .schedule-heading {display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem 1rem; overflow-wrap: anywhere}
@@ -135,7 +137,7 @@
     overflow-wrap: anywhere;
 }
 .class-grid :is(th, td) {padding: 0; vertical-align: middle; text-align: center; border: 0}
-.class-scroll {--class-axis: clamp(4.6rem, 11cqi, 8rem); overflow-x: auto; scroll-padding-left: var(--class-axis)}
+.class-scroll {--class-axis: clamp(4.6rem, 11cqi, 8rem); overflow-x: auto; scroll-padding-inline-start: var(--class-axis)}
 .class-grid .class-axis {width: var(--class-axis)}
 .class-grid tbody th {
     padding: .7rem .4rem;
@@ -188,11 +190,11 @@
     scrollbar-color: var(--schedule-ink) var(--wash);
 }
 .schedule-page .class-scroll:focus-visible {outline-offset: 2px}
-.class-grid.week tr > * + * {border-left: 1px solid var(--seam)}
+.class-grid.week tr > * + * {border-inline-start: 1px solid var(--seam)}
 .class-grid.week .class-rest {width: 4rem}
 .class-grid.week tr > th:first-child {
     position: sticky;
-    left: 0;
+    inset-inline-start: 0;
     background: var(--paper);
     z-index: 1;
     color: var(--schedule-ink);

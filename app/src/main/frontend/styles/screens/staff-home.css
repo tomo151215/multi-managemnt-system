@@ -4,29 +4,34 @@
     flex-wrap: wrap;
 }
 .staff-title time svg { margin-inline-end: .5rem; color: var(--tone-class); }
-.staff-actions .menu a {
-    padding-inline: .75rem;
-    border-radius: var(--radius-field);
-    transition: background-color var(--ui-quick) var(--ui-ease);
+.home-scope.tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: 1rem .75rem;
+    background: var(--wash);
 }
-.staff-actions .menu a.staff-attendance {
-    --icon-face: var(--color-primary);
-    background: var(--color-primary);
-    color: var(--color-primary-content);
-    margin-block: .5rem;
+.home-scope .tab {height:auto; line-height:1.35; padding:.5rem; text-align:center; font-weight:600}
+.home-scope .tab-active {color:var(--shell-ink)}
+.portal-home .home-scope a:is(:hover, :focus-visible) {text-decoration:none}
+.staff-id {
+    min-width: 0;
+    scroll-margin-block: 1rem;
+    border-radius: 18px;
 }
-.staff-actions .staff-attendance :is(svg, small),
-.staff-actions .staff-attendance::after { color: inherit; }
-.staff-actions .menu li:has(.staff-attendance) + li { border-top: 0; }
-.staff-actions .menu a:is(:hover, :focus-visible) { text-decoration: none; }
-.staff-actions .menu a:is(:hover, :focus-visible) strong {
-    text-decoration: underline;
-    text-underline-offset: .25em;
+.staff-id .id-face {
+    background: linear-gradient(122deg, #122846 3%, #153d64 55%, #0b605f);
+    gap: clamp(1rem, 5cqi, 1.5rem);
 }
-.staff-actions .menu .staff-attendance:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--color-primary) 92%, var(--color-base-content));
+.staff-id .id-person img {
+    aspect-ratio:1;
+    padding: .375rem;
+    background: #f5fffe;
+    border-radius: 22%;
 }
-@media (prefers-reduced-motion: no-preference) {
-    .staff-actions .menu a::after { transition: translate var(--ui-quick) var(--ui-ease); }
-    .staff-actions .menu a:is(:hover, :focus-visible)::after { translate: 3px 0; }
+.staff-id .id-facts {grid-template-columns: fit-content(42%) minmax(0,1fr)}
+.staff-id .id-facts bdi {font-variant-numeric:tabular-nums; font-weight:650}
+.staff-id .id-email {display:block}
+.staff-id .id-email b {text-align:match-parent}
+@container (width < 25rem) {
+    .staff-title time {order:3;flex-basis:100%}
 }

@@ -12,7 +12,8 @@
         </figure>
         <div class="login-content">
             <div class="login-toolbar">
-                <p class="brand-wordmark" translate="no">PANOPTICON</p>
+                <p class="brand-wordmark" data-animate="wordmark" dir="ltr" role="img" aria-label="PANOPTICON" translate="no">PANOPTICON</p>
+                <%@ include file="../shared/language.jspf" %>
                 <label class="login-theme" title="表示テーマを切り替える">
                     <ui:actionIcon name="sun" />
                     <input id="login-theme-toggle" type="checkbox" role="switch"
@@ -31,9 +32,8 @@
 </main>
 <script src="<c:url value='/assets/js/auth/login.js' />" defer></script>
 <script src="<c:url value='/assets/js/auth/campus-art.js' />" defer></script>
-<c:if test="${empty errorMessage and empty noticeMessage}">
-    <script src="<c:url value='/assets/vendor/gsap.min.js' />" defer></script>
-    <script src="<c:url value='/assets/js/auth/brand.js' />" defer></script>
-</c:if>
+<script src="<c:url value='/assets/vendor/gsap.min.js' />" defer></script>
+<script src="<c:url value='/assets/js/dashboard/motion.js' />" defer></script>
+<script src="<c:url value='/assets/js/common/wordmark.js' />" defer></script>
 </body>
 </html>

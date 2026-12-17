@@ -16,16 +16,19 @@
         return library;
     }
 
+    const translate = value => window.dashboardI18n?.translate(value) ?? value;
+    const format = (template, value) => window.dashboardI18n?.format(template, value) ?? template.replace("{0}", value);
+
     function distribution(canvas) {
-        const en = document.documentElement.lang === "en";
-        const labels = en ? ["Applications","Current offers","Total offers"] : ["応募","現在の内定","累計内定"];
+        const ja = document.documentElement.lang === "ja";
+        const labels = ["応募","現在の内定","累計内定"].map(translate);
         const scope = canvas.closest("#career-stats");
         const table = scope.querySelector("[data-distribution]");
         const rows = [...scope.querySelectorAll("[data-support]")].map(r => r.dataset.support.split(",").map(Number));
-        const groups = en ? ["0", "1", "2", "3+"] : ["0件", "1件", "2件", "3件以上"];
+        const groups = !ja ? ["0", "1", "2", "3+"] : ["0件", "1件", "2件", "3件以上"];
         table.hidden = false;
-        table.caption.textContent = en ? "Students by application and offer count" : "応募・内定件数別の生徒数（人）";
-        [en ? "Count" : "件数", ...labels].forEach((label, i) => {
+        table.caption.textContent = translate("応募・内定件数別の生徒数（人）");
+        [translate("件数"), ...labels].forEach((label, i) => {
             table.tHead.rows[0].cells[i].textContent = label;
         });
         const colors = [...table.querySelectorAll("[data-series]")].map(button =>
@@ -34,9 +37,9 @@
             const tr = table.tBodies[0].rows[group];
             const button = tr.querySelector("button");
             button.textContent = label;
-            button.setAttribute("aria-label", en ? `Show ${label} on chart` : `${label}をグラフに表示`);
+            button.setAttribute("aria-label", format("{0}をグラフに表示", label));
             const data = labels.map((_, item) => rows.filter(row => Math.min(3, row[item]) === group).length);
-            data.forEach((count, i) => tr.cells[i + 1].textContent = en ? count : count + "人");
+            data.forEach((count, i) => tr.cells[i + 1].textContent = !ja ? count : count + "人");
             return {label, data, maxBarThickness: 56, backgroundColor: colors[group]};
         });
         return {labels, datasets, total: rows.length};
@@ -52,7 +55,7 @@
     function draw(canvas) {
         if (!canvas.isConnected) return;
         const style = getComputedStyle(canvas);
-        const en = document.documentElement.lang === "en";
+        const ja = document.documentElement.lang === "ja";
         const {total, ...data} = distribution(canvas);
         canvas.parentElement.hidden = false;
         const options = {
@@ -62,22 +65,24 @@
             plugins: {
                 legend: {display: false},
                 tooltip: {callbacks: {
-                    label: ({dataset, parsed}) => en
-                        ? `${dataset.label}: ${parsed.y} ${parsed.y === 1 ? "student" : "students"}`
-                        : `${dataset.label}　${parsed.y}人`
+                    label: ({dataset, parsed}) => {
+                        const count = document.documentElement.lang === "en" && parsed.y === 1
+                            ? "1 student" : format("{0}人", parsed.y);
+                        return dataset.label + (ja ? "　" : ": ") + count;
+                    }
                 }}
             },
             scales: {
                 x: {stacked: true, grid: {display: false}, ticks: {
                     color: style.color, autoSkip: false, maxRotation: 0,
-                    callback: i => en ? data.labels[i].split(" ") : data.labels[i]
+                    callback: i => !ja ? data.labels[i].split(" ") : data.labels[i]
                 }},
                 // 系列を隠しても母数に対する棒の長さを維持する。
                 y: {stacked: true, beginAtZero: true, suggestedMax: total, border: {display: false},
                     grid: {color: style.getPropertyValue("--seam").trim()},
                     ticks: {color: style.color, precision: 0, maxTicksLimit: 5,
-                        callback: value => en ? value : value + "人"},
-                    title: {display: en, color: style.color, text: "Students"}}
+                        callback: value => !ja ? value : value + "人"},
+                    title: {display: !ja, color: style.color, text: translate("生徒")}}
             }
         };
         const chart = charts.get(canvas);

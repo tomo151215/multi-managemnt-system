@@ -26,6 +26,9 @@ function update(panel) {
     const count = panel.querySelector("[data-contact-count]");
     if (count) {
         count.textContent = fields.length;
+        panel.querySelector('[data-dialog="student-contact"]').disabled = fields.length === 0;
+        panel.querySelector("[data-contact-hint]").hidden = fields.length > 0;
+        panel.querySelector("[data-bcc-guide]").hidden = fields.length < 2;
         panel.querySelector("[data-contact-names]").replaceChildren(...fields.map(field => {
             const item = document.createElement("li");
             item.textContent = field.dataset.recipientName;
@@ -75,20 +78,20 @@ if (typeof document !== "undefined") {
     }
     window.addEventListener("pageshow", syncRecipients);
     document.addEventListener("htmx:historyRestore", syncRecipients);
+    document.addEventListener("htmx:afterSettle", ({ target }) => {
+        if (target.id === "dashboard-page") syncRecipients();
+    });
     document.addEventListener("input", event => {
         if (event.target.matches("[data-contact-recipient]")) syncRecipients();
         if (event.target.matches("#contact-subject, #contact-body")) clearFeedback(event.target.closest("[data-contact]"));
     });
     document.addEventListener("click", async event => {
-        if (event.target.closest("[data-review-recipients]")) {
-            const panel = event.target.closest(".student-info-page").querySelector("[data-contact]");
-            panel.open = true;
-            panel.scrollIntoView({block: "start"});
-            panel.querySelector("#contact-subject").focus({preventScroll:true});
+        if (event.target.closest('[data-dialog="student-contact"]')) {
+            syncRecipients();
             return;
         }
         const panel = event.target.closest("[data-contact]");
-        if (!panel) return;
+        if (!panel || !event.target.matches("[data-open-gmail], [data-copy-contact]")) return;
         const status = panel.querySelector("[data-contact-status]");
         if (event.target.hasAttribute("data-open-gmail")) {
             try {

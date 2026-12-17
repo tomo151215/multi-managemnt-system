@@ -43,7 +43,6 @@
         </c:if>
         <c:if test="${not staffView}">
             <button type="button" data-dialog="new-application" class="btn btn-primary">＋ 応募企業を登録</button>
-            <a class="btn" href="${careerUrl}?tab=${bookingTab}">校内会場予約</a>
             <a class="btn btn-ghost" href="#career-stats" hx-boost="false">応募と内定の比較</a>
         </c:if>
     </div>
@@ -104,12 +103,12 @@
         <table class="table table-sm tabular-nums text-right" data-distribution data-no-translate hidden>
             <caption class="sr-only"></caption>
             <thead>
-                <tr><th scope="col" class="text-left"></th><th scope="col"></th><th scope="col"></th><th scope="col"></th></tr>
+                <tr><th scope="col" class="text-start"></th><th scope="col"></th><th scope="col"></th><th scope="col"></th></tr>
             </thead>
             <tbody>
                 <c:forEach var="groupIndex" begin="0" end="3">
                     <tr>
-                        <th scope="row" class="text-left">
+                        <th scope="row" class="text-start">
                             <button class="btn btn-ghost btn-sm" type="button" data-series="${groupIndex}" disabled></button>
                         </th>
                         <td></td><td></td><td></td>
@@ -125,7 +124,7 @@
         <c:if test="${staffView}">
             <div class="workspace-head mt-4">
                 <h3 class="wrap-anywhere text-lg font-bold" data-no-translate><c:out value="${stats.student}" /></h3>
-                <a class="btn btn-ghost" href="<c:out value='${supportUrl}'/>&amp;scope=${scope}&amp;support=1">支援対象者一覧に戻る</a>
+                <a class="btn btn-ghost" href="<c:out value='${supportUrl}'/>&amp;scope=${scope}">支援対象者一覧に戻る</a>
             </div>
         </c:if>
         <p class="quiet mt-2"><span>本人を含む在籍者</span> <b>${stats.size}</b> <span>人</span>　<span>在学中の全年度</span>　<span>検討中の企業は応募数に含みません。</span></p>
@@ -141,8 +140,8 @@
     <c:when test="${not staffView}"><p class="mt-4 text-sm">現在の在籍情報がないため、比較統計を表示できません。</p></c:when>
 </c:choose>
 <c:if test="${staffView}">
-    <details class="mt-4 border-t border-base-300" ${(empty stats and (supportFiltered or empty support)) or param.support=='1'?'open':''}>
-        <summary class="cursor-pointer py-3 text-base font-bold"><span>支援対象者一覧</span>　${fn:length(support)} <span>人</span></summary>
+    <section class="mt-4 border-t border-base-300" aria-labelledby="support-heading">
+        <h3 id="support-heading" class="py-3 text-base font-bold"><span>支援対象者一覧</span>　${fn:length(support)} <span>人</span></h3>
         <p class="quiet mb-3">氏名を選ぶと個人の統計と応募先を確認できます。比較対象が3人以上で、平均と中央値の両方を下回る項目に「要注意」と表示します。</p>
         <div class="mb-3 flex flex-wrap items-end gap-3 text-sm">
             <label class="grid gap-2">応募数の上限
@@ -152,19 +151,19 @@
                 <input form="career-filter" type="number" class="input w-32" min="0" name="maxOffers" value="<c:out value='${param.maxOffers}' />" placeholder="指定なし">
             </label>
             <label class="flex min-h-11 items-center gap-2"><input form="career-filter" type="checkbox" name="attention" class="checkbox checkbox-sm" value="1" ${param.attention=='1'?'checked':''}>要注意の生徒のみ</label>
-            <button form="career-filter" class="btn min-h-11" name="support" value="1">一覧を絞り込む</button>
-            <c:if test="${supportFiltered}"><a class="btn btn-ghost" href="<c:out value='${supportResetUrl}'/>&amp;support=1">解除</a></c:if>
+            <button form="career-filter" class="btn min-h-11">一覧を絞り込む</button>
+            <c:if test="${supportFiltered}"><a class="btn btn-ghost" href="<c:out value='${supportResetUrl}'/>">解除</a></c:if>
         </div>
         <c:choose>
             <c:when test="${empty support}"><p class="py-3 text-sm">条件を満たす在籍生徒はいません。</p></c:when>
             <c:otherwise>
                 <div class="max-h-96 overflow-auto scroll-pt-20 rounded-field border border-base-300" role="region" aria-label="支援対象者一覧" tabindex="0">
-                    <table class="table table-pin-rows support-table text-right tabular-nums">
-                        <thead><tr><th class="text-left">学籍番号・氏名</th><th>応募</th><th>現在の内定</th><th>累計内定</th></tr></thead>
+                    <table class="table table-pin-rows support-table text-end tabular-nums">
+                        <thead><tr><th class="text-start">学籍番号・氏名</th><th>応募</th><th>現在の内定</th><th>累計内定</th></tr></thead>
                         <tbody>
                             <c:forEach var="row" items="${support}">
                                 <tr data-support="${row.counts.applications},${row.counts.currentOffers},${row.counts.totalOffers}">
-                                    <th scope="row" class="text-left"><a class="link inline-flex min-h-11 items-center wrap-anywhere" data-no-translate href="<c:out value='${supportUrl}'/>&amp;scope=${scope}&amp;student=${row.counts.studentId}"><c:out value="${row.counts.student}" /></a></th>
+                                    <th scope="row" class="text-start"><a class="link inline-flex min-h-11 items-center wrap-anywhere" data-no-translate href="<c:out value='${supportUrl}'/>&amp;scope=${scope}&amp;student=${row.counts.studentId}"><c:out value="${row.counts.student}" /></a></th>
                                     <c:forEach var="cell" items="${[[row.counts.applications,row.applicationsLow],[row.counts.currentOffers,row.offersLow],[row.counts.totalOffers,row.totalLow]]}">
                                         <td><strong>${cell[0]}</strong> <c:if test="${cell[1]}"><span class="badge badge-warning">要注意</span></c:if></td>
                                     </c:forEach>
@@ -175,7 +174,7 @@
                 </div>
             </c:otherwise>
         </c:choose>
-    </details>
+    </section>
 </c:if>
 </section>
 <c:if test="${staffView}"><%@ include file="application-list.jspf" %></c:if>

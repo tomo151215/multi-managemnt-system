@@ -1,16 +1,14 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <c:url var="path" value="/app/academic/outlook" />
-<c:url var="directoryUrl" value="/app/academic/students">
-  <c:param name="listYear" value="${report.year}" /><c:param name="scope" value="${search.scope}" /><c:param name="q" value="${search.query}" />
-</c:url>
 <div class="student-info-page workspace-stack">
+  <ui:recordTabs area="attendance" current="outlook"/>
   <header class="workspace-head">
     <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <span class="whitespace-nowrap font-semibold"><span>基準日</span> <time>${report.today}</time></span>
       <span class="quiet">通常週の時間割から算出した概算です。進級・卒業の最終判断は教員が行います。</span>
     </p>
-    <a class="link underline-offset-4" href="<c:out value='${directoryUrl}' />">生徒一覧に戻る</a>
   </header>
   <form action="${path}" method="get" class="workspace-panel directory-filters grid grid-cols-2 items-end gap-3 text-sm md:grid-cols-4">
     <label class="grid gap-1">年度

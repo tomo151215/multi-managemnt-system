@@ -10,10 +10,12 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import jp.m.multi.dto.auth.AccountType;
 import jp.m.multi.dto.settings.AccountRegistration;
 import jp.m.multi.dto.settings.AccountRow;
 import jp.m.multi.dto.settings.StaffProfile;
+import jp.m.multi.dto.settings.StudentCsv;
 
 public class AccountAdminDao {
     // updated_at はマイクロ秒単位。本人情報と異動の版も比較し、確認後の変更を検知する。
@@ -78,7 +80,37 @@ public class AccountAdminDao {
         }
     }
 
+    /** 初回登録・停止済み・教職員を含む一意制約と同じ範囲を、最大100行分まとめて照会する。 */
+    public List<StudentCsv.Issue> csvConflicts(Connection connection, List<StudentCsv.Row> students)
+            throws SQLException {
+        if (students.isEmpty()) return List.of();
+        String marks = String.join(",", java.util.Collections.nCopies(students.size(), "?"));
+        var emails = query(connection, "SELECT school_email FROM account WHERE school_email IN (" + marks + ")",
+                row -> row.getString(1).toLowerCase(Locale.ROOT).stripTrailing(),
+                students.stream().map(row -> row.account().email()).toArray());
+        var numbers = query(connection, "SELECT student_number FROM student WHERE student_number IN (" + marks + ")",
+                row -> row.getString(1).stripTrailing(),
+                students.stream().map(row -> row.account().studentNumber()).toArray());
+        var issues = new ArrayList<StudentCsv.Issue>();
+        for (var row : students) {
+            if (numbers.contains(row.account().studentNumber()))
+                issues.add(new StudentCsv.Issue(row.line(), "student_number", "登録済みです。"));
+            if (emails.contains(row.account().email().toLowerCase(Locale.ROOT)))
+                issues.add(new StudentCsv.Issue(row.line(), "school_email", "登録済みです。"));
+        }
+        return issues;
+    }
+
     public void create(Connection connection, AccountRegistration person, String hash) throws SQLException {
+        create(connection, person, hash, null);
+    }
+
+    public void createStudent(Connection connection, StudentCsv.Row row, String hash) throws SQLException {
+        create(connection, row.account(), hash, row);
+    }
+
+    private void create(Connection connection, AccountRegistration person, String hash, StudentCsv.Row details)
+            throws SQLException {
         String insert = """
                 INSERT INTO account (school_email, password_hash, account_type, profile_image_id)
                 SELECT ?, ?, ?, profile_image_id FROM profile_image WHERE is_active = 1 ORDER BY RAND() LIMIT 1
@@ -101,7 +133,8 @@ public class AccountAdminDao {
         boolean student = person.type() == AccountType.STUDENT;
         String columns = "(account_id, family_name, given_name, family_name_kana, given_name_kana, ";
         String sql = student
-                ? "INSERT INTO student " + columns + "student_number) VALUES (?, ?, ?, ?, ?, ?)"
+                ? "INSERT INTO student " + columns + "student_number, birth_date, gender, phone, contact_email, "
+                  + "postal_code, address, address_kana) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 : "INSERT INTO staff " + columns + "employment_type, employment_status, employment_start_date, "
                   + "status_since, employment_end_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -112,6 +145,13 @@ public class AccountAdminDao {
             statement.setString(5, person.givenKana());
             if (student) {
                 statement.setString(6, person.studentNumber());
+                statement.setObject(7, details == null ? null : details.birthDate());
+                statement.setString(8, details == null ? null : details.gender());
+                statement.setString(9, details == null ? null : details.phone());
+                statement.setString(10, details == null ? null : details.contactEmail());
+                statement.setString(11, details == null ? null : details.postalCode());
+                statement.setString(12, details == null ? null : details.address());
+                statement.setString(13, details == null ? null : details.addressKana());
             } else {
                 statement.setString(6, person.employmentType());
                 statement.setString(7, person.employmentStatus());

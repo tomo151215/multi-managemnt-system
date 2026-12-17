@@ -1,0 +1,73 @@
+/* Common language dialog for the sign-in page and both dashboards. */
+.login-toolbar .brand-wordmark { margin-inline-end: auto; }
+.login-toolbar #language-open { color: var(--login-accent); }
+.language-switcher .menu button {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: .75rem;
+    gap: .875rem;
+}
+.language-switcher .menu button span {
+    min-width: 2.125rem;
+    padding: .25rem .35rem;
+    font-size: .75rem;
+    font-weight: 650;
+    text-align: center;
+    border-radius: var(--radius-field);
+    background: var(--color-base-200);
+    color: var(--color-base-content);
+}
+.language-switcher .menu [aria-pressed=true] {
+    color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    font-weight: 600;
+}
+.language-switcher .menu [aria-pressed=true] span {
+    background: var(--color-primary);
+    color: var(--color-primary-content);
+}
+.language-switcher .menu [aria-pressed=true]::after {
+    content: "";
+    margin-inline-start: auto;
+    width: .425rem;
+    height: .75rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+}
+html:not([lang=ja]) :is(.dashboard-menu-label, .modal-box, .workspace-head, .alert) {
+    overflow-wrap: anywhere;
+}
+html:not([lang=ja]) :is(.tabs .tab, .modal-action .btn, .modal-box .btn:not(.btn-circle)) {
+    white-space: normal;
+    height: auto;
+    min-height: 2.5rem;
+    padding-block: .45rem;
+    line-height: 1.35;
+}
+html[dir=rtl] body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; }
+html[dir=rtl] :is(h1,h2,h3,h4,.btn,.tab,.badge) { letter-spacing: normal; }
+html[dir=rtl] :is(.brand-wordmark, input:is([type=email],[type=url],[type=tel],[type=number],
+        [type=date],[type=time],[type=datetime-local],[type=password],[autocomplete*=password]),
+        code, pre, time, .cally-trigger, .cally-popover calendar-date) {
+    direction: ltr;
+    unicode-bidi: isolate;
+}
+html[dir=rtl] :is(.text-left, .table th, .table td):not(.text-center,.text-end,.text-right) { text-align: start; }
+html[dir=rtl] .dashboard-sidebar { border-right: 0; border-inline-end: 1px solid var(--shell-line); }
+html[dir=rtl] .dashboard-navbar .brand-wordmark { margin-right: 0; margin-left: auto; }
+html[dir=rtl] #login-submit-btn > svg { scale: -1 1; }
+html[dir=rtl] #forgot-password-modal ol { padding-left: 0; padding-inline-start: 1.25rem; }
+@media (width < 48rem) {
+    html:not([lang=ja]) .dashboard-menu .dock-label {
+        max-inline-size: 100%;
+        line-height: 1.1;
+        font-size: clamp(.6875rem, 2.8vw, .75rem);
+        white-space: normal;
+        text-align: center;
+    }
+}
+@media (width < 24rem) {
+    .login-toolbar .brand-wordmark { flex-basis: 100%; }
+}

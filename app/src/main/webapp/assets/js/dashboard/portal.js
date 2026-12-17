@@ -36,7 +36,7 @@
     window.addEventListener("pagehide", stopPhases);
     window.addEventListener("pageshow", updatePhases);
     document.addEventListener("htmx:beforeCleanupElement", ({target}) => {
-        if (target.matches(".schedule-page, #dashboard-page, #schedule-detail")) stopPhases();
+        if (target instanceof Element && target.matches(".schedule-page, #dashboard-page, #schedule-detail")) stopPhases();
     });
 
     // 初期表示だけ当日の列を時限軸の右に収める。日別詳細を閉じた後は横位置を保つ。
@@ -52,7 +52,8 @@
         if (scroll && scroll.scrollWidth > scroll.clientWidth) {
             const axis = scroll.querySelector("th").offsetWidth;
             const center = current.getBoundingClientRect().left + current.offsetWidth / 2;
-            scroll.scrollLeft += center - scroll.getBoundingClientRect().left - (scroll.clientWidth + axis) / 2;
+            const inset = getComputedStyle(scroll).direction === "rtl" ? -axis : axis;
+            scroll.scrollLeft += center - scroll.getBoundingClientRect().left - (scroll.clientWidth + inset) / 2;
         }
         // 年間の全日を順に Tab 移動せず、月ごとに一度だけ日付に入る。
         for (const month of root.querySelectorAll(".month-grid, .annual-month")) {
@@ -79,14 +80,15 @@
         const {target, key} = event;
         if (!(target instanceof Element) || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
         if (target.closest(".schedule-page #lesson-dialog")) {
-            if (key === "ArrowLeft") target.closest("dialog").querySelector("[data-lesson-prev]").click();
-            else if (key === "ArrowRight") target.closest("dialog").querySelector("[data-lesson-next]").click();
-            else return;
+            if (!["ArrowLeft", "ArrowRight"].includes(key)) return;
+            const next = (key === "ArrowRight") !== (document.documentElement.dir === "rtl");
+            target.closest("dialog").querySelector(next ? "[data-lesson-next]" : "[data-lesson-prev]").click();
             event.preventDefault();
             return;
         }
         if (!target.matches(".schedule-page :is(.month-grid, .annual-month) button")) return;
-        const offset = {ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7}[key];
+        const step = document.documentElement.dir === "rtl" ? -1 : 1;
+        const offset = {ArrowLeft: -step, ArrowRight: step, ArrowUp: -7, ArrowDown: 7}[key];
         if (!offset) return;
         const dates = [...target.closest(".schedule-surface").querySelectorAll(".month-cell, .annual-month button")];
         event.preventDefault();
@@ -247,39 +249,17 @@
     });
 })();
 
-// 裏面の連絡先は離脱後に表示し続けない。軽減設定でも同じ操作で両面を読める。
+// 画面を離れた後、個人連絡先を見える状態で復元しない。
 (() => {
-    function flip(card, reverse) {
-        card.setAttribute("aria-pressed", String(reverse));
-        card.setAttribute("aria-describedby", reverse ? "id-back" : "id-front");
-        card.querySelector("#id-front").setAttribute("aria-hidden", String(reverse));
-        card.querySelector("#id-back").setAttribute("aria-hidden", String(!reverse));
-    }
     function conceal() {
-        const card = document.querySelector("[data-student-card]");
-        if (!card) return;
-        // 離脱・履歴保存の際は反転途中でも即座に表面へ戻す。
-        card.setAttribute("data-concealed", "");
-        flip(card, false);
+        document.querySelector("#id-contact[open]")?.close();
     }
-    document.addEventListener("click", ({target}) => {
-        const card = target.closest("[data-student-card]");
-        if (!card) return;
-        card.removeAttribute("data-concealed");
-        flip(card, card.getAttribute("aria-pressed") !== "true");
-    });
-    document.addEventListener("focusout", ({target}) => {
-        if (target.matches("[data-student-card]")) conceal();
-    });
-    document.addEventListener("keydown", event => {
-        if (event.key === "Escape" && event.target.matches("[data-student-card]")) conceal();
-    });
     document.addEventListener("visibilitychange", () => { if (document.hidden) conceal(); });
     document.addEventListener("htmx:beforeHistorySave", conceal);
     window.addEventListener("pagehide", conceal);
 })();
 
-window.dashboardMotion?.("[data-student-card]", card => {
+window.dashboardMotion?.("[data-identity-card]", card => {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     const listeners = new AbortController();
     const options = {signal:listeners.signal};

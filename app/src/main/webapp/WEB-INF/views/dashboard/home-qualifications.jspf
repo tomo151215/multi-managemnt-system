@@ -2,14 +2,13 @@
 <section class="home-awards workspace-panel" data-animate="home-section">
   <header class="workspace-head">
     <h2><span>取得資格</span> <span class="quiet">全年度</span> <span>${record.passes}</span></h2>
-    <a class="home-link" href="${academicUrl}?tab=qualifications">受験履歴</a>
   </header>
   <c:if test="${record.passes==0}"><p class="quiet">取得した資格はまだありません。</p></c:if>
   <ul>
     <c:forEach var="q" items="${record.qualifications}">
       <c:if test="${q.result=='PASSED'}">
         <li>
-          <a href="${academicUrl}?tab=qualifications&amp;year=${q.getYear()}">
+          <div class="home-award">
             <%@ include file="../academic/me/qualification-seal.jspf" %>
             <span>
               <strong data-no-translate><c:out value="${q.name}"/></strong>
@@ -28,7 +27,7 @@
                 </c:choose>
               </small>
             </span>
-          </a>
+          </div>
         </li>
       </c:if>
     </c:forEach>

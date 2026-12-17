@@ -24,8 +24,8 @@
       </c:forEach>
     </select></label>
   </div>
-  <details class="metric-help open:w-full" ${filters.scope != 'all' or filters.min != null or filters.max != null or filters.band != 'all' or filters.sort != 'number' ? 'open' : ''}>
-    <summary class="cursor-pointer rounded-field py-3 font-semibold">詳細・並び順</summary>
+  <fieldset class="min-w-0 w-full border-t border-base-300 pt-2">
+    <legend class="pe-3 font-semibold">詳細・並び順</legend>
     <div class="grid grid-cols-2 items-end gap-3 md:grid-cols-4 xl:grid-cols-6">
       <label>週時間割の担当<select class="select" name="scope">
         <option value="all">全科目</option><option value="mine" ${filters.scope == 'mine' ? 'selected' : ''}>担当科目</option>
@@ -42,8 +42,8 @@
         </c:forEach>
       </select></label>
     </div>
-  </details>
-  <div class="ml-auto flex items-center gap-2">
+  </fieldset>
+  <div class="ms-auto flex flex-wrap items-center gap-2">
     <button type="submit" class="btn btn-primary min-h-11">検索</button>
     <a href="${gradeUrl}?tab=${filters.tab}" class="btn btn-ghost min-h-11">解除</a>
   </div>

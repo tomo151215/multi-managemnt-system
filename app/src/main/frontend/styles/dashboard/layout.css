@@ -4,7 +4,6 @@ html:has(.dashboard-shell) {
 }
 
 .dashboard-shell {
-    --rail-width: 64px;
     --sidebar-width: 232px;
     --navbar-height: 64px;
     --page-inset: clamp(1.5rem, 2vw, 2rem);
@@ -20,10 +19,6 @@ html:has(.dashboard-shell) {
     overflow: clip;
     background: var(--wash);
     color: var(--color-base-content);
-}
-
-.dashboard-shell.is-collapsed {
-    grid-template-columns: var(--rail-width) minmax(0, 1fr);
 }
 
 .dashboard-content {
@@ -95,11 +90,11 @@ html:has(.dashboard-shell) {
 
 /* 64rem 未満は下部ナビ、48rem 未満はスマートフォン用の余白。 */
 @media (width < 64rem) {
-    .dashboard-shell, .dashboard-shell.is-collapsed {
+    .dashboard-shell {
         --navbar-height: 60px;
         --page-inset: 1.25rem;
         grid-template-columns: minmax(0,1fr);
-        grid-template-rows:var(--navbar-height) minmax(0,1fr) calc(63px + env(safe-area-inset-bottom));
+        grid-template-rows:var(--navbar-height) minmax(0,1fr) auto;
     }
     .dashboard-content {
         grid-area: 2 / 1;
@@ -109,7 +104,7 @@ html:has(.dashboard-shell) {
     }
 }
 @media (width < 48rem) {
-    .dashboard-shell, .dashboard-shell.is-collapsed {
+    .dashboard-shell {
         --navbar-height: 56px;
         --page-inset: clamp(.75rem, 3.5vw, 1rem);
     }
@@ -127,7 +122,7 @@ html:has(.dashboard-shell) {
     from { transform: translateY(3px); opacity: .78; }
 }
 
-/* ログイン、サイドバーの開閉印、ダイアログの背景も含めて静止する。 */
+/* ログイン、ダイアログの背景も含めて静止する。 */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after, *::backdrop {
         transition: none !important;

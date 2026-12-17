@@ -41,7 +41,8 @@ public final class OutlookGetAction extends Action {
             request.setAttribute("rate", rate);
             request.setAttribute("pageSize", StudentDirectoryFilter.PAGE_SIZE);
             response.setHeader("Cache-Control", "private, no-store");
-            PageView.render(request, response, "出席の年度末予測", "academic", "academic/outlook");
+            request.setAttribute("activeTab", "outlook");
+            PageView.render(request, response, "出席の年度末予測", "attendance", "academic/outlook");
         } catch (NumberFormatException e) {
             Web.error(request, response, 400, "年度・必要出席率・ページは整数で指定してください。");
         } catch (IllegalArgumentException e) {

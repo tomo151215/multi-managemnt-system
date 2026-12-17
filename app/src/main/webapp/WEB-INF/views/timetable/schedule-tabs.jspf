@@ -1,0 +1,12 @@
+<%@ page pageEncoding="UTF-8" %>
+<nav aria-label="表示期間" class="tabs tabs-box schedule-tabs">
+  <c:forEach var="option" items="${[['day','日別'],['week','週別'],['month','月別'],['year','年間']]}">
+    <a id="schedule-${option[0]}" class="tab ${tab == option[0] ? 'tab-active' : ''}"
+       aria-current="${tab == option[0] ? 'page' : 'false'}"
+       href="${scheduleUrl}?tab=${option[0]}&amp;date=${tabDate}${scopeQuery}">${option[1]}</a>
+  </c:forEach>
+  <c:if test="${sessionScope.loginUser.accountType == 'STAFF'}">
+    <a class="tab ${tab == 'change' ? 'tab-active' : ''}" aria-current="${tab == 'change' ? 'page' : 'false'}"
+       href="<c:url value='/app/timetable/change'/>?date=${tabDate}">日別変更</a>
+  </c:if>
+</nav>

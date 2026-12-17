@@ -1,0 +1,71 @@
+<%@ page pageEncoding="UTF-8" %>
+<header class="workspace-head">
+    <h2><span>${progress.year}年度</span> <span>設定状況</span></h2>
+    <div class="flex flex-wrap items-center gap-2">
+        <c:if test="${not empty setupYears and setupYears.size()>1}">
+            <form method="get" action="${setupUrl}" class="flex flex-wrap items-center gap-2">
+                <select class="select w-auto tabular-nums" aria-label="対象年度" name="year">
+                    <c:forEach var="year" items="${setupYears}">
+                        <option value="${year}" ${year==progress.year?'selected':''}>${year}</option>
+                    </c:forEach>
+                </select>
+                <button class="btn">年度を変更</button>
+            </form>
+        </c:if>
+        <a class="btn" href="${setupUrl}">年度セットアップ</a>
+    </div>
+</header>
+<p class="alert alert-success alert-soft mt-4" role="status">年度の登録が完了しています。</p>
+<p class="quiet my-4">アカウント・時限・教室は全年度共通です。その他は選択した年度の登録件数です。</p>
+<ol class="setup-progress">
+    <li>
+        <h3>アカウント</h3>
+        <p><span>教職員</span> <b>${progress.staff}</b>　<span>生徒</span> <b>${progress.students}</b></p>
+        <div class="flex flex-wrap gap-2">
+            <a class="btn" href="${settingsUrl}?tab=account">アカウント一覧</a>
+            <a class="btn" href="${studentCsvUrl}">生徒のCSV一括登録</a>
+        </div>
+    </li>
+    <li>
+        <h3>担任・課程</h3>
+        <p><span>年度クラス</span> <b>${progress.groups}</b>　<span>年度課程</span> <b>${progress.programs}</b>　<span>開講科目</span> <b>${progress.offerings}</b></p>
+        <a class="btn" href="${settingsUrl}?tab=curriculum&amp;year=${progress.year}">教育課程・評価</a>
+    </li>
+    <li>
+        <h3>所属・履修</h3>
+        <p><span>所属</span> <b>${progress.members}</b>　<span>履修</span> <b>${progress.enrollments}</b></p>
+        <a class="btn" href="${enrollmentUrl}?year=${progress.year}">所属・履修管理</a>
+    </li>
+    <li>
+        <h3>時限・教室</h3>
+        <p><span>時限</span> <b>${progress.periods}</b>　<span>教室</span> <b>${progress.rooms}</b>　<span>座席表</span> <b>${progress.layouts}</b></p>
+        <div class="flex flex-wrap gap-2">
+            <a class="btn" href="${settingsUrl}?tab=timetable">時間割・出欠</a>
+            <a class="btn" href="${settingsUrl}?tab=classroom">教室・座席</a>
+            <a class="btn" href="<c:url value='/app/settings/seating'/>?tab=classroom&amp;year=${progress.year}">座席表の作成・席替え</a>
+        </div>
+    </li>
+    <li>
+        <h3>週時間割</h3>
+        <p><span>週時間割版</span> <b>${progress.schedules}</b></p>
+        <c:choose>
+            <c:when test="${empty progress.weeklyChoices}">
+                <a class="btn" href="${settingsUrl}?tab=curriculum&amp;year=${progress.year}">年度課程を登録してください。</a>
+            </c:when>
+            <c:otherwise>
+                <form method="get" action="${weeklySettingsUrl}" class="flex w-full flex-wrap items-end gap-2">
+                    <label class="grid min-w-0 grow basis-52 gap-1 text-sm font-semibold">
+                        <span><span>学期・課程</span>　1 <span>前期</span> / 2 <span>後期</span></span>
+                        <select class="select w-full" name="term" required>
+                            <option value="">学期課程を選択</option>
+                            <c:forEach var="choice" items="${progress.weeklyChoices}">
+                                <option value="${choice.id}" data-no-translate>${progress.year} / ${choice.number}　<c:out value="${choice.name}" /></option>
+                            </c:forEach>
+                        </select>
+                    </label>
+                    <button class="btn">週時間割の設定</button>
+                </form>
+            </c:otherwise>
+        </c:choose>
+    </li>
+</ol>

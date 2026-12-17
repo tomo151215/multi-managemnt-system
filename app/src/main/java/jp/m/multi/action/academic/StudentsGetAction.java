@@ -64,7 +64,7 @@ public class StudentsGetAction extends Action {
                 };
                 String menu = switch (section) {
                     case "documents" -> "career";
-                    case "students" -> "home";
+                    case "students" -> "academic";
                     default -> section;
                 };
                 PageView.render(request, response, title, menu, "academic/students");

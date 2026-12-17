@@ -28,6 +28,7 @@
         </label>
         <button class="btn min-h-11">切替</button>
     </form>
+    <a class="btn" href="${setupUrl}?year=${p.year}"><span>${p.year}年度</span><span>設定状況</span></a>
     <form method="get" action="${url}" class="flex min-w-0 flex-1 basis-72 items-end gap-2">
         <input type="hidden" name="tab" value="classroom">
         <input type="hidden" name="year" value="${p.year}">
@@ -124,20 +125,6 @@
                     <p id="seating-duration" class="border-s-4 border-primary bg-primary/5 p-3 text-sm leading-6">変更は指定期間だけ有効です。終了日の翌日から元の割当に戻ります。学期や座席表版をまたぐ場合は期間を分けてください。</p>
                 </c:if>
             </form>
-            <details class="mt-6">
-                <summary class="min-h-11 cursor-pointer py-3 font-semibold">この版の割当履歴（${p.history.size()}件）</summary>
-                <div class="overflow-x-auto" tabindex="0" role="region" aria-label="この版の割当履歴">
-                    <table class="table table-sm whitespace-nowrap">
-                        <thead><tr><th scope="col">座席</th><th scope="col">生徒</th><th scope="col">開始日</th><th scope="col">終了日</th></tr></thead>
-                        <tbody>
-                            <c:forEach var="item" items="${p.history}">
-                                <tr><td>${item.row}行${item.col}列</td><td><c:out value="${item.name}" /></td>
-                                    <td>${item.start}</td><td><c:out value="${item.end}" default="指定なし" /></td></tr>
-                            </c:forEach>
-                        </tbody>
-                    </table>
-                </div>
-            </details>
         </c:otherwise>
     </c:choose>
 </c:if>
@@ -148,7 +135,7 @@
         <c:when test="${empty p.years or empty p.scopes or empty p.rooms}">
             <p class="text-sm">年度クラスと授業用の教室を先に登録してください。</p>
             <div class="flex flex-wrap gap-2">
-                <a class="btn" href="${settingsUrl}?tab=curriculum">教育課程・評価</a>
+                <a class="btn" href="${settingsUrl}?tab=curriculum${empty p.years?'':'&amp;year='}${empty p.years?'':p.year}">教育課程・評価</a>
                 <a class="btn" href="${settingsUrl}?tab=classroom">教室・座席</a>
             </div>
         </c:when>

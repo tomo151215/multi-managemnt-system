@@ -2,12 +2,10 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <c:set var="today" value="${schedule.days[0]}"/>
 <c:set var="a" value="${record.attendance}"/>
 <c:set var="g" value="${record.gradeSummary}"/>
-<c:url var="scheduleUrl" value="/app/timetable/index"/>
-<c:url var="careerUrl" value="/app/career/applications"/>
-<c:url var="academicUrl" value="/app/academic/me"/>
 <div class="portal-home workspace-stack" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none" hx-push-url="true" hx-sync="#dashboard-menu:replace">
   <header class="workspace-head home-title">
     <h1 data-page-heading tabindex="-1">ホーム</h1>

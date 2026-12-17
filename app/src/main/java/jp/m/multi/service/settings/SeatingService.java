@@ -53,7 +53,7 @@ public final class SeatingService {
             return new SeatingPage(selected,years,dao.rooms(c),dao.scopes(c,selected),plans,plan,layouts,layout,day,
                     tomorrow,end,end==null ? List.of() : dao.students(c,plan.id(),day,day,false),
                     layout==null ? List.of() : dao.seats(c,layout.id(),day),
-                    layout==null ? List.of() : dao.history(c,layout.id(),false));
+                    List.of());
         }
     }
 

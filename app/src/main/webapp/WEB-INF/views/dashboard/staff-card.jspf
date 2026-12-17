@@ -1,0 +1,31 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:url var="avatar" value="${sessionScope.loginUser.profileImagePath}"/>
+<section class="student-id staff-id" aria-labelledby="staff-card-label" id="staff-card" tabindex="-1">
+  <div class="id-card" data-identity-card>
+    <div class="id-face">
+      <span class="id-glint" aria-hidden="true"></span>
+      <div class="id-line">
+        <h2 id="staff-card-label">教職員証</h2>
+        <span>${today.getSchoolYear()}年度</span>
+        <span class="badge badge-sm id-valid">${staffCard.employmentStatus == 'ON_LEAVE' ? '休職' : '在職'}</span>
+      </div>
+      <div class="id-person">
+        <img src="<c:out value='${avatar}'/>" alt="">
+        <div>
+          <small data-no-translate><c:out value="${staffCard.familyKana}"/> <c:out value="${staffCard.givenKana}"/></small>
+          <strong data-no-translate><c:out value="${staffCard.familyName}"/> <c:out value="${staffCard.givenName}"/></strong>
+          <div class="id-number">
+            <span>教職員ID</span><b data-no-translate dir="ltr">${sessionScope.loginUser.profileId}</b>
+          </div>
+        </div>
+      </div>
+      <div class="id-facts">
+        <span>勤務区分</span><b>${staffCard.employmentType == 'FULL_TIME' ? '常勤' : '非常勤'}</b>
+        <span>在籍開始日</span><bdi dir="ltr">${staffCard.employmentStart}</bdi>
+      </div>
+      <div class="id-bottom">
+        <div class="id-email"><span>学校配布メール（ID）</span><b data-no-translate dir="ltr"><c:out value="${staffCard.email}"/></b></div>
+      </div>
+    </div>
+  </div>
+</section>

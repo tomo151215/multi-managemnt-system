@@ -21,6 +21,7 @@
 @import "./screens/progress.css";
 @import "./screens/staff-home.css";
 @import "./screens/statistics.css";
+@import "./i18n.css";
 
 /* CSSクラスを調べる対象 */
 @source "../../webapp/WEB-INF/views";

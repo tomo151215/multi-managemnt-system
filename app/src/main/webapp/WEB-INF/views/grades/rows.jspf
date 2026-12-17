@@ -18,6 +18,7 @@
         <c:set var="targetId" value="mark-${loop.index}" />
         <c:url var="studentUrl" value="/app/academic/students">
           <c:param name="student" value="${row.student}" /><c:param name="year" value="${filters.year}" />
+          <c:param name="section" value="grades" />
           <c:param name="tab" value="grades" />
         </c:url>
         <tr class="hover:bg-base-200/60 focus-within:bg-primary/10 focus-within:inset-ring-2 focus-within:inset-ring-primary/50">

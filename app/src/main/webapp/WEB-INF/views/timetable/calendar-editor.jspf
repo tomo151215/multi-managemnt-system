@@ -1,10 +1,10 @@
 <%@ page pageEncoding="UTF-8" %>
 <c:url var="editorUrl" value="/app/timetable/calendar"/>
 <c:if test="${not empty calendarNotice}"><p class="alert alert-success alert-soft" role="status"><c:out value="${calendarNotice}"/></p></c:if>
-<c:if test="${not empty calendarError}"><p class="alert alert-error alert-soft" role="alert"><c:out value="${calendarError}"/></p></c:if>
-<details class="collapse collapse-arrow border border-base-300 bg-base-100" hx-boost="false" ${not empty calendarError ? 'open' : ''}>
-  <summary class="collapse-title font-semibold">開校状態・カレンダー予定を編集</summary>
-  <div class="collapse-content space-y-5">
+<div hx-boost="false">
+  <button class="btn min-h-11 h-auto" type="button" data-dialog="calendar-edit" aria-haspopup="dialog">開校状態・カレンダー予定を編集</button>
+  <ui:panel id="calendar-edit" title="開校状態・カレンダー予定を編集" show="${not empty calendarError}">
+    <c:if test="${not empty calendarError}"><p class="alert alert-error mb-4" role="alert"><c:out value="${calendarError}"/></p></c:if>
     <form method="post" action="${editorUrl}" class="space-y-4" data-date-range data-calendar-edit>
       <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
       <input type="hidden" name="operation" value="review">
@@ -64,5 +64,5 @@
         </form>
       </c:forEach>
     </c:forEach>
-  </div>
-</details>
+  </ui:panel>
+</div>

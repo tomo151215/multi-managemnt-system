@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
 <fmt:setLocale value="ja_JP" />
@@ -18,6 +19,9 @@
   <c:otherwise>
     <div class="student-info-page workspace-stack" hx-boost="true"
          hx-swap="outerHTML show:none focus-scroll:false" hx-push-url="true" hx-sync="#dashboard-menu:replace">
+      <c:if test="${staffView and focusedRecord and (activeMenu == 'attendance' or activeMenu == 'grades')}">
+        <ui:recordTabs area="${activeMenu}" current="${activeTab}"/>
+      </c:if>
       <header class="workspace-head">
         <div>
           <h1 tabindex="-1" data-page-heading class="font-bold"><c:out value="${pageTitle}"/></h1>
@@ -48,15 +52,9 @@
           </select>
           <noscript><button class="btn">表示</button></noscript>
         </form>
-        <c:if test="${fullRecord or param.section=='grades'}">
-          <div class="flex flex-wrap gap-2">
+        <c:if test="${fullRecord}">
           <c:url var="enrollmentUrl" value="/app/academic/enrollment"><c:param name="student" value="${staffStudentId}" /></c:url>
           <a class="btn" hx-target="#dashboard-page" href="<c:out value='${enrollmentUrl}' />">所属・履修</a>
-          <c:if test="${fullRecord}">
-          <c:url var="resumes" value="/app/documents/index"><c:param name="student" value="${staffStudentId}" /></c:url>
-          <a class="btn" hx-target="#dashboard-page" href="<c:out value='${resumes}' />">履歴書</a>
-          </c:if>
-          </div>
         </c:if>
       </div>
       <jsp:include page="me/year.jsp" />

@@ -21,23 +21,23 @@ const weather = createWeatherStore(async () => {
     };
 });
 const timeZone = "Asia/Tokyo";
-const dates = {
-    ja: new Intl.DateTimeFormat("ja-JP", { timeZone, dateStyle: "full" }),
-    en: new Intl.DateTimeFormat("en-US", { timeZone, weekday: "short", year: "numeric", month: "short", day: "numeric" })
-};
+const locales = ["ja", "en", "vi", "id", "ko", "ar", "zh"];
+const dates = Object.fromEntries(locales.map(lang => [lang, new Intl.DateTimeFormat(lang, {
+    timeZone, ...(lang === "ja" ? { dateStyle: "full" }
+        : { weekday: "short", year: "numeric", month: "short", day: "numeric" })
+})]));
 const clock = new Intl.DateTimeFormat("en-GB", { timeZone, timeStyle: "medium", hourCycle: "h23" });
 const paths = [
     '<rect x="2" y="4.5" width="20" height="17.5" rx="3.5"/>' +
         '<path class="date-binding" d="M7 2v5m10-5v5M2 9h20"/>' +
         '<g class="date-leaf"><rect x="3" y="10" width="18" height="11" rx="2" stroke="none" fill="var(--color-base-100)"/>' +
-        '<text class="date-number" x="12" y="19.2" text-anchor="middle" stroke="none" fill="currentColor"></text></g>',
+        '<path d="M7 13h1m3.5 0h1m3.5 0h1M7 17h1m3.5 0h1" stroke-width="2"/></g>',
     '<circle cx="12" cy="12" r="9.5"/>' +
         '<path class="clock-hour" d="M12 12V7.8" stroke-width="2.2"/>' +
         '<path class="clock-minute" d="M12 12V5" stroke-width="1.5"/>'
 ];
 const compact = matchMedia("(width < 48rem)");
-const dateNumber = new Intl.DateTimeFormat("en", { timeZone, day: "numeric" });
-const shortDates = Object.fromEntries(["ja","en"].map(lang=>[lang, new Intl.DateTimeFormat(lang, {
+const shortDates = Object.fromEntries(locales.map(lang=>[lang, new Intl.DateTimeFormat(lang, {
     timeZone, month:"numeric", day:"numeric", weekday:"short"
 })]));
 let mode = 0;
@@ -85,7 +85,6 @@ function renderTime(now, language) {
             updateClockHands(value);
             updateClockDigits(time, value);
         } else {
-            content.querySelector(".date-number").textContent = dateNumber.format(now);
             time.textContent = value;
         }
     }
@@ -94,17 +93,15 @@ function renderTime(now, language) {
 
 function render() {
     const now = new Date();
-    const language = document.documentElement.lang === "en" ? "en" : "ja";
-    const en = language === "en";
+    const language = window.dashboardI18n?.getLanguage() ?? "ja";
     dayKey = dates.ja.format(now);
     const label = mode < 2
         ? renderTime(now, language)
-        : renderWeather(content, weather.value, now, mode === 3, en);
+        : renderWeather(content, weather.value, now, mode === 3, language);
     if (mode >= 2 && (loading || weather.expired)) status.setAttribute("aria-busy", "true");
     else if (status.hasAttribute("aria-busy")) status.removeAttribute("aria-busy");
-    const next = en ? ["Time", "Today's weather", "3-day forecast", "Date"]
-        : ["時刻", "今日の天気", "3日間の天気", "日付"];
-    status.title = (en ? "Show " : "次の表示　") + next[mode];
+    const next = ["時刻", "今日の天気", "3日間の天気", "日付"][mode];
+    status.title = window.dashboardI18n?.format("次の表示　{0}", window.dashboardI18n.translate(next)) ?? next;
     status.setAttribute("aria-label", label + " · " + status.title);
     if (mode >= 2 && weather.expired && !loading) {
         loading = true;

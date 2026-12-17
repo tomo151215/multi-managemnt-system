@@ -18,9 +18,6 @@
         <c:set var="school" value="${settings.school}" />
         <c:if test="${not empty settingsNotice}">
             <p class="alert alert-success alert-soft" role="status"><c:out value="${settingsNotice}" />
-                <c:if test="${not empty registeredYear}">
-                    <a class="link" href="<c:url value='/app/timetable/index'/>?tab=year&amp;date=${registeredYear}-04-01">${registeredYear}年度のカレンダーを確認</a>
-                </c:if>
             </p>
         </c:if>
         <c:if test="${not empty settingsError}">

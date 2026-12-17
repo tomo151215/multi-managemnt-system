@@ -10,13 +10,6 @@
     border-radius: var(--radius-field);
     background: color-mix(in srgb, var(--tone) 7%, var(--paper));
 }
-.subjects .metric-help > summary:is(:hover, :focus-visible) {
-    text-decoration: underline;
-    text-underline-offset: .2em;
-}
-.subjects .metric-help[open] > summary {
-    color: var(--color-base-content);
-}
 .cert-timeline .cert-record time {
     white-space: nowrap;
 }

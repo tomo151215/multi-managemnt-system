@@ -10,11 +10,8 @@
 </c:set>
 <c:url var="settingsUrl" value="/app/settings/index" />
 <div class="settings-page workspace-stack">
-  <nav class="flex flex-wrap gap-x-5 text-sm" aria-label="設定に戻る">
-    <a class="link inline-flex min-h-11 items-center underline-offset-4" href="${settingsUrl}?tab=index">学校・年度</a>
-    <a class="link inline-flex min-h-11 items-center underline-offset-4" href="${settingsUrl}?tab=curriculum">教育課程・評価</a>
-    <a class="link inline-flex min-h-11 items-center underline-offset-4" href="${settingsUrl}?tab=timetable">時間割・出欠</a>
-  </nav>
+  <c:set var="currentTab" value="curriculum" />
+  <%@ include file="tabs.jspf" %>
   <c:if test="${not empty planError}"><p role="alert" class="alert alert-error alert-soft"><c:out value="${planError}"/></p></c:if>
   <c:if test="${not empty planNotice}"><p role="status" class="alert alert-success alert-soft"><c:out value="${planNotice}"/></p></c:if>
   <p data-pending-context role="alert" class="settings-warning text-sm" hidden>選択内容はまだ反映されていません。年度や開講科目を表示してから保存してください。</p>
@@ -106,8 +103,8 @@
           </form>
         </c:forEach>
         <c:if test="${empty plan.offerings and plan.terms[0].start.isAfter(plan.today)}">
-          <details class="border-t border-base-300">
-            <summary class="cursor-pointer py-3 text-sm font-semibold">未使用の年度課程を作り直す</summary>
+          <section class="border-t border-base-300">
+            <h3 class="py-3 text-sm font-semibold">未使用の年度課程を作り直す</h3>
             <form method="post" action="${planUrl}" class="flex flex-wrap items-end gap-3 text-sm">
               ${fields}
               <input type="hidden" name="version" value="${selected.version}">
@@ -124,7 +121,7 @@
               <label class="flex min-h-11 basis-full items-center gap-2"><input type="checkbox" name="confirmed" value="yes" required class="checkbox checkbox-sm">選択した年度課程と前後期の課程を新しく登録し直します</label>
               <button class="btn min-h-11" name="operation" value="rebuild">この課程を作り直す</button>
             </form>
-          </details>
+          </section>
         </c:if>
       </c:if>
     </section>
@@ -141,8 +138,12 @@
         <input type="hidden" name="start" value="${p.start}">
         <strong id="plan-period-${p.id}" class="basis-full tabular-nums"><span>時限番号</span> ${p.number}　<span>適用開始日</span> ${p.start}</strong>
         <label class="grid gap-1">時限名<input name="name" class="input w-44" maxlength="80" required value="<c:out value='${p.name}'/>"></label>
-        <label class="grid gap-1">開始時刻<input class="input w-36" name="from" pattern="${clockFormat}" value="${p.from}" required></label>
-        <label class="grid gap-1">終了時刻<input class="input w-36" name="until" pattern="${clockFormat}" value="${p.until}" required></label>
+        <label class="grid gap-1">開始時刻<input class="input w-36" name="from" type="time" step="1" value="${p.from}" required></label>
+        <label class="grid gap-1">終了時刻<span class="settings-end">
+            <input class="input w-40" name="until" type="time" step="1" ${p.until=='24:00:00' || p.until=='24:00' ? 'disabled' : 'required'} value="${p.until=='24:00:00' || p.until=='24:00' ? '' : p.until}">
+            <button type="button" class="btn" data-end-time aria-pressed="${p.until=='24:00:00' || p.until=='24:00'}" dir="ltr">24:00</button>
+            <input type="hidden" name="until" value="24:00" ${p.until=='24:00:00' || p.until=='24:00' ? '' : 'disabled'}>
+        </span></label>
         <button class="btn min-h-11 max-sm:w-full" name="operation" value="period" aria-describedby="plan-period-${p.id} period-impact">時限を訂正</button>
       </form>
     </c:forEach>

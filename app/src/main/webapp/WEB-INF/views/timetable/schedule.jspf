@@ -16,13 +16,8 @@
       <h1 data-page-heading tabindex="-1">時間割</h1>
       <span class="quiet" data-no-translate><c:out value="${schedule.viewer}"/></span>
     </div>
-    <nav aria-label="表示期間" class="tabs tabs-box">
-      <c:forEach var="option" items="${[['day','日別'],['week','週別'],['month','月別'],['year','年間']]}">
-        <a id="schedule-${option[0]}" class="tab ${tab == option[0] ? 'tab-active' : ''}"
-           aria-current="${tab == option[0] ? 'page' : 'false'}"
-           href="${scheduleUrl}?tab=${option[0]}&amp;date=${schedule.date}${scopeQuery}">${option[1]}</a>
-      </c:forEach>
-    </nav>
+    <c:set var="tabDate" value="${schedule.date}"/>
+    <%@ include file="schedule-tabs.jspf" %>
   </header>
   <c:if test="${schedule.staff}">
     <div class="schedule-scope">

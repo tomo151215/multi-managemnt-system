@@ -73,19 +73,19 @@
           <button type="submit" class="btn btn-primary" name="operation" value="notice">${existing ? '事前連絡を更新' : '事前連絡を保存'}</button>
         </form>
         <c:if test="${existing}">
-          <details class="roll-delete">
-            <summary>この日の連絡を削除</summary>
+          <ui:taskPanel id="notice-delete" title="この日の連絡を削除" buttonClass="btn-ghost btn-error mt-2">
+            <p class="mb-3 font-semibold">削除の確認</p>
             <form method="post" action="${attendanceUrl}" hx-boost="false" class="space-y-2">
               <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
               <input type="hidden" name="date" value="${f.date}">
               <input type="hidden" name="student" value="${attendance.target.id}">
               <input type="hidden" name="version" value="${attendance.version}">
               <label class="roll-check"><input type="checkbox" name="replace" value="1" class="checkbox" required>
-                <span><c:out value="${attendance.target.name}"/>　${f.date} <span>この日の事前連絡をすべて削除します。</span></span>
+                <span><bdi data-no-translate><c:out value="${attendance.target.name}"/></bdi>　<time>${f.date}</time> <span>この日の事前連絡をすべて削除します。</span></span>
               </label>
               <button type="submit" class="btn btn-outline btn-error" name="operation" value="delete">削除を確定</button>
             </form>
-          </details>
+          </ui:taskPanel>
         </c:if>
       </section>
     </c:if>

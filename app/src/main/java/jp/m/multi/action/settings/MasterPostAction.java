@@ -87,6 +87,8 @@ public class MasterPostAction extends Action {
         } catch (IllegalArgumentException e) {
             req.getSession().setAttribute("settingsError",e.getMessage());
         }
-        Web.redirect(req,res,"/app/settings/index?tab="+tab);
+        String year=Web.singleParameter(req,"setupYear");
+        String context="curriculum".equals(tab) && year!=null && year.matches("[1-9][0-9]{3}") ? "&year="+year : "";
+        Web.redirect(req,res,"/app/settings/index?tab="+tab+context);
     }
 }

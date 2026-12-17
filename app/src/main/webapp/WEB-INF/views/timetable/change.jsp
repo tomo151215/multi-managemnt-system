@@ -1,14 +1,15 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <c:url var="changesUrl" value="/app/timetable/change"/>
-<c:url var="dailyUrl" value="/app/timetable/index"/>
+<c:url var="scheduleUrl" value="/app/timetable/index"/>
 <c:set var="displayNames" value="${{'NORMAL':'通常','EXAM':'試験','EVENT':'行事','CANCEL':'取消済み'}}"/>
 <div class="workspace-stack" hx-boost="true" hx-target="#dashboard-page" hx-swap="outerHTML show:none"
      hx-push-url="true" hx-sync="#dashboard-menu:replace">
-  <nav class="flex flex-wrap gap-x-5 gap-y-2" aria-label="対象日の時間割">
-    <a class="link text-sm underline-offset-4" href="${dailyUrl}?tab=day&amp;scope=all&amp;date=${plan.date}">当日の全コースを表示</a>
-    <a class="link text-sm underline-offset-4" href="<c:url value='/app/timetable/weekly'/>">週時間割の設定</a>
-  </nav>
+  <c:set var="tabDate" value="${plan.date}"/>
+  <c:set var="tab" value="change"/>
+  <c:set var="scopeQuery">&amp;scope=all</c:set>
+  <%@ include file="schedule-tabs.jspf" %>
   <c:if test="${not empty changeError}"><p role="alert" class="alert alert-error alert-soft"><c:out value="${changeError}"/></p></c:if>
   <c:if test="${not empty changeNotice}"><p role="status" class="alert alert-success alert-soft"><c:out value="${changeNotice}"/></p></c:if>
   <div class="workspace-panel flex flex-wrap items-end gap-4">
@@ -37,7 +38,7 @@
   </div>
   <div class="workspace-stack" data-change-plan>
   <c:choose>
-    <c:when test="${plan.dayKind != 'OPEN'}"><p>開校日のみ変更できます。<a class="link" href="${dailyUrl}?tab=month&amp;date=${plan.date}">年間日程を確認</a></p></c:when>
+    <c:when test="${plan.dayKind != 'OPEN'}"><p>開校日のみ変更できます。</p></c:when>
     <c:when test="${empty plan.courses}"><p>この日の学期課程が未設定です。</p></c:when>
     <c:when test="${plan.curriculum == 0}"><p class="text-sm text-base-content/80">学期・課程を選択すると、その日の配置ごとに授業を変更できます。</p></c:when>
     <c:when test="${empty plan.placements or empty plan.slots}"><p>時限または週時間割の配置が未設定です。</p></c:when>
@@ -68,10 +69,12 @@
             <c:choose>
               <c:when test="${slot.locked}"><p class="text-sm font-semibold">出欠記録があるため変更できません。</p></c:when>
               <c:otherwise>
-                <details class="collapse collapse-arrow border border-base-300 open:border-primary/60 focus-within:border-primary motion-safe:transition-colors motion-safe:duration-150">
-                  <summary class="collapse-title min-h-11 cursor-pointer py-3 text-sm font-semibold text-primary hover:bg-base-200"
-                           aria-describedby="change-slot-${index.index}">${blank ? '授業を追加' : 'この配置を変更'}</summary>
-                  <form method="post" action="${changesUrl}" hx-boost="false" class="collapse-content space-y-4" data-change-slot data-original="${slot.original}">
+                <c:set var="editTitle" value="${blank ? '授業を追加' : 'この配置を変更'}"/>
+                <button type="button" class="btn btn-outline" data-dialog="edit-slot-${index.index}" aria-haspopup="dialog"
+                        aria-describedby="change-slot-${index.index}">${editTitle}</button>
+                <ui:panel id="edit-slot-${index.index}" title="${editTitle}">
+                  <p class="mb-3 font-semibold">${plan.date}　<c:out value="${slot.label}"/></p>
+                  <form method="post" action="${changesUrl}" hx-boost="false" class="space-y-4" data-change-slot data-original="${slot.original}">
                     <input type="hidden" name="csrfToken" value="<c:out value='${sessionScope.csrfToken}'/>">
                     <input type="hidden" name="date" value="${plan.date}">
                     <input type="hidden" name="curriculum" value="${plan.curriculum}">
@@ -117,7 +120,7 @@
                       </c:if>
                     </div>
                   </form>
-                </details>
+                </ui:panel>
               </c:otherwise>
             </c:choose>
           </section>

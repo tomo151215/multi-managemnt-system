@@ -6,14 +6,13 @@
 <section class="home-career workspace-panel" data-animate="home-section">
   <header class="workspace-head">
     <h2>就職活動</h2>
-    <a class="home-link" href="${careerUrl}">応募・選考</a>
   </header>
   <c:choose>
     <c:when test="${not empty career.application}">
-      <a class="home-next" href="${careerUrl}?application=${career.application}">
+      <div class="home-next">
         <span>直近の選考</span><b>${career.starts}</b>
         <strong data-no-translate><c:out value="${career.company}"/></strong>
-      </a>
+      </div>
     </c:when>
     <c:otherwise><p class="quiet">次の選考予定はありません</p></c:otherwise>
   </c:choose>
@@ -22,7 +21,7 @@
   <ul class="home-applications">
     <c:forEach var="app" items="${jobs.applications}">
       <li>
-        <a href="${careerUrl}?application=${app.id}" class="home-company">
+        <div class="home-company">
           <span class="home-employer" data-no-translate>
             <strong><c:out value="${app.company}"/></strong>
             <c:if test="${not empty app.officeName}"><small><c:out value="${app.officeName}"/></small></c:if>
@@ -38,7 +37,7 @@
             </c:forEach>
             <c:if test="${empty jobs.stages[app.id]}"><li class="quiet">選考未登録</li></c:if>
           </ol>
-        </a>
+        </div>
       </li>
     </c:forEach>
   </ul>

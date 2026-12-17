@@ -1,3 +1,2 @@
 <%@ page pageEncoding="UTF-8" %>
-<ui:menuItem url="/app/timetable/index" menuKey="timetable" label="時間割"
-             items="${[['day','日別'],['week','週別'],['month','月間カレンダー'],['year','年間カレンダー']]}" />
+<ui:menuItem url="/app/timetable/index" menuKey="timetable" label="時間割" />

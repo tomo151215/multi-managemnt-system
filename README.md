@@ -8,6 +8,9 @@
 
 | 目的 | 参照先 |
 | --- | --- |
+| 構成・主要処理・開発前提を把握する | [PANOPTICON 開発コンテキスト](doc/AI_CONTEXT.md) |
+| 新年度の学校設定を始める | [年度セットアップと画面変更](doc/教職員画面改修.md) |
+| 新入生をまとめて登録する | [CSVの列定義・確認と確定](doc/生徒CSV一括登録.md) |
 | 別PCに開発環境を準備する | [別PCへの移行手順](doc/別PCへの移行手順.md) |
 | 開発DBを初期化して教職員1人から登録を始める | [再構築・ログイン・登録順](ddl/README.md) |
 | 登録前後の状態を検証する | [データベースの検証と移行](doc/データベースセットアップ.md) |
@@ -78,6 +81,6 @@ VS Codeの **Servers → Tomcat 11 → Edit Server** で `args.override.boolean`
 
 ## UIの開発
 
-情報の優先順位、余白、文字サイズ、操作性の点検には [Impeccable](https://github.com/pbakaus/impeccable) を使います。daisyUI の部品をベースに、[GSAP Core](https://github.com/greensock/gsap-skills) でメニューの展開、時間割の切り替え、モーダルの表示、学生証の傾きを表現します。動きを減らす設定では遷移の演出を省略します。スキルは `.agents/skills` にあります。
+情報の優先順位、余白、文字サイズ、操作性の点検には [Impeccable](https://github.com/pbakaus/impeccable) を使います。daisyUI の部品をベースに、[GSAP Core](https://github.com/greensock/gsap-skills) でロゴのホバー、時間割の切り替え、モーダルの表示を表現します。動きを減らす設定では遷移の演出を省略します。スキルは `.agents/skills` にあります。
 
 `npm.cmd run build` で GSAP と Chart.js をローカル配信用にコピーします。Chart.js は就活の比較グラフなどで読み込みます。生徒用の出欠・成績・資格は時限別のマップ、年度別の履修表、受験履歴から確認できます。[画面実装計画](doc/画面実装計画.md)に表示範囲と動作確認の手順をまとめています。

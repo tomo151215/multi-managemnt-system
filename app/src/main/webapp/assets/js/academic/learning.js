@@ -111,9 +111,9 @@
         function render() {
             clearSelection();
             axes.clear();
-            const english = document.documentElement.lang==="en";
-            const monthName = new Intl.DateTimeFormat(english?"en":"ja",{month:"short",timeZone:"UTC"});
-            const weekday = new Intl.DateTimeFormat(english?"en":"ja",{weekday:english?"narrow":"short",timeZone:"UTC"});
+            const language = document.documentElement.lang || "ja";
+            const monthName = new Intl.DateTimeFormat(language,{month:"short",timeZone:"UTC"});
+            const weekday = new Intl.DateTimeFormat(language,{weekday:language==="ja"?"short":"narrow",timeZone:"UTC"});
             let first = anchor, last = anchor;
             if (scale === "week") {
                 first = plus(anchor,-((anchor.getUTCDay()+6)%7));
@@ -127,7 +127,7 @@
             if (first<begin) first=begin;
             if (last>end) last=end;
             root.querySelector("output").textContent = scale==="year" ? translate(year+"年度") :
-                scale==="month" ? english ? monthName.format(first)+" "+first.getUTCFullYear() : first.getUTCFullYear()+"年"+monthName.format(first) :
+                scale==="month" ? new Intl.DateTimeFormat(language,{year:"numeric",month:"short",timeZone:"UTC"}).format(first) :
                 scale==="week" ? dayLabel(first)+" 〜 "+dayLabel(last) : iso(first);
             for(const button of choices) {
                 button.setAttribute("aria-pressed",String(scale===button.dataset.scale));

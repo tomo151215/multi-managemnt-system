@@ -1,5 +1,6 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%@ taglib prefix="ui" tagdir="/WEB-INF/tags" %>
 <c:url var="weeklyUrl" value="/app/timetable/weekly" />
 <c:set var="term" value="${weekly.term}" />
 <c:set var="version" value="${weekly.selected}" />
@@ -8,11 +9,11 @@
     <input type="hidden" name="term" value="${term.id}">
     <input type="hidden" name="version" value="${term.version}">
 </c:set>
-<div class="workspace-stack">
-    <nav class="flex flex-wrap gap-x-5 gap-y-2 text-sm" aria-label="時間割の設定">
-        <a class="link underline-offset-4" href="<c:url value='/app/settings/index?tab=timetable' />">時限の設定に戻る</a>
-        <a class="link underline-offset-4" href="<c:url value='/app/timetable/index?tab=week&amp;scope=all' />">全コースの時間割</a>
-    </nav>
+<div class="settings-page workspace-stack">
+    <c:url var="settingsUrl" value="/app/settings/index" />
+    <c:set var="currentTab" value="timetable"/>
+    <%@ include file="../settings/tabs.jspf" %>
+    <%@ include file="../settings/timetable-tabs.jspf" %>
     <c:if test="${not empty weeklyError}"><p role="alert" class="alert alert-error alert-soft"><c:out value="${weeklyError}"/></p></c:if>
     <c:if test="${not empty weeklyNotice}"><p role="status" class="alert alert-success alert-soft"><c:out value="${weeklyNotice}"/></p></c:if>
     <c:choose>
@@ -58,7 +59,6 @@
     </form>
     <c:if test="${empty weekly.terms}">
         <p>先に「教育課程・評価」の設定で年度と課程を登録してください。
-            <a class="link underline-offset-4" href="<c:url value='/app/settings/index?tab=curriculum'/>">教育課程の設定</a>
         </p>
     </c:if>
     <c:if test="${not empty term}">
@@ -80,8 +80,8 @@
                 </c:forEach>
             </nav>
             <c:if test="${!term.end.isBefore(weekly.tomorrow)}">
-                <details class="mt-2" ${empty weekly.templates?'open':''}>
-                    <summary class="cursor-pointer py-3 text-sm font-semibold text-primary">未設定の期間に週時間割を作成</summary>
+                <div class="mt-2">
+                    <h3 class="py-3 text-sm font-semibold">未設定の期間に週時間割を作成</h3>
                     <form action="${weeklyUrl}" method="post" class="flex flex-wrap items-end gap-3 text-sm" data-date-range>
                         ${formFields}
                         <c:set var="earliest" value="${term.start.isBefore(weekly.tomorrow)?weekly.tomorrow:term.start}" />
@@ -89,7 +89,7 @@
                         <label class="grid gap-2">適用終了日<input class="input w-44" type="date" name="end" min="${earliest}" max="${term.end}" value="${term.end}" required></label>
                         <button class="btn min-h-11" name="operation" value="new">新しい期間を登録</button>
                     </form>
-                </details>
+                </div>
             </c:if>
         </section>
         <c:if test="${not empty version}">
@@ -101,8 +101,8 @@
                     </c:if>
                 </div>
                 <c:if test="${version.end.isAfter(version.start) and !version.end.isBefore(weekly.tomorrow)}">
-                    <details>
-                        <summary class="cursor-pointer py-2 text-sm font-semibold text-primary">現在の配置を引き継いで将来の版を作成</summary>
+                    <button type="button" class="btn min-h-11 h-auto" data-dialog="copy-week" aria-haspopup="dialog">現在の配置を引き継いで将来の版を作成</button>
+                    <ui:panel id="copy-week" title="現在の配置を引き継いで将来の版を作成">
                         <p class="my-2 text-sm leading-6">指定日の前日で元の版を終了します。変更日以降の配置と完全な週の予測設定を新しい版へ引き継ぎます。</p>
                         <form action="${weeklyUrl}" method="post" class="flex flex-wrap items-end gap-3 text-sm">
                             ${formFields}
@@ -112,7 +112,7 @@
                                 min="${version.start.isBefore(weekly.tomorrow)?weekly.tomorrow:version.start.plusDays(1)}" max="${version.end}"></label>
                             <button class="btn min-h-11" name="operation" value="split">版を分ける範囲を確認</button>
                         </form>
-                    </details>
+                    </ui:panel>
                 </c:if>
                 <c:set var="editable" value="${!version.start.isBefore(weekly.tomorrow)}" />
                 <c:choose>
@@ -147,7 +147,7 @@
                 </c:choose>
                 <c:choose>
                     <c:when test="${editable}">
-                        <form id="weekly-placement" action="${weeklyUrl}" method="post" class="grid scroll-mt-4 gap-4 border-t border-base-300 pt-4 text-sm sm:grid-cols-2 xl:grid-cols-3">
+                        <form id="weekly-placement" action="${weeklyUrl}" method="post" class="grid scroll-mt-4 gap-4 border-t border-base-300 pt-4 text-sm sm:grid-cols-2">
                             <h3 class="col-span-full font-bold">${empty editing ? '配置を追加' : '配置を編集'}</h3>
                             <c:if test="${not empty editing}">
                                 <p class="quiet col-span-full">${editing.day} <c:out value="${editing.period}"/>　<c:out value="${editing.subject}"/>　<c:out value="${editing.teacher}"/>　<c:out value="${editing.room}"/></p>
@@ -179,8 +179,8 @@
                 </c:choose>
             </section>
             <c:if test="${not empty weekly.weeks}">
-                <details class="workspace-panel">
-                    <summary class="cursor-pointer font-semibold">予測用授業週の設定</summary>
+                <button type="button" class="btn min-h-11 h-auto justify-self-start" data-dialog="forecast-weeks" aria-haspopup="dialog">予測用授業週の設定</button>
+                <ui:panel id="forecast-weeks" title="予測用授業週の設定">
                     <p class="mb-4 text-sm">月曜から日曜までの完全な週のうち、長期休暇などの非授業週を選択してください。選択しなかった将来の週を授業週として保存します。</p>
                     <form action="${weeklyUrl}" method="post" class="space-y-4">
                         ${formFields}
@@ -198,7 +198,7 @@
                             <button class="btn min-h-11" name="operation" value="weeks">将来の授業週を保存</button>
                         </c:if>
                     </form>
-                </details>
+                </ui:panel>
             </c:if>
         </c:if>
         <c:if test="${not empty weekly.templates and !term.ready}">

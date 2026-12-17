@@ -123,3 +123,36 @@ test("restoration invalidates the previous request and cancels delayed loading",
     assert.equal(loading.hidden, true);
     assert.equal(main["aria-busy"], "false");
 });
+
+test("wordmark hover reuses one timeline and releases the pointer handler on context cleanup", () => {
+    const mark = Object.assign(new EventTarget(), {
+        getAttribute(name) { return name === "aria-label" ? "PANOPTICON" : null; },
+        querySelectorAll() { return []; },
+        replaceChildren(...children) { this.children = children; }
+    });
+    const document = {
+        createElement() { return { dataset: {}, setAttribute() {}, append() {} }; }
+    };
+    let plays = 0;
+    let cleanup;
+    const timeline = {
+        to() { return this; }, fromTo() { return this; },
+        isActive() { return false; }, restart() { plays++; }
+    };
+    const gsap = { timeline: () => timeline };
+    const window = { dashboardMotion(selector, setup) {
+        assert.equal(selector, '[data-animate="wordmark"]');
+        cleanup = setup(mark);
+    }};
+    run("../common/wordmark", { window, document, gsap });
+    assert.equal(mark.children.filter(cell => cell.className === "mark-cell").length, 10);
+    mark.dispatchEvent(Object.assign(new Event("pointerenter"), { pointerType: "touch" }));
+    assert.equal(plays, 0);
+    emit(mark, "pointerenter");
+    emit(mark, "pointerenter");
+    assert.equal(plays, 2);
+    cleanup();
+    emit(mark, "pointerenter");
+    assert.equal(plays, 2);
+    assert.equal(mark.textContent, "PANOPTICON");
+});

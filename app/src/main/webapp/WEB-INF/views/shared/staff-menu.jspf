@@ -1,12 +1,9 @@
 <%@ page pageEncoding="UTF-8" %>
-<ui:menuItem url="/app/dashboard/staff" menuKey="home" label="ホーム"
-             items="${[['students','生徒要録','/app/academic/students'],['settings','学校設定','/app/settings/index']]}" />
+<ui:menuItem url="/app/dashboard/staff" menuKey="home" label="ホーム" />
 <%@ include file="timetable-menu.jspf" %>
-<ui:menuItem url="/app/career/overview" menuKey="career" label="就職活動" shortLabel="就活"
-             items="${[['overview','進捗・統計'],['teacher-reservation','会場予約'],['documents','生徒の履歴書','/app/academic/students?section=documents']]}" />
-<ui:menuItem url="/app/attendance/index" menuKey="attendance" label="出欠情報" shortLabel="出欠"
-             items="${[['classes','授業別出欠'],['notices','事前連絡管理'],['history','出欠履歴・訂正'],['attendance','生徒別の出欠','/app/academic/students?section=attendance'],['outlook','出席見込み','/app/academic/outlook']]}" />
-<ui:menuItem url="/app/grades/index" menuKey="grades" label="履修・成績情報" shortLabel="成績"
-             items="${[['index','成績一覧'],['registration','成績登録・訂正'],['grades','生徒別の履修・成績','/app/academic/students?section=grades']]}" />
-<ui:menuItem url="/app/academic/students?section=qualifications" menuKey="qualifications" label="資格情報" shortLabel="資格"
-             items="${[['qualifications','生徒別の資格','/app/academic/students?section=qualifications'],['certificate','資格マスター','/app/settings/index?tab=certificate']]}" />
+<ui:menuItem url="/app/career/overview" menuKey="career" label="就職活動" shortLabel="就活" />
+<ui:menuItem url="/app/attendance/index" menuKey="attendance" label="出欠情報" shortLabel="出欠" />
+<ui:menuItem url="/app/grades/index" menuKey="grades" label="履修・成績情報" shortLabel="成績" />
+<ui:menuItem url="/app/academic/students?section=qualifications" menuKey="qualifications" label="資格情報" shortLabel="資格" />
+<ui:menuItem url="/app/academic/students" menuKey="academic" label="生徒要録" shortLabel="要録" />
+<ui:menuItem url="/app/settings/setup" menuKey="settings" label="学校設定" shortLabel="設定" />

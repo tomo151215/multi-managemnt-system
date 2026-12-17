@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { temperature } from "../../main/webapp/assets/js/weather/view.js";
 import { createWeatherStore, forecastDays, trend, weatherType } from "../../main/webapp/assets/js/weather/forecast.js";
 
 test("日付は日本時間で照合し、掲載期間外の予報は空欄にする", () => {
@@ -52,4 +53,28 @@ test("連打を一つのリクエストにまとめ、期限切れ後の通信�
     assert.equal(store.value.stale, true);
     assert.deepEqual(store.value.days, days);
     assert.equal(store.expired, false);
+});
+
+test("上昇・横ばい・下降の矢印は同じSVGを中心で回転し、比較不能なら省く", t => {
+    function element(namespaceURI) {
+        return {
+            namespaceURI,
+            setAttribute(key, value) { this[key] = value; },
+            append(child) { this.child = child; }
+        };
+    }
+    globalThis.window = {};
+    globalThis.document = { createElement: element, createElementNS: element };
+    t.after(() => {
+        delete globalThis.window;
+        delete globalThis.document;
+    });
+    const icons = [1, 0, -1].map(value => temperature(value, 0, "high").child);
+    assert.ok(icons.every(icon => icon.viewBox === "0 0 16 16" && icon["aria-hidden"] === "true"));
+    assert.equal(new Set(icons.map(icon => icon.child.d)).size, 1);
+    assert.deepEqual(icons.map(icon => icon.child.transform),
+        ["rotate(-90 8 8)", "rotate(0 8 8)", "rotate(90 8 8)"]);
+    assert.equal(temperature(null, 0, "high").child, undefined);
+    assert.equal(temperature(10, undefined, "low").child, undefined);
+    assert.match(temperature(0, 0, "low").title, /前日と同じ/);
 });

@@ -1,12 +1,13 @@
 <%@ page pageEncoding="UTF-8" %>
 <form method="get" action="${path}" class="flex flex-wrap items-end gap-3">
+  ${directoryFields}
   <input type="hidden" name="student" value="${e.student.id}">
   <input type="hidden" name="term" value="${term.id}">
   <label class="grid min-w-0 gap-1 text-sm font-semibold">教育課程・クラス
     <select class="select w-full" name="course" required>
       <option value="">所属を選択</option>
       <c:forEach var="item" items="${e.courses}">
-        <option value="${item.id}" ${item.id == course.id ? 'selected' : ''}><c:out value="${item.label}" /></option>
+        <option data-no-translate value="${item.id}" ${item.id == course.id ? 'selected' : ''}><c:out value="${item.label}" /></option>
       </c:forEach>
     </select>
   </label>

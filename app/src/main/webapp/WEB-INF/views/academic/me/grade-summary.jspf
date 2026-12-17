@@ -15,8 +15,8 @@
   </c:forEach>
 </c:forEach>
 <div class="grade-guide">
-  <details class="metric-help">
-    <summary>順位・偏差値・年間評価の見方</summary>
+  <ui:taskPanel id="grade-guide" title="順位・偏差値・年間評価の見方" buttonClass="btn-ghost metric-action">
+    <div class="metric-help">
     <c:if test="${not staffGrades}">
     <p>同じ年度・期間・科目の公開済みの点数と比較しています。</p>
     <p>順位は公開人数のうちの順位です。同点は同じ順位とし、1位・1位・3位のように数えます。</p>
@@ -24,7 +24,8 @@
     <c:if test="${staffGrades}"><p>同じ年度・期間・科目の保存済みの点数で集計します。同点は同じ順位です。</p></c:if>
     <p>偏差値の中心は50です。平均より高いと右側、低いと左側に表示します。1人だけ、または全員が同点のときは算出できません。</p>
     <p>年間評価は履修した学期の平均点を丸めずに判定します。80点以上はA、70点以上はB、60点以上はC、60点未満はDです。</p>
-  </details>
+    </div>
+  </ui:taskPanel>
   <c:if test="${not staffGrades and (not empty filters.year or filters.term!=0 or filters.publication!='all')}">
     <a class="btn btn-ghost" href="<c:url value='/app/academic/me?tab=grades'/>">絞り込みを解除</a>
   </c:if>

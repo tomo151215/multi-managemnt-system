@@ -1,29 +1,35 @@
 <%@ page pageEncoding="UTF-8" %>
-<details class="collapse collapse-arrow bg-base-100" data-contact hx-boost="false">
-  <summary class="collapse-title font-semibold">
-    ${staffView ? 'この生徒へ連絡' : '選択した生徒へ連絡'}
-    <c:if test="${not staffView}"><span class="ml-2 inline-flex items-center gap-1.5 text-sm font-normal" role="status" aria-atomic="true"><span>選択中</span> <b data-contact-count data-no-translate>0</b></span></c:if>
-  </summary>
-  <div class="collapse-content space-y-3 text-sm">
+<div data-contact hx-boost="false" class="flex min-w-0 flex-wrap items-center gap-2">
+  <c:set var="contactTitle" value="${staffView ? 'この生徒へ連絡' : '選択した生徒へ連絡'}"/>
+  <button type="button" class="btn min-h-11" data-dialog="student-contact"
+          aria-controls="student-contact" aria-haspopup="dialog" ${staffView ? '' : 'disabled'}>${contactTitle}</button>
+  <c:if test="${not staffView}">
+    <span class="inline-flex items-center gap-1.5 text-sm" role="status" aria-atomic="true">
+      <span>選択中</span> <b data-contact-count data-no-translate>0</b>
+    </span>
+    <span class="quiet" data-contact-hint>一覧の「宛先」にチェックを入れてください。</span>
+  </c:if>
+  <ui:panel id="student-contact" title="${contactTitle}">
+  <div class="space-y-3 text-sm">
     <c:choose>
       <c:when test="${staffView}">
         <p class="font-semibold wrap-anywhere" data-no-translate><c:out value="${p.number}"/>　<c:out value="${p.name}"/></p>
         <input type="hidden" data-contact-recipient value="<c:out value='${p.getRecipient()}' />">
       </c:when>
       <c:otherwise>
-        <p>このページの「宛先」にチェックを入れてください。複数の生徒には同じ本文をBCCで送ります。個人名は入力しないでください。</p>
+        <p data-bcc-guide hidden>複数の生徒には同じ本文をBCCで送ります。個人名は入力しないでください。</p>
         <ul class="flex max-h-36 flex-wrap gap-x-5 gap-y-1 overflow-auto wrap-anywhere font-semibold" data-contact-names data-no-translate></ul>
       </c:otherwise>
     </c:choose>
     <p>連絡用メールアドレスが未登録の場合は、学校配布メールアドレスを使います。</p>
-    <div class="grid items-end gap-2 max-sm:justify-items-end sm:grid-cols-[minmax(0,1fr)_auto] [&>label]:w-full">
+    <div class="grid items-end gap-2 max-sm:justify-items-end sm:grid-cols-[minmax(0,1fr)_auto] [&>label]:w-full [&>button]:min-h-11!">
       <label class="grid min-w-0 gap-1"><span><span>宛先</span> <b data-contact-bcc hidden>BCC</b></span>
-        <input class="input w-full" id="contact-addresses" readonly value="<c:out value='${staffView ? p.getRecipient() : ""}' />">
+        <input class="input w-full" id="contact-addresses" dir="ltr" readonly value="<c:out value='${staffView ? p.getRecipient() : ""}' />">
       </label>
       <button type="button" class="btn" data-copy-contact="contact-addresses" ${staffView ? '' : 'disabled'}>宛先をコピー</button>
-      <label class="grid min-w-0 gap-1">件名<input type="text" id="contact-subject" class="input w-full"></label>
+      <label class="grid min-w-0 gap-1">件名<input type="text" id="contact-subject" dir="auto" class="input w-full"></label>
       <button type="button" class="btn" data-copy-contact="contact-subject">件名をコピー</button>
-      <label class="grid min-w-0 gap-1">本文<textarea id="contact-body" class="textarea w-full" rows="4"></textarea></label>
+      <label class="grid min-w-0 gap-1">本文<textarea id="contact-body" dir="auto" class="textarea w-full" rows="4"></textarea></label>
       <button type="button" class="btn" data-copy-contact="contact-body">本文をコピー</button>
     </div>
     <button type="button" class="btn btn-primary" data-open-gmail ${staffView ? '' : 'disabled'}>Gmailで作成</button>
@@ -31,4 +37,5 @@
     <p role="status" data-contact-status></p>
     <div class="grid gap-2" data-contact-individual></div>
   </div>
-</details>
+  </ui:panel>
+</div>

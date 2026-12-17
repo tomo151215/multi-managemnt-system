@@ -11,14 +11,14 @@
     caret-color:var(--tone-class);
 }
 .dashboard-shell ::selection {background:var(--soft);color:var(--tone-class)}
-.dashboard-content :is(button, a, summary):is(:hover,:focus-visible) svg:not(.icon-logout) {color:var(--tone-class)}
+.dashboard-content :is(button, a):is(:hover,:focus-visible) svg:not(.icon-logout) {color:var(--tone-class)}
 @media (prefers-reduced-motion:no-preference) {
-    .dashboard-content :is(button, a, summary) svg, .dashboard-menu [data-index] svg,
-    .navbar-icon-button > svg, .account-menu-trigger > div {transition:color .16s,scale .15s ease-out}
-    .dashboard-content :is(button, a, summary):is(:hover,:focus-visible) svg:not(.icon-logout),
+    .dashboard-content :is(button, a) svg, .dashboard-menu [data-index] svg,
+    .navbar-icon-button > svg, .account-menu-trigger > span {transition:color .16s,scale .15s ease-out}
+    .dashboard-content :is(button, a):is(:hover,:focus-visible) svg:not(.icon-logout),
     .dashboard-menu [data-index]:is(:hover,:focus-visible) svg,
     .navbar-icon-button:is(:hover,:focus-visible) > svg,
-    .account-menu-trigger:is(:hover,:focus-visible) > div {scale:1.07}
+    .account-menu-trigger:is(:hover,:focus-visible) > span {scale:1.07}
 }
 .dashboard-shell .btn-primary:is(:hover,:focus-visible) svg {color:inherit}
 #change-password .modal-box {max-width:29rem}

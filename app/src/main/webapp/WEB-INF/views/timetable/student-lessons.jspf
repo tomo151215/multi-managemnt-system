@@ -2,9 +2,6 @@
 <c:set var="marks" value="${{'PRESENT':'出席','ABSENT':'欠席','LATE':'遅刻','EARLY':'早退','EXCUSED':'公欠','UNCONFIRMED':'未確定'}}"/>
 <c:set var="kinds" value="${{'NORMAL':'通常授業','HR':'ホームルーム','EXAM':'試験','EVENT':'行事'}}"/>
 <c:set var="matrix" value="${schedule.getRows()}"/>
-<c:if test="${schedule.staff}">
-  <c:url var="changeUrl" value="/app/timetable/change"/>
-</c:if>
 <c:if test="${tab == 'day'}">
   <c:set var="day" value="${schedule.days[0]}"/>
   <div class="school-day" data-kind="${day.kind}">
@@ -16,9 +13,6 @@
     <span class="badge tone-chip">${day.getKindLabel()}</span>
     <c:if test="${not empty day.holiday}"><strong class="ink"><c:out value="${day.holiday}"/></strong></c:if>
     <span class="school-term quiet"><span>${day.getSchoolYear()}年度</span> <span>${day.getTermLabel()}</span></span>
-    <c:if test="${schedule.staff and day.kind == 'OPEN'}">
-      <a class="btn min-h-11" href="${changeUrl}?date=${day.date}">日別変更</a>
-    </c:if>
   </div>
 </c:if>
 <c:if test="${tab == 'week' or not empty matrix}">
@@ -65,18 +59,6 @@
           </th>
         </c:forEach>
       </tr></thead>
-      <c:if test="${schedule.staff}">
-        <tbody class="day-changes"><tr>
-          <th scope="row">日別変更</th>
-          <c:forEach var="day" items="${schedule.days}">
-            <td data-kind="${day.kind}">
-              <c:if test="${day.kind == 'OPEN'}">
-                <a class="link link-hover" href="${changeUrl}?date=${day.date}"><span class="sr-only">${day.getDateLabel()}</span>変更</a>
-              </c:if>
-            </td>
-          </c:forEach>
-        </tr></tbody>
-      </c:if>
     </c:if>
     <tbody>
       <c:forEach var="row" items="${matrix}">
@@ -130,15 +112,6 @@
         </c:if>
         <p><c:out value="${notice.key}"/></p>
       </div>
-      <c:choose>
-        <c:when test="${notice.value[0].term == 0}">
-          <a class="link underline-offset-4" href="<c:url value='/app/settings/index'/>">学校・年度の設定</a>
-        </c:when>
-        <c:otherwise>
-          <a class="link underline-offset-4" href="<c:url value='/app/settings/index?tab=curriculum'/>">教育課程の設定</a>
-          <a class="link underline-offset-4" href="<c:url value='/app/timetable/weekly'/>">週時間割の設定</a>
-        </c:otherwise>
-      </c:choose>
     </div>
   </c:forEach>
 </c:if>
@@ -170,15 +143,14 @@
           </c:when>
           <c:otherwise>
             <c:forEach var="job" items="${day.appointments}">
-              <a class="job-item ink link link-hover" data-kind="JOB" hx-target="#dashboard-page" hx-sync="#dashboard-menu:replace"
-                 href="<c:url value='/app/career/${schedule.staff ? "overview" : "applications"}'/>?application=${job.application}">
+              <div class="job-item ink" data-kind="JOB">
                 <strong>就職活動</strong>
                 <span>${job.time}</span>
                 <c:if test="${schedule.staff}"><span data-no-translate><c:out value="${job.student}"/></span></c:if>
-                <span><c:out value="${job.company}"/></span>
+                <span data-no-translate><c:out value="${job.company}"/></span>
                 <span><c:out value="${job.getKindLabel()}"/></span>
-                <c:if test="${not empty job.place}"><span><c:out value="${job.place}"/></span></c:if>
-              </a>
+                <c:if test="${not empty job.place}"><span data-no-translate><c:out value="${job.place}"/></span></c:if>
+              </div>
             </c:forEach>
           </c:otherwise>
         </c:choose>

@@ -92,13 +92,16 @@ public class FrontController extends HttpServlet {
             // 4. データを送信するPOSTでは、必ずCSRFトークンを確認
             if ("POST".equals(method) && request.getContentType() != null
                     && request.getContentType().regionMatches(true,0,"multipart/form-data",0,19)) {
+                boolean csv = "/settings/student-csv".equals(path);
                 try {
                     request.getParts();
                 } catch (IllegalStateException e) {
-                    Web.error(request, response, 413, "添付する写真は5MB以内にしてください。");
+                    Web.error(request, response, 413, csv ? "空でない256 KiB以内のCSVを選択してください。"
+                            : "添付する写真は5MB以内にしてください。");
                     return;
                 } catch (ServletException e) {
-                    Web.error(request, response, 400, "添付内容を読み取れませんでした。写真を選び直してください。");
+                    Web.error(request, response, 400, csv ? "CSVファイルを1つ選択してください。"
+                            : "添付内容を読み取れませんでした。写真を選び直してください。");
                     return;
                 }
             }
